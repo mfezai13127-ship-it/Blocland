@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Neon Moto X3M - Blocland.io</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #070514; color: white; height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+        .arcade-bg { position: fixed; inset: 0; z-index: -2; background: radial-gradient(circle at 50% 15%, #1e1b4b 0%, #070514 75%); overflow: hidden; }
+        .neon-grid {
+            position: absolute; bottom: -20%; left: -50%; width: 200%; height: 75%;
+            background-image: linear-gradient(to right, rgba(249, 115, 22, 0.25) 2px, transparent 2px), linear-gradient(to bottom, rgba(0, 229, 255, 0.25) 2px, transparent 2px);
+            background-size: 60px 60px; transform: perspective(450px) rotateX(65deg); animation: gridMove 3s linear infinite;
+        }
+        @keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+        #season-canvas { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+        #moto-announce { display: none; position: fixed; top: 0; left: 0; right: 0; background: linear-gradient(90deg, #dc2626, #f97316, #dc2626); color: white; text-align: center; padding: 10px; font-weight: 900; font-size: 15px; z-index: 999; }
+
+        #main-menu { display: flex; gap: 20px; width: 1060px; max-width: 96vw; z-index: 10; }
+        .panel { background: rgba(12, 18, 38, 0.93); border: 2px solid #f97316; border-radius: 18px; padding: 16px; flex: 1; box-shadow: 0 0 25px rgba(249, 115, 22, 0.25); }
+        .panel-title { text-align: center; color: #ffca28; font-weight: 900; font-size: 15px; margin-bottom: 10px; }
+
+        .seasons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+        .season-btn { background: #1e293b; border: 2px solid #334155; color: #cbd5e1; padding: 7px; border-radius: 10px; font-weight: 900; font-size: 11px; cursor: pointer; }
+        .season-btn.active { border-color: #f97316; background: #2c1810; color: white; }
+        .season-btn.locked { opacity: 0.45; cursor: not-allowed; border-color: #ef4444 !important; }
+
+        .btn-gold-play { width: 100%; background: linear-gradient(180deg, #f97316, #c2410c); color: white; border: 3px solid #fde047; padding: 13px; border-radius: 10px; font-weight: 900; font-size: 21px; cursor: pointer; text-shadow: 0 2px 4px #000; }
+        .btn-friends-bar { width: 100%; background: #ca8a04; color: white; border: 2px solid #fde047; padding: 8px; border-radius: 8px; font-weight: 900; font-size: 13px; cursor: pointer; margin: 7px 0; }
+
+        .mid-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+        .btn-sub { padding: 9px 4px; border: none; border-radius: 9px; font-weight: 900; font-size: 12px; cursor: pointer; color: white; }
+        .btn-pass { width: 100%; background: linear-gradient(90deg, #ff8f00, #ffca28); color: #1a0b00; border: none; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; }
+        .btn-usd { width: 100%; background: linear-gradient(180deg, #22c55e, #15803d); color: white; border: none; padding: 7px; border-radius: 10px; font-weight: 900; font-size: 12px; cursor: pointer; margin-top: 5px; }
+        .lb-list { height: 235px; overflow-y: auto; background: #070d1f; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+        .lb-row { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; font-weight: 800; }
+        .mini-chat-bar { background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .chat-bubble-ico { width: 32px; height: 28px; background: white; color: #0f172a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; position: relative; flex-shrink: 0; }
+        .chat-bubble-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; background: #ff007f; border-radius: 50%; }
+
+        /* CARTE DE SELECTION DES NIVEAUX STYLE MOTO X3M */
+        #level-select-screen { display: none; position: fixed; inset: 0; background: linear-gradient(180deg, #0284c7 0%, #38bdf8 45%, #f59e0b 100%); z-index: 50; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .lvl-map-box { width: 920px; max-width: 96vw; background: rgba(15, 23, 42, 0.9); border: 4px solid #f97316; border-radius: 22px; padding: 22px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.65); }
+        .lvl-grid-12 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0; }
+        .lvl-node { background: #1e293b; border: 3px solid #f97316; border-radius: 16px; padding: 14px 8px; cursor: pointer; transition: transform 0.12s; }
+        .lvl-node:hover:not(.locked) { transform: scale(1.05); background: #2c1810; }
+        .lvl-node.locked { opacity: 0.55; border-color: #475569; cursor: not-allowed; background: #0f172a; }
+
+        /* ECRAN JEU MOTO X3M */
+        #game-screen { display: none; position: fixed; inset: 0; background: #38bdf8; }
+        canvas#motoCanvas { width: 100%; height: 100%; display: block; }
+        .moto-hud-top { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(10, 14, 26, 0.9); border: 3px solid #f97316; padding: 8px 26px; border-radius: 14px; font-weight: 900; font-size: 20px; color: #facc15; z-index: 40; }
+        .moto-lvl-badge { position: fixed; top: 14px; left: 18px; background: rgba(10, 14, 26, 0.9); border: 2px solid #f97316; padding: 8px 16px; border-radius: 12px; font-weight: 900; font-size: 16px; color: white; z-index: 40; }
+
+        /* ECRAN FIN DE NIVEAU LEVEL COMPLETE STYLE MOTO X3M */
+        #lvl-complete-overlay { display: none; position: fixed; inset: 0; background: rgba(5, 8, 20, 0.88); z-index: 160; align-items: center; justify-content: center; }
+        .complete-card { width: 640px; max-width: 95vw; background: #111827; border: 4px solid #f97316; border-radius: 22px; padding: 24px; text-align: center; box-shadow: 0 0 45px rgba(249, 115, 22, 0.45); }
+        .stars-row { display: flex; justify-content: center; gap: 22px; margin: 14px 0; }
+        .star-slot { font-size: 58px; filter: grayscale(100%) brightness(0.35); transition: all 0.3s; }
+        .star-slot.earned { filter: none; text-shadow: 0 0 22px #facc15; transform: scale(1.12); }
+        .complete-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+        .btn-c-act { padding: 12px; border: none; border-radius: 12px; font-weight: 900; font-size: 15px; cursor: pointer; color: white; }
+
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; z-index: 250; }
+        .modal-box { background: #0f172a; border: 2px solid #f97316; border-radius: 20px; padding: 20px; width: 900px; max-width: 96vw; position: relative; max-height: 92vh; overflow-y: auto; }
+        .close-x { position: absolute; top: 12px; right: 12px; background: #ef4444; color: white; border: none; width: 32px; height: 32px; border-radius: 8px; font-weight: 900; cursor: pointer; }
+        .claim-all-btn { background: linear-gradient(180deg, #22c55e, #16a34a); color: white; border: none; padding: 8px 18px; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 13px; }
+
+        .pass-track { display: flex; gap: 10px; overflow-x: auto; padding: 12px 4px; }
+        .tier-col { min-width: 138px; border: 2px solid #0284c7; border-radius: 14px; padding: 8px; background: #091124; text-align: center; flex-shrink: 0; }
+        .pass-slot { border-radius: 10px; padding: 8px 6px; margin-bottom: 8px; border: 1px solid #334155; background: #1e293b; }
+        .pass-slot.plus { border-color: #d97706; background: #291d12; }
+        .btn-claim-sm { width: 100%; padding: 5px; border: none; border-radius: 6px; font-weight: 900; font-size: 11px; margin-top: 6px; cursor: pointer; background: #334155; color: #94a3b8; }
+        .btn-claim-sm.ready { background: #22c55e; color: white; }
+
+        .quests-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+        .q-panel { background: #091124; border: 1px solid #1e3a8a; border-radius: 14px; padding: 10px; height: 350px; overflow-y: auto; }
+        .q-row { display: flex; justify-content: space-between; align-items: center; background: #131f3a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+
+        .bikes-grid-8 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+        .bike-card { background: #1e293b; border: 2px solid #f97316; border-radius: 12px; padding: 8px; text-align: center; }
+        .store-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+        .store-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .s-card { background: #091124; border: 2px solid #0284c7; border-radius: 14px; padding: 10px 6px; text-align: center; }
+        .s-card.green { border-color: #22c55e; }
+        .s-card.gold { border-color: #f59e0b; }
+
+        .full-chat-box { background: rgba(15, 23, 42, 0.96); border: 2px solid #38bdf8; border-radius: 18px; width: 640px; max-width: 95vw; padding: 14px; }
+        .chat-msg-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+        .chat-ini { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; color: white; flex-shrink: 0; }
+        .chat-pill { background: rgba(30, 41, 59, 0.9); padding: 5px 10px; border-radius: 10px; flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="arcade-bg"><div class="neon-grid"></div></div>
+    <canvas id="season-canvas"></canvas>
+    <div id="moto-announce"></div>
+
+    <div id="main-menu">
+        <div class="panel">
+            <div class="panel-title">NEON MOTO X3M • 12 NIVEAUX, BIKE SHOP & MOTO PASS</div>
+            <div style="background:#070d1f; border:2px solid #f97316; border-radius:10px; padding:8px; text-align:center; font-weight:900; font-size:16px; margin-bottom:8px;">
+                <span id="menu-pseudo" style="color:#00e5ff;">MHD</span> • <span style="color:#ffca28;">⭐ <span id="menu-stars-top">0</span> / 36 Étoiles</span>
+            </div>
+
+            <div class="seasons-grid">
+                <button class="season-btn active" onclick="setSeason('noel', this)">❄️ NOËL (FLOCONS)</button>
+                <button class="season-btn" onclick="setSeason('valentin', this)">💖 ST-VALENTIN</button>
+                <button class="season-btn" onclick="setSeason('halloween', this)">🎃 HALLOWEEN</button>
+                <button class="season-btn" onclick="setSeason('ete', this)">🍹 ÉTÉ (COCKTAILS)</button>
+            </div>
+
+            <button class="btn-gold-play" onclick="openLevelSelect()">🏍️ JOUER (CHOISIR NIVEAU)</button>
+            <button class="btn-friends-bar" onclick="openModal('friends-party-modal')">👥 PLAY WITH FRIENDS</button>
+
+            <div class="mid-row">
+                <button class="btn-sub" style="background:#16a34a;" onclick="openStoreModal()">🏍️ BIKE SHOP</button>
+                <button class="btn-sub" style="background:#0284c7;" onclick="openQuestsModal()">📜 QUÊTES</button>
+                <button class="btn-sub" style="background:#2563eb;" onclick="openModal('phone-modal')">📱 TEL [P]</button>
+            </div>
+
+            <button class="btn-pass" onclick="openPassModal()">🎟️ MOTO PASS & MOTO PASS+ (LVL <span id="menu-lvl">1</span>/100)</button>
+            <div style="text-align:center; margin-top:8px; font-weight:900; color:#ffca28; font-size:13px;">
+                💰 Coins : <span id="menu-coins">300</span> | ⭐ XP : <span id="menu-xp">0</span> | ⭐ Étoiles : <span id="menu-stars">0</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">🌐 GLOBAL TOP 100 ONLINE LEADERBOARD (ÉTOILES)</div>
+            <div class="lb-list" id="lb-list"></div>
+            <div style="background:#070d1f; border:1px solid #f97316; border-radius:8px; padding:5px; text-align:center; font-weight:900; font-size:12px; color:#facc15; margin-bottom:8px;">
+                TON RANG ÉTOILES : <span id="my-rank-txt">#1 (0 ⭐)</span> • EN LIGNE
+            </div>
+            <div style="text-align:center; font-size:11px; font-weight:900; color:#cbd5e1; margin-bottom:4px;">Appuyez sur <span style="color:#ff4d4d;">[Entrée]</span> pour discuter</div>
+            <div class="mini-chat-bar" onclick="openChatModal()">
+                <div class="chat-bubble-ico">•••<div class="chat-bubble-dot"></div></div>
+                <div id="mini-chat-preview" style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <span style="color:#ff4d4d;">[ADMIN] MHD:</span> Fais des flips en l'air (-0.5s) et obtiens 2 ou 3 étoiles !
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="level-select-screen">
+        <div class="lvl-map-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <button onclick="closeLevelSelect()" style="background:#ef4444; color:white; border:none; padding:9px 16px; border-radius:10px; font-weight:900; cursor:pointer;">◀ MENU</button>
+                <h1 style="margin:0; color:#facc15; font-size:26px;">🗺️ SÉLECTIONNE TON NIVEAU</h1>
+                <button onclick="openStoreModal()" style="background:#f97316; color:white; border:none; padding:9px 16px; border-radius:10px; font-weight:900; cursor:pointer;">🏍️ BIKE SHOP</button>
+            </div>
+            <p style="color:#cbd5e1; font-size:13px; margin:6px 0 0 0;">Obtiens au moins <b>2 étoiles</b> pour débloquer le niveau suivant !</p>
+            <div class="lvl-grid-12" id="lvl-grid-12"></div>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <canvas id="motoCanvas"></canvas>
+        <div class="moto-lvl-badge" id="hud-lvl-badge">🏁 NIVEAU #1</div>
+        <div class="moto-hud-top" id="hud-timer-txt">⏱️ 00.00 sec</div>
+        <div style="position:fixed; top:14px; right:18px; display:flex; gap:8px; z-index:45;">
+            <button onclick="restartCurrentLevel()" style="background:#f97316; color:white; border:2px solid #fde047; padding:8px 14px; border-radius:10px; font-weight:900; cursor:pointer;">🔄 [R]</button>
+            <button onclick="openModal('phone-modal')" style="background:#1e293b; color:white; border:2px solid #38bdf8; padding:8px 14px; border-radius:10px; font-weight:900; cursor:pointer;">⏸️ [P]</button>
+        </div>
+
+        <div onclick="openModal('phone-modal')" style="position:fixed; bottom:18px; left:24px; display:flex; flex-direction:column; align-items:center; cursor:pointer; z-index:90;" title="Ouvrir le téléphone [P]">
+            <div style="width:74px; height:74px; border-radius:50%; background:rgba(255,255,255,0.16); border:3px solid #ffffff; display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.6);">
+                <div style="width:44px; height:68px; background:#0ea5e9; border:3px solid #0f172a; border-radius:11px; transform:rotate(12deg) translateY(8px); display:flex; flex-direction:column; align-items:center;">
+                    <div style="width:20px; height:4px; background:#0f172a; border-radius:0 0 4px 4px; margin-bottom:4px;"></div>
+                    <div id="hud-local-clock" style="font-size:11px; font-weight:900; color:#ffffff;">19:11</div>
+                </div>
+            </div>
+            <div style="color:#ffffff; font-weight:900; font-size:17px; margin-top:-6px; text-shadow:-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;">[P]</div>
+        </div>
+    </div>
+
+    <div id="lvl-complete-overlay">
+        <div class="complete-card">
+            <h1 id="comp-title" style="margin:0; color:#f97316; font-size:32px;">LEVEL 01 COMPLETE</h1>
+            <div id="comp-time-txt" style="font-weight:900; font-size:18px; color:white; margin-top:6px;">Your time: 18.50 sec.</div>
+            <div id="comp-best-badge" style="display:inline-block; background:#ea580c; color:white; padding:4px 12px; border-radius:8px; font-weight:900; font-size:12px; margin-top:6px;">NEW BEST TIME !</div>
+
+            <div class="stars-row">
+                <div><div class="star-slot" id="st-1">⭐</div><small id="req-1" style="color:#cbd5e1;font-weight:900;">35 sec.</small></div>
+                <div><div class="star-slot" id="st-2">⭐</div><small id="req-2" style="color:#cbd5e1;font-weight:900;">24 sec.</small></div>
+                <div><div class="star-slot" id="st-3">⭐</div><small id="req-3" style="color:#cbd5e1;font-weight:900;">16 sec.</small></div>
+            </div>
+
+            <div id="comp-lock-warn" style="color:#f87171; font-weight:900; font-size:13px; margin-bottom:8px;"></div>
+            <button onclick="openStoreModal()" style="background:#f97316; color:white; border:2px solid #fde047; padding:8px 22px; border-radius:10px; font-weight:900; cursor:pointer;">🏍️ CHANGE BIKE</button>
+
+            <div class="complete-btns">
+                <button class="btn-c-act" style="background:#dc2626;" onclick="quitLevelToMap()">🏠 QUITTER</button>
+                <button class="btn-c-act" style="background:#eab308; color:#0f172a;" onclick="restartCurrentLevel()">🔄 REFAIRE</button>
+                <button class="btn-c-act" id="btn-next-lvl" style="background:#16a34a;" onclick="goToNextLevel()">▶ CONTINUER</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-bg" id="phone-modal">
+        <div style="background:#1e3a8a; border:4px solid #60a5fa; border-radius:32px; padding:22px 18px; width:340px;">
+            <div style="width:60px;height:8px;background:#0f172a;border-radius:10px;margin:0 auto 12px auto;"></div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:12px;">
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openStoreModal()"><div style="width:52px;height:52px;border-radius:14px;background:#16a34a;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🏍️</div>Bike Shop</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openQuestsModal()"><div style="width:52px;height:52px;border-radius:14px;background:#06b6d4;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">📋</div>Quêtes XP</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openPassModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🎟️</div>Moto Pass</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="open7DaysModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;margin:auto;">7D</div>Daily Reward</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openChatModal()"><div style="width:52px;height:52px;border-radius:14px;background:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💬</div>Chat Global</div>
+                <div class="app-admin-icon" style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('admin-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">👑</div>Admin</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('idea-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#eab308;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💡</div>Idée / Bug</div>
+            </div>
+            <div id="phone-pause-actions" style="display:none; margin-bottom:8px; border-top:2px solid #3b82f6; padding-top:8px;">
+                <button class="btn-gold-play" style="font-size:13px; padding:8px; margin-bottom:6px;" onclick="resumeMoto()">▶ REPRENDRE LA COURSE</button>
+                <button onclick="quitLevelToMap()" style="width:100%; background:#ef4444; color:white; border:none; padding:8px; border-radius:10px; font-weight:900; font-size:12px; cursor:pointer;">🏠 QUITTER LE NIVEAU</button>
+            </div>
+            <button class="btn-pass" style="font-size:13px; padding:9px;" onclick="resumeMoto()">▶ FERMER LE TEL</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="friends-party-modal"><div class="modal-box" style="width:620px; text-align:center; background:#18181b; border-color:#ca8a04;"><div style="display:grid; grid-template-columns:1fr 2px 1fr; gap:18px; align-items:center; padding:14px;"><div><h3 style="margin-top:0;">Create a new party code</h3><button onclick="hostFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 22px; font-weight:900; font-size:15px; cursor:pointer;">Host a party</button><div id="hosted-code-lbl" style="margin-top:10px; font-weight:900; color:#facc15; font-size:16px;"></div></div><div style="background:#64748b; height:120px;"></div><div><h3 style="margin-top:0;">Join a friend</h3><div style="display:flex; gap:6px; justify-content:center; align-items:center;"><b>Party code</b><input type="text" id="join-party-inp" maxlength="6" style="width:95px; padding:8px; font-weight:900; text-transform:uppercase; text-align:center;"><button onclick="joinFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:8px 14px; font-weight:900; cursor:pointer;">OK</button></div></div></div><button onclick="closeModals()" style="background:#cbd5e1; color:#0f172a; border:none; padding:8px 24px; font-weight:900; margin-top:8px; cursor:pointer;">Cancel</button></div></div>
+    <div class="modal-bg" id="days7-modal"><div class="modal-box" style="width:760px; text-align:center; background:#121216; border-color:#ca8a04;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin:0; font-size:26px;">🎁 Daily Reward 🎁</h2><p style="color:#cbd5e1; margin:4px 0 12px 0; font-size:13px;">Play every day to earn extra rewards</p><div id="days7-cards-row" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:8px; margin-bottom:14px;"></div><button onclick="collect7DayMoto()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 44px; border-radius:8px; font-weight:900; font-size:18px; cursor:pointer;">CLAIM!</button></div></div>
+    <div class="modal-bg" id="pass-modal"><div class="modal-box" style="width:920px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px; margin-bottom:10px;"><div><h2 style="margin:0; color:#ffca28;">🎟️ MOTO PASS & MOTO PASS+ (100 PALIERS)</h2><small style="color:#94a3b8; font-weight:bold;">Niveau : <b style="color:#00e5ff;" id="pass-ui-lvl">1</b> / 100 (<span id="pass-ui-xp">0</span> / 500 XP)</small></div><div style="display:flex; gap:10px;"><button class="claim-all-btn" onclick="claimAllPass()">✔ CLAIM ALL</button><button class="btn-pass" style="width:auto; padding:8px 14px; font-size:12px;" id="btn-unlock-passplus" onclick="buyPassCoins('passplus', 50000)">👑 MOTO PASS+ (50K COINS)</button></div></div><div class="pass-track" id="pass-track-container"></div></div></div>
+    <div class="modal-bg" id="quests-modal"><div class="modal-box" style="width:880px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px;"><h2 style="margin:0; color:#38bdf8;">📜 20 QUÊTES QUOTIDIENNES & 30 SAISONNIÈRES</h2><button class="claim-all-btn" onclick="claimAllQuests()">✔ CLAIM ALL</button></div><div class="quests-cols"><div class="q-panel"><div style="text-align:center; font-weight:900; color:#38bdf8; margin-bottom:8px;">📅 20 QUÊTES QUOTIDIENNES (24H)</div><div id="daily-q-list"></div></div><div class="q-panel"><div style="text-align:center; font-weight:900; color:#ffca28; margin-bottom:8px;">🏆 30 QUÊTES SAISONNIÈRES (MOIS)</div><div id="season-q-list"></div></div></div></div></div>
+    <div class="modal-bg" id="shop-modal"><div class="modal-box" style="width:900px;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin:0 0 10px 0; color:#ffca28; text-align:center;">🏍️ BIKE SHOP (8 MOTOS STYLE MOTO X3M), PASS & COINS</h2><div class="bikes-grid-8" id="bikes-shop-grid"></div><div class="store-3"><div class="s-card"><b>📘 XP PASS (x2 XP)</b><button class="btn-pass" id="btn-p-xp" onclick="buyPassCoins('xp2', 5000)">5 000 COINS</button><button class="btn-usd" id="btn-u-xp" onclick="buyPassUSD('xp2', '$4.99')">OU $4.99</button></div><div class="s-card green"><b>⚡ 2x COINS PASS</b><button class="btn-pass" id="btn-p-sc" onclick="buyPassCoins('sc2', 10000)">10 000 COINS</button><button class="btn-usd" id="btn-u-sc" onclick="buyPassUSD('sc2', '$9.99')">OU $9.99</button></div><div class="s-card gold"><b style="color:#ffca28;">👑 MOTO PASS+</b><button class="btn-pass" id="btn-p-vip" onclick="buyPassCoins('passplus', 50000)">50 000 COINS</button><button class="btn-usd" id="btn-u-vip" onclick="buyPassUSD('passplus', '$14.99')">OU $14.99</button></div></div><div class="store-5"><div class="s-card green"><b>50 Coins</b><br><button class="claim-all-btn" style="width:100%;margin-top:4px;" onclick="watchMotoAd(50)">WATCH AD</button></div><div class="s-card gold"><b>1K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000, '$1.00')">$1.00</button></div><div class="s-card gold"><b>10K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(10000, '$10.00')">$10.00</button></div><div class="s-card gold"><b>100K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(100000, '$25.00')">$25.00</button></div><div class="s-card gold"><b>1M Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000000, '$50.00')">$50.00</button></div></div></div></div>
+    <div class="modal-bg" id="chat-modal">
+        <div class="full-chat-box">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <b>💬 Chat Global</b>
+                <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+            </div>
+            <div id="full-chat-messages" style="height:240px; overflow-y:auto; padding:6px;"></div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <input type="text" id="full-chat-inp" placeholder="Entrez du texte..." style="flex:1; background:#1e293b; border:1px solid #475569; color:white; padding:10px; border-radius:20px;" onkeydown="if(event.key==='Enter') sendFullChat()">
+                <button onclick="sendFullChat()" style="background:#00e5ff; color:#050814; border:none; width:42px; height:42px; border-radius:50%; font-weight:900; cursor:pointer;">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="idea-modal">
+        <div class="modal-box" style="width:500px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="margin-top:0;">Signaler un Bug / Idée</h2>
+            <textarea id="idea-desc" rows="4" style="width:100%; background:#091124; color:white; border:1px solid #475569; border-radius:10px; padding:10px;"></textarea>
+            <button class="btn-gold-play" style="margin-top:10px; font-size:15px;" onclick="sendIdeaEmail()">📧 ENVOYER À mfezai13127@gmail.com</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="admin-modal">
+        <div class="modal-box" style="width:600px; border-color:#00e676;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="color:#00e676; margin-top:0; text-align:center;">👑 Panneau Admin Complet — MHD</h2>
+            <div style="display:flex; gap:8px; background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px; flex-wrap:wrap; font-size:11px; font-weight:900;">
+                <label style="cursor:pointer;"><input type="checkbox" id="chk-show-lb" onchange="toggleShowGlobalLb(this.checked)"> 🏆 Score Global Étoiles</label>
+                <label style="cursor:pointer; color:#facc15;"><input type="checkbox" id="chk-god-moto" onchange="adminGodMoto = this.checked"> 🛡️ Mode Invincible (Scies)</label>
+                <label style="cursor:pointer; color:#38bdf8;"><input type="checkbox" id="chk-turbo-moto" onchange="adminTurboMoto = this.checked"> ⚡ Turbo Supersonique</label>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+                <button class="btn-pass" style="padding:7px; font-size:11px; background:#22c55e; color:white;" onclick="adminUnlockAllMoto()">🔓 TOUT DÉBLOQUER (12 LVL + 8 MOTOS + PASS+)</button>
+                <button class="btn-pass" style="padding:7px; font-size:11px; background:#eab308;" onclick="adminWinLevel3Stars()">⭐⭐⭐ FINIR CE NIVEAU EN 3 ÉTOILES</button>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e5ff; font-size:12px;">📢 Annonce Globale (5s) :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <input type="text" id="moto-ann-inp" placeholder="Annonce..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 10px;" onclick="publishMotoAnnounce()">PUBLIER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e676; font-size:12px;">🎁 Donner Étoiles / Coins / XP :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <select id="gift-item" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                        <option value="stars">⭐ Étoiles</option><option value="coins">💰 Coins</option><option value="xp">📘 XP Pass</option>
+                    </select>
+                    <input type="number" id="gift-qty" value="20" min="1" style="width:85px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 12px;" onclick="adminGiveCustom()">ENVOYER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px;">
+                <b style="color:#ffca28; font-size:12px;">🌍 Saisons (Dispo / Indispo) :</b>
+                <div id="admin-seasons-ctrl" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let coins = parseInt(localStorage.getItem('mx3_coins')) || 300;
+        let xp = parseInt(localStorage.getItem('mx3_xp')) || 0;
+        let bonusStars = parseInt(localStorage.getItem('mx3_bonus_stars')) || 0;
+        let passes = JSON.parse(localStorage.getItem('mx3_passes')) || { xp2: false, sc2: false, passplus: false };
+        let stats = JSON.parse(localStorage.getItem('mx3_stats')) || { flips: 0, levelsDone: 0 };
+        let claimedFree = JSON.parse(localStorage.getItem('mx3_c_free')) || new Array();
+        let claimedPlus = JSON.parse(localStorage.getItem('mx3_c_plus')) || new Array();
+        let claimedQuests = JSON.parse(localStorage.getItem('mx3_c_quests')) || new Array();
+        let showGlobalLb = localStorage.getItem('mx3_show_glb') !== 'false';
+        let seasonStatus = JSON.parse(localStorage.getItem('mx3_season_status')) || { noel: true, valentin: false, halloween: false, ete: false };
+        let isPortalVIP = localStorage.getItem('blocland_vip_x2') === 'true';
+
+        // LES 8 MOTOS EXACTES DE TES CAPTURES (image_2FnmLa.png a image_3BmD5l.png)
+        const MOTO_BIKES = [
+            { id: 0, name: 'Cross Orange', frame: '#f97316', rim: '#facc15', rider: '#ea580c', helm: '#f97316', type: 'cross', costStars: 0, speed: 1.0 },
+            { id: 1, name: 'Quad Vert', frame: '#65a30d', rim: '#a3e635', rider: '#4d7c0f', helm: '#84cc16', type: 'quad', costStars: 10, speed: 1.06 },
+            { id: 2, name: 'Ninja Rouge', frame: '#dc2626', rim: '#f87171', rider: '#1e293b', helm: '#0f172a', type: 'sport', costStars: 20, speed: 1.12 },
+            { id: 3, name: 'Cubique Verte', frame: '#22c55e', rim: '#86efac', rider: '#06b6d4', helm: '#92400e', type: 'cube', costStars: 30, speed: 1.18 },
+            { id: 4, name: 'Ghost Rider', frame: '#64748b', rim: '#cbd5e1', rider: '#0f172a', helm: '#fef08a', type: 'ghost', costStars: 40, speed: 1.24 },
+            { id: 5, name: 'Moto Noël', frame: '#facc15', rim: '#ef4444', rider: '#dc2626', helm: '#dc2626', type: 'santa', costStars: 50, speed: 1.30 },
+            { id: 6, name: 'Cross Rose', frame: '#ec4899', rim: '#f472b6', rider: '#db2777', helm: '#f472b6', type: 'girl', costStars: 60, speed: 1.36 },
+            { id: 7, name: 'Chopper Rouge', frame: '#b91c1c', rim: '#94a3b8', rider: '#78350f', helm: '#1e293b', type: 'chopper', costStars: 70, speed: 1.42 }
+        ];
+        let unlockedBikes = JSON.parse(localStorage.getItem('mx3_bikes')) || new Array(0);
+        let selectedBike = parseInt(localStorage.getItem('mx3_sel_bike')) || 0;
+
+        let levelStars = JSON.parse(localStorage.getItem('mx3_lvl_stars')) || {};
+        let bestTimes = JSON.parse(localStorage.getItem('mx3_best_times')) || {};
+        function getTotalStars() { return Object.values(levelStars).reduce((a, b) => a + b, 0) + bonusStars; }
+
+        function drawMotoRider(ctx, x, y, angle, bike, scale = 1, boosting = false) {
+            ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
+
+            if (boosting) {
+                ctx.fillStyle = '#00e5ff';
+                ctx.beginPath(); ctx.moveTo(-26, -6); ctx.lineTo(-54 - Math.random()*14, -2); ctx.lineTo(-26, 4); ctx.closePath(); ctx.fill();
+            }
+
+            // 2 Roues crantees
+            [[-22, 12], [22, 12]].forEach(([wx, wy]) => {
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(wx, wy, 12, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = bike.rim; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(wx, wy, 7, 0, Math.PI * 2); ctx.stroke();
+            });
+
+            // Cadre & Carrosserie de la moto
+            ctx.strokeStyle = bike.frame; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(-22, 12); ctx.lineTo(-4, -4); ctx.lineTo(14, -6); ctx.lineTo(22, 12); ctx.stroke();
+            ctx.fillStyle = bike.frame;
+            ctx.beginPath(); ctx.roundRect(-18, -8, 32, 10, 4); ctx.fill();
+
+            // Pilote
+            ctx.fillStyle = bike.rider;
+            ctx.beginPath(); ctx.roundRect(-10, -24, 13, 17, 4); ctx.fill();
+            ctx.strokeStyle = bike.rider; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(-2, -20); ctx.lineTo(12, -10); ctx.stroke();
+
+            // Casque / Tete speciale (Cube, Flamme Ghost, Pere Noel, Queue de cheval rose)
+            if (bike.type === 'cube') {
+                ctx.fillStyle = bike.helm; ctx.fillRect(-10, -38, 14, 14);
+            } else {
+                ctx.fillStyle = bike.helm; ctx.beginPath(); ctx.arc(-3, -31, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, -34, 6, 4);
+            }
+            if (bike.type === 'ghost') {
+                ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(-11, -32); ctx.lineTo(-3, -52 - Math.random()*8); ctx.lineTo(5, -32); ctx.closePath(); ctx.fill();
+            } else if (bike.type === 'santa') {
+                ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(1, -27, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.moveTo(-10, -35); ctx.lineTo(-18, -32); ctx.lineTo(-4, -39); ctx.closePath(); ctx.fill();
+            } else if (bike.type === 'girl') {
+                ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(-13, -32, 6, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+        const LEVELS_DATA = Array.from({ length: 12 }, (_, idx) => {
+            const num = idx + 1;
+            const len = 3600 + idx * 450;
+            const t3 = 14 + idx * 1.6, t2 = t3 + 8, t1 = t2 + 11;
+            const saws = [], boosts = [];
+            for (let sx = 750; sx < len - 450; sx += (560 - idx * 15)) {
+                saws.push({ x: sx, yOffset: (sx % 1120 === 0) ? -45 : 0, r: 34 });
+            }
+            for (let bx = 550; bx < len - 500; bx += 850) boosts.push({ x: bx });
+            return { id: num, name: `Niveau ${String(num).padStart(2, '0')}`, length: len, t1: Math.round(t1), t2: Math.round(t2), t3: Math.round(t3), saws, boosts };
+        });
+
+        function getTerrainY(x, lvl) {
+            if (x < 350) return 460;
+            if (x > lvl.length - 300) return 460;
+            const wave1 = Math.sin((x - 350) * 0.0045) * (65 + lvl.id * 4);
+            const wave2 = Math.cos((x - 350) * 0.011) * 32;
+            return 460 - wave1 - wave2;
+        }
+
+        const mCanvas = document.getElementById('motoCanvas'), mCtx = mCanvas.getContext('2d');
+        let curLevel = LEVELS_DATA[0], playing = false, isPaused = false, levelFinished = false;
+        let moto = { x: 140, y: 430, vx: 0, vy: 0, angle: 0, angVel: 0, onGround: true, airRot: 0 };
+        let raceTimeSec = 0, lastFrameTs = 0, keys = {}, sawSpin = 0;
+        let adminGodMoto = false, adminTurboMoto = false;
+
+        function startLevel(lvlId) {
+            curLevel = LEVELS_DATA[lvlId - 1];
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('level-select-screen').style.display = 'none';
+            document.getElementById('lvl-complete-overlay').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+            document.getElementById('hud-lvl-badge').innerText = `🏁 NIVEAU #${curLevel.id}`;
+            moto = { x: 140, y: 435, vx: 0, vy: 0, angle: 0, angVel: 0, onGround: true, airRot: 0 };
+            raceTimeSec = 0; lastFrameTs = performance.now();
+            playing = true; isPaused = false; levelFinished = false;
+        }
+        function restartCurrentLevel() { startLevel(curLevel.id); }
+        function goToNextLevel() { if (curLevel.id < 12) startLevel(curLevel.id + 1); else quitLevelToMap(); }
+        function quitLevelToMap() {
+            playing = false; isPaused = false;
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            document.getElementById('lvl-complete-overlay').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'none';
+            openLevelSelect();
+        }
+        function finishCurrentLevel(force3Stars = false) {
+            if (levelFinished) return;
+            levelFinished = true; playing = false;
+
+            const finalT = force3Stars ? parseFloat((curLevel.t3 - 1.2).toFixed(2)) : parseFloat(raceTimeSec.toFixed(2));
+            let starsEarned = 1;
+            if (finalT <= curLevel.t3) starsEarned = 3;
+            else if (finalT <= curLevel.t2) starsEarned = 2;
+
+            const prevBest = bestTimes[curLevel.id];
+            const isNewBest = !prevBest || finalT < prevBest;
+            if (isNewBest) bestTimes[curLevel.id] = finalT;
+
+            const prevStars = levelStars[curLevel.id] || 0;
+            if (starsEarned > prevStars) levelStars[curLevel.id] = starsEarned;
+            stats.levelsDone++;
+
+            const mult = (passes.sc2 ? 2 : 1) * (isPortalVIP ? 2 : 1);
+            coins += Math.round((150 + starsEarned * 120) * mult);
+            xp += Math.round((200 + starsEarned * 150) * (passes.xp2 ? 2 : 1));
+            saveMoto();
+
+            document.getElementById('comp-title').innerText = `LEVEL ${String(curLevel.id).padStart(2, '0')} COMPLETE`;
+            document.getElementById('comp-time-txt').innerText = `Your time: ${finalT.toFixed(2)} sec.`;
+            document.getElementById('comp-best-badge').innerText = isNewBest ? `NEW BEST TIME : ${finalT.toFixed(2)} sec` : `BEST TIME : ${bestTimes[curLevel.id].toFixed(2)} sec`;
+            document.getElementById('req-1').innerText = `${curLevel.t1} sec.`;
+            document.getElementById('req-2').innerText = `${curLevel.t2} sec.`;
+            document.getElementById('req-3').innerText = `${curLevel.t3} sec.`;
+
+            [1, 2, 3].forEach(n => document.getElementById('st-' + n).classList.toggle('earned', n <= starsEarned));
+
+            const nextBtn = document.getElementById('btn-next-lvl');
+            const warn = document.getElementById('comp-lock-warn');
+            if (starsEarned >= 2) {
+                nextBtn.disabled = false; nextBtn.style.opacity = '1'; nextBtn.style.cursor = 'pointer';
+                warn.innerText = curLevel.id < 12 ? `🔓 Niveau ${curLevel.id + 1} débloqué !` : '🏆 Tous les niveaux terminés !';
+                warn.style.color = '#4ade80';
+            } else {
+                nextBtn.disabled = true; nextBtn.style.opacity = '0.4'; nextBtn.style.cursor = 'not-allowed';
+                warn.innerText = `🔒 1 étoile obtenue : fais moins de ${curLevel.t2}s (2⭐) pour débloquer le niveau suivant !`;
+                warn.style.color = '#f87171';
+            }
+            document.getElementById('lvl-complete-overlay').style.display = 'flex';
+        }
+
+        function crashMoto() {
+            if (adminGodMoto) return;
+            moto.x = Math.max(140, moto.x - 220);
+            moto.y = getTerrainY(moto.x, curLevel) - 35;
+            moto.vx = 0; moto.vy = 0; moto.angle = 0; moto.angVel = 0; moto.airRot = 0;
+        }
+
+        function motoGameLoop(now) {
+            requestAnimationFrame(motoGameLoop);
+            const W = window.innerWidth, H = window.innerHeight;
+            if (mCanvas.width !== W || mCanvas.height !== H) { mCanvas.width = W; mCanvas.height = H; }
+            if (!playing) return;
+
+            const dt = Math.min(0.05, (now - lastFrameTs) / 1000 || 0.016);
+            lastFrameTs = now;
+
+            if (!isPaused) {
+                raceTimeSec += dt;
+                sawSpin += 0.14;
+                document.getElementById('hud-timer-txt').innerText = `⏱️ ${raceTimeSec.toFixed(2)} sec`;
+
+                const bike = MOTO_BIKES[selectedBike];
+                const topSpd = (adminTurboMoto ? 15.5 : 10.2) * bike.speed;
+
+                if (keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW']) moto.vx += 0.42 * bike.speed;
+                else if (keys['ArrowDown'] || keys['KeyS']) moto.vx -= 0.45;
+                else moto.vx *= 0.985;
+
+                if (keys['Space']) moto.vx += 0.55;
+                moto.vx = Math.max(-4, Math.min(topSpd, moto.vx));
+
+                // Cabrage & Flips en l'air (-0.5s par flip complet)
+                if (keys['ArrowLeft'] || keys['KeyQ'] || keys['KeyA']) moto.angVel -= 0.014;
+                if (keys['ArrowRight'] || keys['KeyD']) moto.angVel += 0.014;
+                moto.angVel *= 0.88;
+                moto.angle += moto.angVel;
+
+                moto.vy += 0.52;
+                moto.x += moto.vx;
+                moto.y += moto.vy;
+
+                // Tapis Turbo bleus au sol
+                for (const b of curLevel.boosts) {
+                    if (Math.abs(moto.x - b.x) < 45 && moto.onGround) moto.vx = topSpd * 1.38;
+                }
+
+                // Collision avec la piste sable/plage
+                const groundY = getTerrainY(moto.x, curLevel);
+                const slope = Math.atan2(getTerrainY(moto.x + 12, curLevel) - getTerrainY(moto.x - 12, curLevel), 24);
+
+                if (moto.y + 24 >= groundY) {
+                    // Verification atterrissage sur la tete
+                    const normAng = Math.atan2(Math.sin(moto.angle - slope), Math.cos(moto.angle - slope));
+                    if (Math.abs(normAng) > 2.05) { crashMoto(); }
+                    else {
+                        if (!moto.onGround && Math.abs(moto.airRot) >= 5.2) {
+                            const flipsCount = Math.floor(Math.abs(moto.airRot) / 5.2);
+                            raceTimeSec = Math.max(0.5, raceTimeSec - flipsCount * 0.5);
+                            stats.flips += flipsCount;
+                        }
+                        moto.y = groundY - 24;
+                        moto.vy = 0;
+                        moto.onGround = true;
+                        moto.airRot = 0;
+                        moto.angle += (slope - moto.angle) * 0.35;
+                    }
+                } else {
+                    moto.onGround = false;
+                    moto.airRot += moto.angVel;
+                }
+
+                // Scies circulaires
+                for (const s of curLevel.saws) {
+                    const sy = getTerrainY(s.x, curLevel) + s.yOffset;
+                    if (Math.hypot(moto.x - s.x, moto.y - sy) < s.r + 18) { crashMoto(); break; }
+                }
+
+                // Ligne d'arrivee damier noir & blanc
+                if (moto.x >= curLevel.length - 140) { finishCurrentLevel(false); return; }
+            }
+
+            // Dessin decor Plage / Soleil Moto X3M
+            const skyGrad = mCtx.createLinearGradient(0, 0, 0, H);
+            skyGrad.addColorStop(0, '#0284c7'); skyGrad.addColorStop(0.65, '#7dd3fc'); skyGrad.addColorStop(1, '#fde047');
+            mCtx.fillStyle = skyGrad; mCtx.fillRect(0, 0, W, H);
+
+            // Soleil geant
+            mCtx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+            mCtx.beginPath(); mCtx.arc(W * 0.52, H * 0.32, 95, 0, Math.PI * 2); mCtx.fill();
+
+            // Mer & Horizon
+            mCtx.fillStyle = '#0369a1'; mCtx.fillRect(0, H * 0.58, W, 45);
+
+            const camX = moto.x - W * 0.28;
+            mCtx.save();
+            mCtx.translate(-camX, H * 0.22);
+
+            // Piste sable doree Moto X3M
+            mCtx.fillStyle = '#d97706';
+            mCtx.beginPath();
+            mCtx.moveTo(camX - 50, H + 300);
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                mCtx.lineTo(gx, getTerrainY(gx, curLevel));
+            }
+            mCtx.lineTo(camX + W + 80, H + 300);
+            mCtx.closePath(); mCtx.fill();
+
+            // Bordure superieure route sable clair
+            mCtx.strokeStyle = '#fde68a'; mCtx.lineWidth = 10;
+            mCtx.beginPath();
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                const gy = getTerrainY(gx, curLevel);
+                if (gx === Math.floor(camX / 20) * 20 - 40) mCtx.moveTo(gx, gy); else mCtx.lineTo(gx, gy);
+            }
+            mCtx.stroke();
+
+            // Feu Vert de Depart (1ere photo)
+            mCtx.fillStyle = '#334155'; mCtx.fillRect(190, 350, 10, 110);
+            mCtx.fillStyle = '#0f172a'; mCtx.fillRect(175, 325, 40, 44);
+            mCtx.fillStyle = '#22c55e'; mCtx.beginPath(); mCtx.arc(195, 347, 13, 0, Math.PI * 2); mCtx.fill();
+
+            // Tapis Turbo bleus
+            for (const b of curLevel.boosts) {
+                const by = getTerrainY(b.x, curLevel);
+                mCtx.fillStyle = '#2563eb'; mCtx.fillRect(b.x - 32, by - 8, 64, 10);
+                mCtx.fillStyle = '#ffffff'; mCtx.font = '900 14px Segoe UI'; mCtx.fillText('>>>', b.x - 14, by - 12);
+            }
+
+            // Scies circulaires metalliques
+            for (const s of curLevel.saws) {
+                const sy = getTerrainY(s.x, curLevel) + s.yOffset;
+                mCtx.save(); mCtx.translate(s.x, sy); mCtx.rotate(sawSpin);
+                mCtx.fillStyle = '#64748b'; mCtx.beginPath(); mCtx.arc(0, 0, s.r, 0, Math.PI * 2); mCtx.fill();
+                mCtx.strokeStyle = '#e2e8f0'; mCtx.lineWidth = 4; mCtx.stroke();
+                mCtx.fillStyle = '#dc2626'; mCtx.beginPath(); mCtx.arc(0, 0, 10, 0, Math.PI * 2); mCtx.fill();
+                mCtx.restore();
+            }
+
+            // Zone d'Arrivee Damier Blanc & Noir (comme tes captures)
+            const finX = curLevel.length - 140;
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 5; col++) {
+                    mCtx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#0f172a';
+                    mCtx.fillRect(finX + col * 28, 200 + row * 26, 28, 26);
+                }
+            }
+
+            // Dessin de la Moto & du Pilote
+            drawMotoRider(mCtx, moto.x, moto.y, moto.angle, MOTO_BIKES[selectedBike], 1.25, keys['Space'] || adminTurboMoto);
+
+            mCtx.restore();
+        }
+        function openLevelSelect() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('level-select-screen').style.display = 'flex';
+            const grid = document.getElementById('lvl-grid-12');
+            grid.innerHTML = LEVELS_DATA.map(l => {
+                const unlocked = (l.id === 1) || ((levelStars[l.id - 1] || 0) >= 2);
+                const st = levelStars[l.id] || 0;
+                const best = bestTimes[l.id] ? `${bestTimes[l.id].toFixed(2)}s` : '--';
+                return `<div class="lvl-node ${unlocked ? '' : 'locked'}" onclick="${unlocked ? `startLevel(${l.id})` : ''}">
+                    <div style="font-size:22px; font-weight:900; color:#facc15;">${unlocked ? `#${String(l.id).padStart(2,'0')}` : '🔒'}</div>
+                    <div style="font-size:18px; margin:6px 0;">${unlocked ? ('⭐'.repeat(st) + '☆'.repeat(3 - st)) : 'VERROUILLÉ'}</div>
+                    <div style="font-size:11px; color:#cbd5e1; font-weight:800;">Record : ${best}</div>
+                </div>`;
+            }).join('');
+        }
+        function closeLevelSelect() {
+            document.getElementById('level-select-screen').style.display = 'none';
+            document.getElementById('main-menu').style.display = 'flex';
+        }
+
+        function openStoreModal() {
+            const totStars = getTotalStars();
+            document.getElementById('bikes-shop-grid').innerHTML = MOTO_BIKES.map(b => {
+                const owned = unlockedBikes.includes(b.id), eq = selectedBike === b.id;
+                return `<div class="bike-card">
+                    <canvas id="bike-prev-${b.id}" width="120" height="72" style="display:block; margin:auto;"></canvas>
+                    <b style="color:#facc15; font-size:12px;">${b.name}</b>
+                    <div style="font-size:10px; color:#38bdf8; font-weight:900;">Vitesse x${b.speed.toFixed(2)}</div>
+                    <button class="btn-pass" style="padding:5px; font-size:11px; margin-top:4px;" onclick="buyOrEquipBike(${b.id})">${eq ? '✔ ÉQUIPÉE' : (owned ? 'ÉQUIPER' : `⭐ ${b.costStars} Étoiles`)}</button>
+                </div>`;
+            }).join('');
+
+            MOTO_BIKES.forEach(b => {
+                const cvs = document.getElementById(`bike-prev-${b.id}`);
+                if (cvs) drawMotoRider(cvs.getContext('2d'), 60, 48, -0.15, b, 1.0, true);
+            });
+
+            if (passes.xp2) { document.getElementById('btn-p-xp').innerText = 'OWNED ✔'; document.getElementById('btn-u-xp').style.display = 'none'; }
+            if (passes.sc2) { document.getElementById('btn-p-sc').innerText = 'OWNED ✔'; document.getElementById('btn-u-sc').style.display = 'none'; }
+            if (passes.passplus) { document.getElementById('btn-p-vip').innerText = 'OWNED ✔'; document.getElementById('btn-u-vip').style.display = 'none'; }
+            openModal('shop-modal');
+        }
+        function buyOrEquipBike(id) {
+            const b = MOTO_BIKES[id];
+            if (unlockedBikes.includes(id)) { selectedBike = id; saveMoto(); openStoreModal(); return; }
+            if (getTotalStars() < b.costStars) { alert(`Il te faut ${b.costStars} Étoiles au total pour débloquer cette moto !`); return; }
+            unlockedBikes.push(id); selectedBike = id; saveMoto(); openStoreModal();
+        }
+        function buyPassCoins(k, cost) { if (passes[k] || coins < cost) return; coins -= cost; passes[k] = true; saveMoto(); openStoreModal(); }
+        function buyPassUSD(k, p) { if (!passes[k] && confirm(`Acheter ce Pass pour ${p} ?`)) { passes[k] = true; saveMoto(); openStoreModal(); } }
+        function watchMotoAd(a) { alert("📺 Pub terminée ! +" + a + " Coins !"); coins += a; saveMoto(); }
+        function buyCoinPack(a, p) { if (confirm(`Acheter ${a.toLocaleString()} Coins pour ${p} ?`)) { coins += a; saveMoto(); } }
+
+        function getPassLevel() { return Math.min(100, Math.floor(xp / 500) + 1); }
+        function openPassModal() { renderPassTrack(); openModal('pass-modal'); }
+        function renderPassTrack() {
+            const lvl = getPassLevel(); document.getElementById('pass-ui-lvl').innerText = lvl; document.getElementById('pass-ui-xp').innerText = xp % 500;
+            if (passes.passplus) document.getElementById('btn-unlock-passplus').innerText = '👑 PASS+ ACTIVÉ ✔';
+            let html = '';
+            for (let t = 1; t <= 100; t++) {
+                const okPlus = lvl >= t && passes.passplus && !claimedPlus.includes(t), okFree = lvl >= t && !claimedFree.includes(t);
+                html += `<div class="tier-col"><div style="color:#38bdf8;font-weight:900;font-size:13px;margin-bottom:8px;">TIER ${t}</div><div class="pass-slot plus"><div style="font-size:10px;color:#fbbf24;font-weight:900;">MOTO PASS+</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*150} Coins</div><button class="btn-claim-sm ${okPlus?'ready':''}" onclick="claimPassTier(${t},true)">${claimedPlus.includes(t)?'CLAIMED ✔':(okPlus?'CLAIM':'🔒')}</button></div><div class="pass-slot"><div style="font-size:10px;color:#94a3b8;font-weight:900;">FREE PASS</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*50} Coins</div><button class="btn-claim-sm ${okFree?'ready':''}" onclick="claimPassTier(${t},false)">${claimedFree.includes(t)?'CLAIMED ✔':(okFree?'CLAIM':'🔒')}</button></div></div>`;
+            }
+            document.getElementById('pass-track-container').innerHTML = html;
+        }
+        function claimPassTier(t, isPlus) { if (getPassLevel() < t || (isPlus && (!passes.passplus || claimedPlus.includes(t))) || (!isPlus && claimedFree.includes(t))) return; coins += isPlus ? t * 150 : t * 50; if (isPlus) claimedPlus.push(t); else claimedFree.push(t); saveMoto(); renderPassTrack(); }
+        function claimAllPass() { const lvl = getPassLevel(); for (let t = 1; t <= lvl; t++) { claimPassTier(t, false); if (passes.passplus) claimPassTier(t, true); } }
+
+        const ALL_QUESTS = new Array();
+        for (let i = 1; i <= 20; i++) ALL_QUESTS.push({ id: 'd'+i, cat: 'daily', txt: `Réussir ${i * 2} Backflips/Frontflips`, req: i * 2, key: 'flips', xp: 200 + i * 50 });
+        for (let i = 1; i <= 30; i++) ALL_QUESTS.push({ id: 's'+i, cat: 'season', txt: `Saison #${i} : Terminer ${i * 2} niveaux`, req: i * 2, key: 'levelsDone', xp: 500 + i * 100 });
+        function openQuestsModal() { renderQuests(); openModal('quests-modal'); }
+        function renderQuests() {
+            const dBox = document.getElementById('daily-q-list'), sBox = document.getElementById('season-q-list'); dBox.innerHTML = ''; sBox.innerHTML = '';
+            ALL_QUESTS.forEach(q => {
+                const cur = stats[q.key] || 0, done = claimedQuests.includes(q.id), ready = cur >= q.req && !done;
+                const row = `<div class="q-row"><div><b>${q.txt}</b><br><span style="color:#38bdf8;">${Math.min(cur,q.req)}/${q.req} (+${q.xp} XP)</span></div><button class="btn-claim-sm ${ready?'ready':''}" style="width:85px;" onclick="claimSingleQuest('${q.id}')">${done?'REÇU ✔':(ready?'RÉCLAMER':'EN COURS')}</button></div>`;
+                if (q.cat === 'daily') dBox.innerHTML += row; else sBox.innerHTML += row;
+            });
+        }
+        function claimSingleQuest(id) { const q = ALL_QUESTS.find(x => x.id === id); if (!q || claimedQuests.includes(id) || (stats[q.key] || 0) < q.req) return; claimedQuests.push(id); xp += q.xp * (passes.xp2 ? 2 : 1); saveMoto(); renderQuests(); }
+        function claimAllQuests() { ALL_QUESTS.forEach(q => claimSingleQuest(q.id)); }
+
+        const MOTO_7DAYS = [{ day: 1, ico: '🪙', lbl: '200 Coins', coins: 200 }, { day: 2, ico: '⭐', lbl: '+2 Étoiles', stars: 2 }, { day: 3, ico: '📦', lbl: '350 Coins', coins: 350 }, { day: 4, ico: '⭐', lbl: '+3 Étoiles', stars: 3 }, { day: 5, ico: '📦', lbl: '500 Coins', coins: 500 }, { day: 6, ico: '⭐', lbl: '+4 Étoiles', stars: 4 }, { day: 7, ico: '🎅', lbl: 'Moto Noël', stars: 5, santa: true }];
+        function open7DaysModal() {
+            const step = parseInt(localStorage.getItem('mx3_7d_step')) || 0, canClaim = localStorage.getItem('mx3_7d_date') !== new Date().toDateString();
+            document.getElementById('days7-cards-row').innerHTML = MOTO_7DAYS.map((d, i) => `<div style="background:#1e1e24;border:${(i===step&&canClaim)?'2px solid #facc15':'1px solid #3f3f46'};border-radius:10px;padding:10px 4px;"><div style="font-size:11px;font-weight:900;">DAY ${d.day}</div><div style="font-size:26px;margin:6px 0;">${d.ico}</div><div style="font-size:11px;color:#facc15;font-weight:900;">${i<step?'✔ CLAIMED':d.lbl}</div></div>`).join('');
+            openModal('days7-modal');
+        }
+        function collect7DayMoto() { let step = parseInt(localStorage.getItem('mx3_7d_step')) || 0, today = new Date().toDateString(); if (localStorage.getItem('mx3_7d_date') === today) return; if (MOTO_7DAYS[step].coins) coins += MOTO_7DAYS[step].coins; if (MOTO_7DAYS[step].stars) bonusStars += MOTO_7DAYS[step].stars; if (MOTO_7DAYS[step].santa && !unlockedBikes.includes(5)) unlockedBikes.push(5); localStorage.setItem('mx3_7d_step', (step + 1) % 7); localStorage.setItem('mx3_7d_date', today); saveMoto(); open7DaysModal(); }
+
+        function hostFriendParty() { const code = Math.random().toString(36).substring(2, 7).toUpperCase(); document.getElementById('hosted-code-lbl').innerText = `Code Salon : ${code}`; setTimeout(() => { closeModals(); startLevel(1); }, 900); }
+        function joinFriendParty() { if (document.getElementById('join-party-inp').value.trim().length < 3) return; closeModals(); startLevel(1); }
+
+        function renderGlobalLeaderboard() {
+            const lb = document.getElementById('lb-list'), tot = getTotalStars();
+            let all = [{ name: 'MotoKing_X3M', s: 36 }, { name: 'StuntRider', s: 29 }, { name: 'GhostBiker', s: 21 }];
+            if (showGlobalLb) all.push({ name: '[ADMIN] MHD', s: tot, me: true });
+            all.sort((a, b) => b.s - a.s);
+            lb.innerHTML = all.map((p, i) => `<div class="lb-row" style="${p.me ? 'color:#ff4d4d;' : ''}"><span>#${i+1} ${p.me ? '✅ ' : ''}${p.name}</span><span>⭐ ${p.s}</span></div>`).join('');
+            const myIdx = all.findIndex(p => p.me);
+            document.getElementById('my-rank-txt').innerText = myIdx !== -1 ? `#${myIdx + 1} (${tot} ⭐)` : 'Masqué';
+        }
+
+        function saveMoto() {
+            localStorage.setItem('mx3_coins', coins); localStorage.setItem('mx3_xp', xp); localStorage.setItem('mx3_bonus_stars', bonusStars);
+            localStorage.setItem('mx3_passes', JSON.stringify(passes)); localStorage.setItem('mx3_stats', JSON.stringify(stats));
+            localStorage.setItem('mx3_c_free', JSON.stringify(claimedFree)); localStorage.setItem('mx3_c_plus', JSON.stringify(claimedPlus));
+            localStorage.setItem('mx3_c_quests', JSON.stringify(claimedQuests)); localStorage.setItem('mx3_bikes', JSON.stringify(unlockedBikes));
+            localStorage.setItem('mx3_sel_bike', selectedBike); localStorage.setItem('mx3_lvl_stars', JSON.stringify(levelStars));
+            localStorage.setItem('mx3_best_times', JSON.stringify(bestTimes));
+
+            const tot = getTotalStars();
+            document.getElementById('menu-stars-top').innerText = tot;
+            document.getElementById('menu-stars').innerText = tot;
+            document.getElementById('menu-coins').innerText = coins.toLocaleString();
+            document.getElementById('menu-xp').innerText = xp.toLocaleString();
+            document.getElementById('menu-lvl').innerText = getPassLevel();
+            renderGlobalLeaderboard();
+        }
+
+        const connectedUser = (localStorage.getItem('blocland_pseudo') || 'Mahdi').trim().toUpperCase();
+        if (connectedUser !== 'MAHDI' && connectedUser !== 'MHD') document.querySelectorAll('.app-admin-icon').forEach(el => el.style.display = 'none');
+        const SEASON_LABELS = { noel: '❄️ Noël', valentin: '💖 St-Valentin', halloween: '🎃 Halloween', ete: '🍹 Été' };
+        function updateSeasonButtonsUI() {
+            const keys = ['noel', 'valentin', 'halloween', 'ete'];
+            document.querySelectorAll('.season-btn').forEach((btn, i) => { const k = keys[i]; btn.classList.toggle('locked', !seasonStatus[k]); btn.innerHTML = (seasonStatus[k] ? '' : '🔒 ') + SEASON_LABELS[k].toUpperCase(); });
+            document.getElementById('admin-seasons-ctrl').innerHTML = keys.map(k => `<button onclick="toggleSeasonAvail('${k}')" style="background:${seasonStatus[k]?'#16a34a':'#7f1d1d'};color:white;border:none;padding:6px;border-radius:8px;font-weight:900;font-size:11px;cursor:pointer;">${SEASON_LABELS[k]} : ${seasonStatus[k]?'✅ DISPO':'🔒 INDISPO'}</button>`).join('');
+        }
+        function toggleSeasonAvail(k) { seasonStatus[k] = !seasonStatus[k]; localStorage.setItem('mx3_season_status', JSON.stringify(seasonStatus)); updateSeasonButtonsUI(); }
+        function setSeason(s, btn) { if (!seasonStatus[s]) { alert("🔒 Saison verrouillée !"); return; } currentSeason = s; document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+
+        function toggleShowGlobalLb(chk) { showGlobalLb = chk; localStorage.setItem('mx3_show_glb', chk); renderGlobalLeaderboard(); }
+        function adminUnlockAllMoto() {
+            for (let i = 1; i <= 12; i++) levelStars[i] = 3;
+            unlockedBikes = Array.from({ length: 8 }, (_, i) => i);
+            passes = { xp2: true, sc2: true, passplus: true }; xp = 50000;
+            saveMoto();
+            alert("🔓 Les 12 Niveaux (3⭐ partout), les 8 Motos, le Moto Pass+ et les 100 Paliers sont débloqués !");
+        }
+        function adminWinLevel3Stars() { if (!playing) return; closeModals(); finishCurrentLevel(true); }
+        function adminGiveCustom() { const it = document.getElementById('gift-item').value, qty = parseInt(document.getElementById('gift-qty').value) || 10; if (it === 'stars') bonusStars += qty; else if (it === 'coins') coins += qty; else xp += qty; saveMoto(); }
+        function publishMotoAnnounce() { const inp = document.getElementById('moto-ann-inp'), m = inp.value.trim(); if (!m) return; const b = document.getElementById('moto-announce'); b.innerText = "📢 [ADMIN MHD] : " + m; b.style.display = 'block'; inp.value = ''; closeModals(); setTimeout(() => b.style.display = 'none', 5000); }
+        let chatMessages = [{ user: '[ADMIN] MHD', color: '#dc2626', text: "Fais des flips en l'air (-0.5s) et obtiens 2 ou 3 étoiles !", admin: true }];
+        function openChatModal() { document.getElementById('full-chat-messages').innerHTML = chatMessages.map(m => `<div class="chat-msg-row"><div class="chat-ini" style="background:${m.color};">${m.user[0]}</div><div class="chat-pill"><b style="color:#ff4d4d;">${m.user}:</b> ${m.text}</div></div>`).join(''); openModal('chat-modal'); }
+        function sendFullChat() { const inp = document.getElementById('full-chat-inp'); if (!inp.value.trim()) return; chatMessages.push({ user: '[ADMIN] MHD', color: '#dc2626', text: inp.value.trim(), admin: true }); inp.value = ''; openChatModal(); }
+        function sendIdeaEmail() { const d = document.getElementById('idea-desc').value.trim(); if (!d) return; window.location.href = `mailto:mfezai13127@https://gmail.com{encodeURIComponent('[Neon Moto X3M] Idée / Bug')}&body=${encodeURIComponent(d)}`; closeModals(); }
+
+        let openedFromPhoneInGame = false;
+        function resumeMoto() { openedFromPhoneInGame = false; document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); isPaused = false; }
+        function openModal(id) {
+            if (playing && id === 'phone-modal') { isPaused = true; document.getElementById('phone-pause-actions').style.display = 'block'; }
+            else if (playing) { openedFromPhoneInGame = true; }
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModals() {
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            if (playing && isPaused && openedFromPhoneInGame) { openedFromPhoneInGame = false; document.getElementById('phone-pause-actions').style.display = 'block'; document.getElementById('phone-modal').style.display = 'flex'; }
+        }
+
+        const sCanvas = document.getElementById('season-canvas'), sCtx = sCanvas.getContext('2d'); sCanvas.width = window.innerWidth; sCanvas.height = window.innerHeight;
+        let currentSeason = 'noel', seasonParticles = Array.from({ length: 26 }, () => ({ x: Math.random()*sCanvas.width, y: Math.random()*sCanvas.height, vy: 1+Math.random()*2 }));
+        const seasonIcons = { noel: '❄️', valentin: '💖', halloween: '🎃', ete: '🍹' };
+        function animSeason() { sCtx.clearRect(0,0,sCanvas.width,sCanvas.height); sCtx.font='20px Segoe UI'; seasonParticles.forEach(p => { p.y+=p.vy; if(p.y>sCanvas.height){p.y=-20;p.x=Math.random()*sCanvas.width;} sCtx.fillText(seasonIcons[currentSeason],p.x,p.y); }); requestAnimationFrame(animSeason); }
+        animSeason();
+
+        setInterval(() => { const el = document.getElementById('hud-local-clock'); if (el) el.innerText = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 1000);
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+            if (e.key === 'Enter' && !playing) {
+                const cm = document.getElementById('chat-modal');
+                if (cm && cm.style.display !== 'flex') { e.preventDefault(); openChatModal(); setTimeout(() => { const inp = document.getElementById('full-chat-inp'); if (inp) inp.focus(); }, 50); }
+            }
+            if (e.code === 'KeyR' && playing) restartCurrentLevel();
+            if (e.code === 'KeyP' || e.key.toLowerCase() === 'p') { const ph = document.getElementById('phone-modal'); ph.style.display === 'flex' ? resumeMoto() : openModal('phone-modal'); }
+            if (e.code === 'KeyM' || e.key.toLowerCase() === 'm') window.parent.postMessage('PAUSE_BLOCLAND', '*');
+        }, true);
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        document.getElementById('chk-show-lb').checked = showGlobalLb;
+        updateSeasonButtonsUI(); saveMoto(); requestAnimationFrame(motoGameLoop);
+        // --- 1. DESIGN NEON GAMER ARCADE, MOTO REALISTE & TOUCHE SAUTER [ESPACE] ---
+        drawMotoRider = function(ctx, x, y, angle, bike, scale = 1, boosting = false) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.scale(scale, scale);
+
+            // Flammes Turbo / Echappement arriere
+            if (boosting) {
+                ctx.shadowBlur = 18; ctx.shadowColor = '#00e5ff';
+                ctx.fillStyle = '#00e5ff';
+                ctx.beginPath(); ctx.moveTo(-26, 2); ctx.lineTo(-58 - Math.random() * 16, -2); ctx.lineTo(-26, 8); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath(); ctx.moveTo(-26, 3); ctx.lineTo(-42, 0); ctx.lineTo(-26, 6); ctx.closePath(); ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            // 2 Roues crantees avec rayons & disques de frein
+            [[-23, 13], [24, 13]].forEach(([wx, wy]) => {
+                ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(wx, wy, 13, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]);
+                ctx.beginPath(); ctx.arc(wx, wy, 12, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.strokeStyle = bike.rim; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(wx, wy, 7.5, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(wx, wy, 3, 0, Math.PI * 2); ctx.fill();
+            });
+
+            // Fourche avant telescopique & bras oscillant arriere
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(11, -9); ctx.lineTo(24, 13);
+            ctx.moveTo(-6, 2); ctx.lineTo(-23, 13);
+            ctx.stroke();
+
+            // Pot d'echappement chrome
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(-25, 4); ctx.stroke();
+
+            // Carrosserie & Garde-boue Cross/Sport profile
+            ctx.shadowBlur = 12; ctx.shadowColor = bike.frame;
+            ctx.fillStyle = bike.frame;
+            ctx.beginPath();
+            ctx.moveTo(-24, -4); ctx.lineTo(-8, -11); ctx.lineTo(14, -12);
+            ctx.lineTo(27, -4); ctx.lineTo(14, -5); ctx.lineTo(-4, 1);
+            ctx.closePath(); ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Selle noire & moteur
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.roundRect(-14, -12, 16, 5, 2); ctx.fill();
+            ctx.fillStyle = '#475569'; ctx.fillRect(-5, -3, 11, 9);
+
+            // Pilote articule (Jambes, Torse, Bras)
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(-3, 2); ctx.lineTo(-5, 11); ctx.stroke();
+
+            ctx.fillStyle = bike.rider;
+            ctx.beginPath(); ctx.roundRect(-12, -26, 13, 16, 4); ctx.fill();
+            ctx.strokeStyle = bike.rider; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(-3, -22); ctx.lineTo(12, -12); ctx.stroke();
+
+            // Casque integral avec visiere neon
+            if (bike.type === 'cube') {
+                ctx.fillStyle = bike.helm; ctx.fillRect(-11, -40, 15, 15);
+            } else {
+                ctx.fillStyle = bike.helm; ctx.beginPath(); ctx.arc(-4, -33, 8.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#00e5ff'; ctx.beginPath(); ctx.roundRect(-1, -36, 8, 4.5, 2); ctx.fill();
+            }
+
+            if (bike.type === 'ghost') {
+                ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(-12, -34); ctx.lineTo(-4, -56 - Math.random() * 8); ctx.lineTo(5, -34); ctx.closePath(); ctx.fill();
+            } else if (bike.type === 'santa') {
+                ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(1, -29, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.moveTo(-11, -37); ctx.lineTo(-20, -33); ctx.lineTo(-4, -41); ctx.closePath(); ctx.fill();
+            } else if (bike.type === 'girl') {
+                ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(-14, -34, 6.5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        };
+        // Touche [ESPACE] pour SAUTER instantanement !
+        window.addEventListener('keydown', e => {
+            if (e.code === 'Space' && playing && !isPaused && moto.onGround) {
+                e.preventDefault();
+                moto.vy = -13.8;
+                moto.onGround = false;
+            }
+        }, true);
+
+        motoGameLoop = function(now) {
+            requestAnimationFrame(motoGameLoop);
+            const W = window.innerWidth, H = window.innerHeight;
+            if (mCanvas.width !== W || mCanvas.height !== H) { mCanvas.width = W; mCanvas.height = H; }
+            if (!playing) return;
+
+            const dt = Math.min(0.05, (now - lastFrameTs) / 1000 || 0.016);
+            lastFrameTs = now;
+
+            if (!isPaused) {
+                raceTimeSec += dt;
+                sawSpin += 0.16;
+                document.getElementById('hud-timer-txt').innerText = `⏱️ ${raceTimeSec.toFixed(2)} sec • [ESPACE] SAUTER`;
+
+                const bike = MOTO_BIKES[selectedBike];
+                const topSpd = (adminTurboMoto ? 16.0 : 10.6) * bike.speed;
+
+                if (keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW']) moto.vx += 0.45 * bike.speed;
+                else if (keys['ArrowDown'] || keys['KeyS']) moto.vx -= 0.45;
+                else moto.vx *= 0.985;
+
+                moto.vx = Math.max(-4, Math.min(topSpd, moto.vx));
+
+                if (keys['ArrowLeft'] || keys['KeyQ'] || keys['KeyA']) moto.angVel -= 0.015;
+                if (keys['ArrowRight'] || keys['KeyD']) moto.angVel += 0.015;
+                moto.angVel *= 0.88;
+                moto.angle += moto.angVel;
+
+                moto.vy += 0.52;
+                moto.x += moto.vx;
+                moto.y += moto.vy;
+
+                for (const b of curLevel.boosts) {
+                    if (Math.abs(moto.x - b.x) < 48 && moto.onGround) moto.vx = topSpd * 1.42;
+                }
+
+                const groundY = getTerrainY(moto.x, curLevel);
+                const slope = Math.atan2(getTerrainY(moto.x + 12, curLevel) - getTerrainY(moto.x - 12, curLevel), 24);
+
+                if (moto.y + 25 >= groundY) {
+                    const normAng = Math.atan2(Math.sin(moto.angle - slope), Math.cos(moto.angle - slope));
+                    if (Math.abs(normAng) > 2.05) { crashMoto(); }
+                    else {
+                        if (!moto.onGround && Math.abs(moto.airRot) >= 5.2) {
+                            const flipsCount = Math.floor(Math.abs(moto.airRot) / 5.2);
+                            raceTimeSec = Math.max(0.5, raceTimeSec - flipsCount * 0.5);
+                            stats.flips += flipsCount;
+                        }
+                        moto.y = groundY - 25;
+                        moto.vy = 0;
+                        moto.onGround = true;
+                        moto.airRot = 0;
+                        moto.angle += (slope - moto.angle) * 0.35;
+                    }
+                } else {
+                    moto.onGround = false;
+                    moto.airRot += moto.angVel;
+                }
+
+                for (const s of curLevel.saws) {
+                    const sy = getTerrainY(s.x, curLevel) + s.yOffset;
+                    if (Math.hypot(moto.x - s.x, moto.y - sy) < s.r + 16) { crashMoto(); break; }
+                }
+
+                if (moto.x >= curLevel.length - 140) { finishCurrentLevel(false); return; }
+            }
+
+            // 1. FOND NEON GAMER ARCADE (Ciel Cyber, Grille Laser & Montagnes Neon)
+            const bgGrad = mCtx.createLinearGradient(0, 0, 0, H);
+            bgGrad.addColorStop(0, '#050814'); bgGrad.addColorStop(0.55, '#1e1b4b'); bgGrad.addColorStop(1, '#311042');
+            mCtx.fillStyle = bgGrad; mCtx.fillRect(0, 0, W, H);
+
+            // Grille Neon Arcade en fond
+            mCtx.strokeStyle = 'rgba(0, 229, 255, 0.14)'; mCtx.lineWidth = 1.5;
+            const gridOffset = (moto.x * 0.25) % 80;
+            for (let gx = -gridOffset; gx < W; gx += 80) { mCtx.beginPath(); mCtx.moveTo(gx, 0); mCtx.lineTo(gx, H); mCtx.stroke(); }
+            for (let gy = 0; gy < H; gy += 80) { mCtx.beginPath(); mCtx.moveTo(0, gy); mCtx.lineTo(W, gy); mCtx.stroke(); }
+
+            // Montagnes Neon en parallaxe
+            mCtx.fillStyle = '#0f172a'; mCtx.strokeStyle = '#ff007f'; mCtx.lineWidth = 2.5;
+            mCtx.beginPath(); mCtx.moveTo(0, H);
+            for (let mx = 0; mx <= W + 160; mx += 160) {
+                const peakH = H * 0.42 + Math.sin((mx + moto.x * 0.15) * 0.01) * 75;
+                mCtx.lineTo(mx, peakH);
+            }
+            mCtx.lineTo(W, H); mCtx.closePath(); mCtx.fill(); mCtx.stroke();
+            const camX = moto.x - W * 0.28;
+            mCtx.save();
+            mCtx.translate(-camX, H * 0.22);
+
+            // Piste Cyber-Asphalte sombre avec remplissage degrade
+            const roadGrad = mCtx.createLinearGradient(0, 350, 0, H + 250);
+            roadGrad.addColorStop(0, '#1e293b'); roadGrad.addColorStop(1, '#050814');
+            mCtx.fillStyle = roadGrad;
+            mCtx.beginPath();
+            mCtx.moveTo(camX - 50, H + 300);
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                mCtx.lineTo(gx, getTerrainY(gx, curLevel));
+            }
+            mCtx.lineTo(camX + W + 80, H + 300);
+            mCtx.closePath(); mCtx.fill();
+
+            // Bordure superieure Neon Orange/Cyan brillante
+            mCtx.save();
+            mCtx.shadowBlur = 18; mCtx.shadowColor = '#f97316';
+            mCtx.strokeStyle = '#f97316'; mCtx.lineWidth = 8;
+            mCtx.beginPath();
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                const gy = getTerrainY(gx, curLevel);
+                if (gx === Math.floor(camX / 20) * 20 - 40) mCtx.moveTo(gx, gy); else mCtx.lineTo(gx, gy);
+            }
+            mCtx.stroke();
+            mCtx.restore();
+
+            // Feu Vert Neon de Depart
+            mCtx.fillStyle = '#334155'; mCtx.fillRect(190, 350, 10, 110);
+            mCtx.fillStyle = '#090d16'; mCtx.strokeStyle = '#00e5ff'; mCtx.lineWidth = 2;
+            mCtx.fillRect(175, 325, 40, 44); mCtx.strokeRect(175, 325, 40, 44);
+            mCtx.save(); mCtx.shadowBlur = 16; mCtx.shadowColor = '#22c55e';
+            mCtx.fillStyle = '#22c55e'; mCtx.beginPath(); mCtx.arc(195, 347, 13, 0, Math.PI * 2); mCtx.fill();
+            mCtx.restore();
+
+            // Tapis Turbo Cyan Lumineux
+            for (const b of curLevel.boosts) {
+                const by = getTerrainY(b.x, curLevel);
+                mCtx.save(); mCtx.shadowBlur = 15; mCtx.shadowColor = '#00e5ff';
+                mCtx.fillStyle = '#00e5ff'; mCtx.fillRect(b.x - 34, by - 9, 68, 10);
+                mCtx.fillStyle = '#ffffff'; mCtx.font = '900 15px Segoe UI'; mCtx.fillText('⚡>>>', b.x - 22, by - 14);
+                mCtx.restore();
+            }
+
+            // Scies Laser Dentees Haute Definition
+            for (const s of curLevel.saws) {
+                const sy = getTerrainY(s.x, curLevel) + s.yOffset;
+                mCtx.save(); mCtx.translate(s.x, sy); mCtx.rotate(sawSpin);
+                mCtx.shadowBlur = 18; mCtx.shadowColor = '#ff007f';
+                // Dents de la scie
+                mCtx.fillStyle = '#e2e8f0';
+                for (let t = 0; t < 12; t++) {
+                    mCtx.rotate(Math.PI / 6);
+                    mCtx.beginPath(); mCtx.moveTo(-5, -s.r + 2); mCtx.lineTo(0, -s.r - 10); mCtx.lineTo(5, -s.r + 2); mCtx.closePath(); mCtx.fill();
+                }
+                mCtx.fillStyle = '#1e293b'; mCtx.beginPath(); mCtx.arc(0, 0, s.r, 0, Math.PI * 2); mCtx.fill();
+                mCtx.strokeStyle = '#ff007f'; mCtx.lineWidth = 4; mCtx.stroke();
+                mCtx.fillStyle = '#ff007f'; mCtx.beginPath(); mCtx.arc(0, 0, 11, 0, Math.PI * 2); mCtx.fill();
+                mCtx.restore();
+            }
+
+            // Zone d'Arrivee Damier Blanc & Noir avec Arche Neon
+            const finX = curLevel.length - 140;
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 5; col++) {
+                    mCtx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#090d16';
+                    mCtx.fillRect(finX + col * 28, 200 + row * 26, 28, 26);
+                }
+            }
+            mCtx.strokeStyle = '#facc15'; mCtx.lineWidth = 5; mCtx.strokeRect(finX, 200, 140, 260);
+
+            // Moto & Pilote Haute Definition
+            drawMotoRider(mCtx, moto.x, moto.y, moto.angle, MOTO_BIKES[selectedBike], 1.32, keys['ArrowUp'] || adminTurboMoto);
+
+            mCtx.restore();
+        };
+        // --- FOND TUNNEL NEON (moto-fond.png) & SURELEVATION DE LA PISTE ---
+        const motoBgImg = new Image();
+        motoBgImg.src = 'moto-fond.png';
+
+        const prevMotoLoop = motoGameLoop;
+        motoGameLoop = function(now) {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (mCanvas.width !== W || mCanvas.height !== H) { mCanvas.width = W; mCanvas.height = H; }
+            if (!playing) { requestAnimationFrame(motoGameLoop); return; }
+
+            const dt = Math.min(0.05, (now - lastFrameTs) / 1000 || 0.016);
+            lastFrameTs = now;
+
+            if (!isPaused) {
+                raceTimeSec += dt;
+                sawSpin += 0.16;
+                document.getElementById('hud-timer-txt').innerText = `⏱️ ${raceTimeSec.toFixed(2)} sec • [ESPACE] SAUTER`;
+
+                const bike = MOTO_BIKES[selectedBike];
+                const topSpd = (adminTurboMoto ? 16.0 : 10.6) * bike.speed;
+
+                if (keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW']) moto.vx += 0.45 * bike.speed;
+                else if (keys['ArrowDown'] || keys['KeyS']) moto.vx -= 0.45;
+                else moto.vx *= 0.985;
+
+                moto.vx = Math.max(-4, Math.min(topSpd, moto.vx));
+
+                if (keys['ArrowLeft'] || keys['KeyQ'] || keys['KeyA']) moto.angVel -= 0.015;
+                if (keys['ArrowRight'] || keys['KeyD']) moto.angVel += 0.015;
+                moto.angVel *= 0.88;
+                moto.angle += moto.angVel;
+
+                moto.vy += 0.52;
+                moto.x += moto.vx;
+                moto.y += moto.vy;
+
+                for (const b of curLevel.boosts) {
+                    if (Math.abs(moto.x - b.x) < 48 && moto.onGround) moto.vx = topSpd * 1.42;
+                }
+
+                const groundY = getTerrainY(moto.x, curLevel);
+                const slope = Math.atan2(getTerrainY(moto.x + 12, curLevel) - getTerrainY(moto.x - 12, curLevel), 24);
+
+                if (moto.y + 25 >= groundY) {
+                    const normAng = Math.atan2(Math.sin(moto.angle - slope), Math.cos(moto.angle - slope));
+                    if (Math.abs(normAng) > 2.05) { crashMoto(); }
+                    else {
+                        if (!moto.onGround && Math.abs(moto.airRot) >= 5.2) {
+                            const flipsCount = Math.floor(Math.abs(moto.airRot) / 5.2);
+                            raceTimeSec = Math.max(0.5, raceTimeSec - flipsCount * 0.5);
+                            stats.flips += flipsCount;
+                        }
+                        moto.y = groundY - 25;
+                        moto.vy = 0;
+                        moto.onGround = true;
+                        moto.airRot = 0;
+                        moto.angle += (slope - moto.angle) * 0.35;
+                    }
+                } else {
+                    moto.onGround = false;
+                    moto.airRot += moto.angVel;
+                }
+
+                for (const s of curLevel.saws) {
+                    const sy = getTerrainY(s.x, curLevel) + s.yOffset;
+                    if (Math.hypot(moto.x - s.x, moto.y - sy) < s.r + 16) { crashMoto(); break; }
+                }
+
+                if (moto.x >= curLevel.length - 140) { finishCurrentLevel(false); requestAnimationFrame(motoGameLoop); return; }
+            }
+
+            // Affichage de ton fond tunnel neon (moto-fond.png) en plein ecran
+            mCtx.fillStyle = '#050814';
+            mCtx.fillRect(0, 0, W, H);
+            if (motoBgImg.complete && motoBgImg.naturalWidth > 0) {
+                mCtx.drawImage(motoBgImg, 0, 0, W, H);
+                mCtx.fillStyle = 'rgba(5, 8, 20, 0.28)';
+                mCtx.fillRect(0, 0, W, H);
+            }
+            const camX = moto.x - W * 0.28;
+            // Surelevation de la piste pour voir toute la route et le fond neon !
+            const camYOffset = Math.max(20, H * 0.58 - 460);
+
+            mCtx.save();
+            mCtx.translate(-camX, camYOffset);
+
+            // Piste Cyber-Asphalte semi-transparente pour laisser admirer le tunnel neon
+            const roadGrad = mCtx.createLinearGradient(0, 350, 0, H + 250);
+            roadGrad.addColorStop(0, 'rgba(15, 23, 42, 0.88)'); roadGrad.addColorStop(1, 'rgba(5, 8, 20, 0.96)');
+            mCtx.fillStyle = roadGrad;
+            mCtx.beginPath();
+            mCtx.moveTo(camX - 50, H + 400);
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                mCtx.lineTo(gx, getTerrainY(gx, curLevel));
+            }
+            mCtx.lineTo(camX + W + 80, H + 400);
+            mCtx.closePath(); mCtx.fill();
+
+            // Bordure superieure Neon Orange/Cyan brillante bien visible
+            mCtx.save();
+            mCtx.shadowBlur = 18; mCtx.shadowColor = '#f97316';
+            mCtx.strokeStyle = '#f97316'; mCtx.lineWidth = 8;
+            mCtx.beginPath();
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                const gy = getTerrainY(gx, curLevel);
+                if (gx === Math.floor(camX / 20) * 20 - 40) mCtx.moveTo(gx, gy); else mCtx.lineTo(gx, gy);
+            }
+            mCtx.stroke();
+            mCtx.restore();
+
+            // Feu Vert Neon de Depart
+            mCtx.fillStyle = '#334155'; mCtx.fillRect(190, 350, 10, 110);
+            mCtx.fillStyle = '#090d16'; mCtx.strokeStyle = '#00e5ff'; mCtx.lineWidth = 2;
+            mCtx.fillRect(175, 325, 40, 44); mCtx.strokeRect(175, 325, 40, 44);
+            mCtx.save(); mCtx.shadowBlur = 16; mCtx.shadowColor = '#22c55e';
+            mCtx.fillStyle = '#22c55e'; mCtx.beginPath(); mCtx.arc(195, 347, 13, 0, Math.PI * 2); mCtx.fill();
+            mCtx.restore();
+
+            // Tapis Turbo Cyan Lumineux
+            for (const b of curLevel.boosts) {
+                const by = getTerrainY(b.x, curLevel);
+                mCtx.save(); mCtx.shadowBlur = 15; mCtx.shadowColor = '#00e5ff';
+                mCtx.fillStyle = '#00e5ff'; mCtx.fillRect(b.x - 34, by - 9, 68, 10);
+                mCtx.fillStyle = '#ffffff'; mCtx.font = '900 15px Segoe UI'; mCtx.fillText('⚡>>>', b.x - 22, by - 14);
+                mCtx.restore();
+            }
+
+            // Scies Laser Dentees Haute Definition
+            for (const s of curLevel.saws) {
+                const sy = getTerrainY(s.x, curLevel) + s.yOffset;
+                mCtx.save(); mCtx.translate(s.x, sy); mCtx.rotate(sawSpin);
+                mCtx.shadowBlur = 18; mCtx.shadowColor = '#ff007f';
+                mCtx.fillStyle = '#e2e8f0';
+                for (let t = 0; t < 12; t++) {
+                    mCtx.rotate(Math.PI / 6);
+                    mCtx.beginPath(); mCtx.moveTo(-5, -s.r + 2); mCtx.lineTo(0, -s.r - 10); mCtx.lineTo(5, -s.r + 2); mCtx.closePath(); mCtx.fill();
+                }
+                mCtx.fillStyle = '#1e293b'; mCtx.beginPath(); mCtx.arc(0, 0, s.r, 0, Math.PI * 2); mCtx.fill();
+                mCtx.strokeStyle = '#ff007f'; mCtx.lineWidth = 4; mCtx.stroke();
+                mCtx.fillStyle = '#ff007f'; mCtx.beginPath(); mCtx.arc(0, 0, 11, 0, Math.PI * 2); mCtx.fill();
+                mCtx.restore();
+            }
+
+            // Zone d'Arrivee Damier Blanc & Noir
+            const finX = curLevel.length - 140;
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 5; col++) {
+                    mCtx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#090d16';
+                    mCtx.fillRect(finX + col * 28, 200 + row * 26, 28, 26);
+                }
+            }
+            mCtx.strokeStyle = '#facc15'; mCtx.lineWidth = 5; mCtx.strokeRect(finX, 200, 140, 260);
+
+            // Moto & Pilote Haute Definition
+            drawMotoRider(mCtx, moto.x, moto.y, moto.angle, MOTO_BIKES[selectedBike], 1.32, keys['ArrowUp'] || adminTurboMoto);
+
+            mCtx.restore();
+            requestAnimationFrame(motoGameLoop);
+        };
+        // --- 1. OBSTACLES REALISTES PROGRESSIFS (TNT, LASERS PULSANTS, BASSINS, CHECKPOINTS) ---
+        let lastCheckpointX = 140;
+        let motoEffects = new Array();
+        let motoShake = 0;
+
+        LEVELS_DATA.forEach((lvl, idx) => {
+            const num = idx + 1;
+            lvl.tnts = new Array();
+            lvl.lasers = new Array();
+            lvl.pools = new Array();
+            lvl.checkpoints = new Array();
+
+            // Checkpoints lumineux tous les 1200px
+            for (let cx = 1250; cx < lvl.length - 500; cx += 1250) {
+                lvl.checkpoints.push({ x: cx, active: false });
+            }
+
+            // Caisses TNT explosives (des le Niveau 2, plus nombreuses aux niveaux eleves)
+            if (num >= 2) {
+                for (let tx = 880; tx < lvl.length - 450; tx += Math.max(480, 950 - num * 35)) {
+                    lvl.tnts.push({ x: tx, exploded: false });
+                }
+            }
+
+            // Rayons Lasers pulsants (des le Niveau 3)
+            if (num >= 3) {
+                for (let lx = 1050; lx < lvl.length - 500; lx += Math.max(540, 1100 - num * 40)) {
+                    lvl.lasers.push({ x: lx, phase: lx * 0.01 });
+                }
+            }
+
+            // Bassins d'eau / acide avec pont suspendu (des le Niveau 4)
+            if (num >= 4) {
+                for (let px = 1450; px < lvl.length - 600; px += Math.max(850, 1500 - num * 45)) {
+                    lvl.pools.push({ x: px, w: 220 + num * 8 });
+                }
+            }
+        });
+
+        function spawnMotoBurst(x, y, col, count = 22, spd = 9) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * spd;
+                motoEffects.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, life: 28 + Math.random() * 18, col, r: 4 + Math.random() * 5 });
+            }
+        }
+
+        const prevStartLvl = startLevel;
+        startLevel = function(lvlId) {
+            prevStartLvl(lvlId);
+            lastCheckpointX = 140;
+            motoEffects = new Array();
+            motoShake = 0;
+            curLevel.checkpoints.forEach(c => c.active = false);
+            curLevel.tnts.forEach(t => t.exploded = false);
+        };
+
+        crashMoto = function() {
+            if (adminGodMoto) return;
+            motoShake = 20;
+            spawnMotoBurst(moto.x, moto.y, '#f97316', 35, 11);
+            moto.x = lastCheckpointX;
+            moto.y = getTerrainY(moto.x, curLevel) - 35;
+            moto.vx = 0; moto.vy = 0; moto.angle = 0; moto.angVel = 0; moto.airRot = 0;
+        };
+        motoGameLoop = function(now) {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (mCanvas.width !== W || mCanvas.height !== H) { mCanvas.width = W; mCanvas.height = H; }
+            if (!playing) { requestAnimationFrame(motoGameLoop); return; }
+
+            const dt = Math.min(0.05, (now - lastFrameTs) / 1000 || 0.016);
+            lastFrameTs = now;
+
+            if (!isPaused) {
+                raceTimeSec += dt;
+                sawSpin += 0.16;
+                document.getElementById('hud-timer-txt').innerText = `⏱️ ${raceTimeSec.toFixed(2)} sec • [ESPACE] SAUTER`;
+
+                const bike = MOTO_BIKES[selectedBike];
+                const topSpd = (adminTurboMoto ? 16.0 : 10.6) * bike.speed;
+
+                if (keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW']) {
+                    moto.vx += 0.45 * bike.speed;
+                    if (Math.random() < 0.4) spawnMotoBurst(moto.x - 24, moto.y + 8, '#38bdf8', 1, 2);
+                } else if (keys['ArrowDown'] || keys['KeyS']) moto.vx -= 0.45;
+                else moto.vx *= 0.985;
+
+                moto.vx = Math.max(-4, Math.min(topSpd, moto.vx));
+
+                if (keys['ArrowLeft'] || keys['KeyQ'] || keys['KeyA']) moto.angVel -= 0.015;
+                if (keys['ArrowRight'] || keys['KeyD']) moto.angVel += 0.015;
+                moto.angVel *= 0.88;
+                moto.angle += moto.angVel;
+
+                moto.vy += 0.52;
+                moto.x += moto.vx;
+                moto.y += moto.vy;
+
+                for (const b of curLevel.boosts) {
+                    if (Math.abs(moto.x - b.x) < 48 && moto.onGround) {
+                        moto.vx = topSpd * 1.45;
+                        spawnMotoBurst(moto.x, moto.y, '#00e5ff', 4, 4);
+                    }
+                }
+
+                // Activation des Checkpoints lumineux
+                for (const cp of curLevel.checkpoints) {
+                    if (!cp.active && moto.x >= cp.x) {
+                        cp.active = true;
+                        lastCheckpointX = cp.x;
+                        spawnMotoBurst(cp.x, getTerrainY(cp.x, curLevel) - 45, '#22c55e', 20, 6);
+                    }
+                }
+
+                // Caisses TNT explosives
+                for (const t of curLevel.tnts) {
+                    if (t.exploded) continue;
+                    const ty = getTerrainY(t.x, curLevel) - 16;
+                    if (Math.hypot(moto.x - t.x, moto.y - ty) < 42) {
+                        t.exploded = true;
+                        motoShake = 26;
+                        spawnMotoBurst(t.x, ty, '#ef4444', 45, 13);
+                        spawnMotoBurst(t.x, ty, '#facc15', 30, 10);
+                        if (!adminGodMoto) { moto.vy = -12; moto.vx = -6; }
+                    }
+                }
+
+                // Lasers pulsants (allumes quand sin > 0.25)
+                const laserOn = Math.sin(raceTimeSec * 3.2) > 0.25;
+                if (laserOn) {
+                    for (const l of curLevel.lasers) {
+                        const ly = getTerrainY(l.x, curLevel);
+                        if (Math.abs(moto.x - l.x) < 16 && moto.y > ly - 150) {
+                            crashMoto(); break;
+                        }
+                    }
+                }
+
+                const groundY = getTerrainY(moto.x, curLevel);
+                const slope = Math.atan2(getTerrainY(moto.x + 12, curLevel) - getTerrainY(moto.x - 12, curLevel), 24);
+
+                if (moto.y + 25 >= groundY) {
+                    const normAng = Math.atan2(Math.sin(moto.angle - slope), Math.cos(moto.angle - slope));
+                    if (Math.abs(normAng) > 2.05) { crashMoto(); }
+                    else {
+                        if (!moto.onGround && Math.abs(moto.airRot) >= 5.2) {
+                            const flipsCount = Math.floor(Math.abs(moto.airRot) / 5.2);
+                            raceTimeSec = Math.max(0.5, raceTimeSec - flipsCount * 0.5);
+                            stats.flips += flipsCount;
+                        }
+                        moto.y = groundY - 25;
+                        moto.vy = 0;
+                        moto.onGround = true;
+                        moto.airRot = 0;
+                        moto.angle += (slope - moto.angle) * 0.35;
+                    }
+                } else {
+                    moto.onGround = false;
+                    moto.airRot += moto.angVel;
+                }
+
+                for (const s of curLevel.saws) {
+                    const sy = getTerrainY(s.x, curLevel) + s.yOffset + Math.sin(raceTimeSec * 3 + s.x) * (curLevel.id >= 5 ? 24 : 0);
+                    if (Math.hypot(moto.x - s.x, moto.y - sy) < s.r + 16) { crashMoto(); break; }
+                }
+
+                if (moto.x >= curLevel.length - 140) { finishCurrentLevel(false); requestAnimationFrame(motoGameLoop); return; }
+            }
+            mCtx.fillStyle = '#050814';
+            mCtx.fillRect(0, 0, W, H);
+            if (motoBgImg.complete && motoBgImg.naturalWidth > 0) {
+                mCtx.drawImage(motoBgImg, 0, 0, W, H);
+                mCtx.fillStyle = 'rgba(5, 8, 20, 0.25)';
+                mCtx.fillRect(0, 0, W, H);
+            }
+
+            const shakeX = motoShake > 0 ? (Math.random() - 0.5) * motoShake : 0;
+            const shakeY = motoShake > 0 ? (Math.random() - 0.5) * motoShake : 0;
+            if (motoShake > 0) motoShake *= 0.86;
+            if (motoShake < 0.5) motoShake = 0;
+
+            const camX = moto.x - W * 0.28;
+            const camYOffset = Math.max(20, H * 0.58 - 460);
+
+            mCtx.save();
+            mCtx.translate(-camX + shakeX, camYOffset + shakeY);
+
+            // Piste Cyber-Asphalte
+            const roadGrad = mCtx.createLinearGradient(0, 350, 0, H + 250);
+            roadGrad.addColorStop(0, 'rgba(15, 23, 42, 0.9)'); roadGrad.addColorStop(1, 'rgba(5, 8, 20, 0.98)');
+            mCtx.fillStyle = roadGrad;
+            mCtx.beginPath();
+            mCtx.moveTo(camX - 50, H + 400);
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) mCtx.lineTo(gx, getTerrainY(gx, curLevel));
+            mCtx.lineTo(camX + W + 80, H + 400);
+            mCtx.closePath(); mCtx.fill();
+
+            // Bassins d'eau / plasma sous les ponts suspendus (Niveaux 4+)
+            for (const pl of curLevel.pools) {
+                const py = getTerrainY(pl.x, curLevel);
+                mCtx.fillStyle = 'rgba(14, 165, 233, 0.45)';
+                mCtx.fillRect(pl.x - pl.w / 2, py + 4, pl.w, 85);
+                mCtx.strokeStyle = '#38bdf8'; mCtx.lineWidth = 3;
+                mCtx.strokeRect(pl.x - pl.w / 2, py + 4, pl.w, 85);
+            }
+
+            // Bordure route Neon Orange
+            mCtx.save();
+            mCtx.shadowBlur = 18; mCtx.shadowColor = '#f97316';
+            mCtx.strokeStyle = '#f97316'; mCtx.lineWidth = 8;
+            mCtx.beginPath();
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                const gy = getTerrainY(gx, curLevel);
+                if (gx === Math.floor(camX / 20) * 20 - 40) mCtx.moveTo(gx, gy); else mCtx.lineTo(gx, gy);
+            }
+            mCtx.stroke();
+            mCtx.restore();
+
+            // Feu Vert Depart
+            mCtx.fillStyle = '#334155'; mCtx.fillRect(190, 350, 10, 110);
+            mCtx.fillStyle = '#090d16'; mCtx.fillRect(175, 325, 40, 44);
+            mCtx.fillStyle = '#22c55e'; mCtx.beginPath(); mCtx.arc(195, 347, 13, 0, Math.PI * 2); mCtx.fill();
+
+            // Checkpoints Poteaux Lumineux
+            for (const cp of curLevel.checkpoints) {
+                const cy = getTerrainY(cp.x, curLevel);
+                mCtx.fillStyle = '#64748b'; mCtx.fillRect(cp.x - 3, cy - 65, 6, 65);
+                mCtx.save(); mCtx.shadowBlur = 15; mCtx.shadowColor = cp.active ? '#22c55e' : '#ef4444';
+                mCtx.fillStyle = cp.active ? '#22c55e' : '#ef4444';
+                mCtx.beginPath(); mCtx.arc(cp.x, cy - 70, 10, 0, Math.PI * 2); mCtx.fill();
+                mCtx.restore();
+            }
+
+            // Caisses TNT Explosives (comme tes captures)
+            for (const t of curLevel.tnts) {
+                if (t.exploded) continue;
+                const ty = getTerrainY(t.x, curLevel) - 30;
+                mCtx.fillStyle = '#dc2626'; mCtx.strokeStyle = '#facc15'; mCtx.lineWidth = 2.5;
+                mCtx.fillRect(t.x - 16, ty, 32, 30); mCtx.strokeRect(t.x - 16, ty, 32, 30);
+                mCtx.fillStyle = '#ffffff'; mCtx.font = '900 10px Segoe UI'; mCtx.fillText('TNT', t.x - 11, ty + 19);
+            }
+
+            // Lasers Pulsants (Niveaux 3+)
+            const laserOn = Math.sin(raceTimeSec * 3.2) > 0.25;
+            for (const l of curLevel.lasers) {
+                const ly = getTerrainY(l.x, curLevel);
+                mCtx.fillStyle = '#334155'; mCtx.fillRect(l.x - 12, ly - 170, 24, 14);
+                if (laserOn) {
+                    mCtx.save(); mCtx.shadowBlur = 20; mCtx.shadowColor = '#ff007f';
+                    mCtx.fillStyle = '#ff007f'; mCtx.fillRect(l.x - 4, ly - 156, 8, 156);
+                    mCtx.fillStyle = '#ffffff'; mCtx.fillRect(l.x - 1.5, ly - 156, 3, 156);
+                    mCtx.restore();
+                }
+            }
+
+            // Tapis Turbo Cyan
+            for (const b of curLevel.boosts) {
+                const by = getTerrainY(b.x, curLevel);
+                mCtx.save(); mCtx.shadowBlur = 15; mCtx.shadowColor = '#00e5ff';
+                mCtx.fillStyle = '#00e5ff'; mCtx.fillRect(b.x - 34, by - 9, 68, 10);
+                mCtx.fillStyle = '#ffffff'; mCtx.font = '900 15px Segoe UI'; mCtx.fillText('⚡>>>', b.x - 22, by - 14);
+                mCtx.restore();
+            }
+
+            // Scies Laser Dentees
+            for (const s of curLevel.saws) {
+                const sy = getTerrainY(s.x, curLevel) + s.yOffset + Math.sin(raceTimeSec * 3 + s.x) * (curLevel.id >= 5 ? 24 : 0);
+                mCtx.save(); mCtx.translate(s.x, sy); mCtx.rotate(sawSpin);
+                mCtx.shadowBlur = 18; mCtx.shadowColor = '#ff007f';
+                mCtx.fillStyle = '#e2e8f0';
+                for (let t = 0; t < 12; t++) {
+                    mCtx.rotate(Math.PI / 6);
+                    mCtx.beginPath(); mCtx.moveTo(-5, -s.r + 2); mCtx.lineTo(0, -s.r - 10); mCtx.lineTo(5, -s.r + 2); mCtx.closePath(); mCtx.fill();
+                }
+                mCtx.fillStyle = '#1e293b'; mCtx.beginPath(); mCtx.arc(0, 0, s.r, 0, Math.PI * 2); mCtx.fill();
+                mCtx.strokeStyle = '#ff007f'; mCtx.lineWidth = 4; mCtx.stroke();
+                mCtx.fillStyle = '#ff007f'; mCtx.beginPath(); mCtx.arc(0, 0, 11, 0, Math.PI * 2); mCtx.fill();
+                mCtx.restore();
+            }
+
+            // Particules d'explosions & etincelles
+            for (let i = motoEffects.length - 1; i >= 0; i--) {
+                const ef = motoEffects[i];
+                ef.x += ef.vx; ef.y += ef.vy; ef.vy += 0.25; ef.life--;
+                if (ef.life <= 0) { motoEffects.splice(i, 1); continue; }
+                mCtx.fillStyle = ef.col;
+                mCtx.beginPath(); mCtx.arc(ef.x, ef.y, ef.r * (ef.life / 40), 0, Math.PI * 2); mCtx.fill();
+            }
+
+            // Zone d'Arrivee Damier Blanc & Noir
+            const finX = curLevel.length - 140;
+            for (let row = 0; row < 10; row++) {
+                for (let col = 0; col < 5; col++) {
+                    mCtx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#090d16';
+                    mCtx.fillRect(finX + col * 28, 200 + row * 26, 28, 26);
+                }
+            }
+            mCtx.strokeStyle = '#facc15'; mCtx.lineWidth = 5; mCtx.strokeRect(finX, 200, 140, 260);
+
+            drawMotoRider(mCtx, moto.x, moto.y, moto.angle, MOTO_BIKES[selectedBike], 1.32, keys['ArrowUp'] || adminTurboMoto);
+
+            mCtx.restore();
+            requestAnimationFrame(motoGameLoop);
+        };
+        // --- 1. BARRE GEOMETRY DASH, GROSSES PENTES & 10 OBSTACLES PROGRESSIFS ---
+        document.getElementById('game-screen').insertAdjacentHTML('beforeend', `
+            <div id="gd-progress-wrap" style="position:fixed; top:64px; right:18px; width:270px; background:rgba(10,14,26,0.92); border:2px solid #00e5ff; border-radius:12px; padding:7px 12px; z-index:45;">
+                <div style="display:flex; justify-content:space-between; font-weight:900; font-size:11px; color:#e0f2fe; margin-bottom:4px;">
+                    <span>🏍️ DÉPART</span><span id="gd-pct-txt" style="color:#facc15;">0%</span><span>🚩 ARRIVÉE</span>
+                </div>
+                <div style="width:100%; height:10px; background:#1e293b; border-radius:6px; overflow:hidden;">
+                    <div id="gd-pct-bar" style="height:100%; width:0%; background:linear-gradient(90deg, #f97316, #00e5ff, #22c55e);"></div>
+                </div>
+            </div>
+        `);
+
+        // Grosses pentes, montees raides et descentes selon le niveau
+        getTerrainY = function(x, lvl) {
+            if (x < 360) return 460;
+            if (x > lvl.length - 320) return 460;
+            const d = x - 360;
+            const amp1 = 90 + lvl.id * 11;
+            const amp2 = 42 + lvl.id * 4;
+            return 460 - Math.sin(d * 0.0038) * amp1 - Math.cos(d * 0.0095) * amp2;
+        };
+
+        // Re-generation des 12 niveaux : plus longs + 10 types d'obstacles progressifs
+        LEVELS_DATA.forEach((lvl, idx) => {
+            const num = idx + 1;
+            lvl.length = 4500 + idx * 720;
+            lvl.t3 = Math.round(18 + idx * 2.6);
+            lvl.t2 = lvl.t3 + 10;
+            lvl.t1 = lvl.t2 + 14;
+
+            lvl.checkpoints = [];
+            for (let cx = 1300; cx < lvl.length - 500; cx += 1300) lvl.checkpoints.push({ x: cx, active: false });
+
+            lvl.saws = []; // 1. Grandes roues dentees sur trepieds
+            lvl.tnts = []; // 2. Caisses TNT (explosion + respawn)
+            lvl.lasers = []; // 3. Lasers pulsants
+            lvl.pools = []; // 4. Bassins plasma
+            lvl.spikes = []; // 5. Pics neon au sol
+            lvl.hammers = []; // 6. Marteaux pendules
+            lvl.pistons = []; // 7. Pistons ecraseurs
+            lvl.fireballs = []; // 8. Boules de feu bondissantes
+            lvl.barriers = []; // 9. Barrieres electriques
+            lvl.springs = []; // 10. Tremplins ressorts geants
+            lvl.boosts = [];
+
+            const step = Math.max(360, 620 - num * 22);
+            let slot = 0;
+            for (let ox = 720; ox < lvl.length - 480; ox += step) {
+                slot++;
+                const kind = (slot % Math.min(10, 2 + num));
+                if (kind === 0) lvl.saws.push({ x: ox, r: 44 + (num >= 6 ? 12 : 0) });
+                else if (kind === 1) lvl.tnts.push({ x: ox, exploded: false });
+                else if (kind === 2) lvl.spikes.push({ x: ox, w: 68 });
+                else if (kind === 3) lvl.lasers.push({ x: ox, phase: ox * 0.02 });
+                else if (kind === 4) { lvl.springs.push({ x: ox - 90 }); lvl.pools.push({ x: ox + 40, w: 180 }); }
+                else if (kind === 5) lvl.hammers.push({ x: ox, len: 135 });
+                else if (kind === 6) lvl.pistons.push({ x: ox });
+                else if (kind === 7) lvl.fireballs.push({ x: ox, baseX: ox });
+                else if (kind === 8) lvl.barriers.push({ x: ox });
+                else lvl.boosts.push({ x: ox });
+            }
+        });
+        motoGameLoop = function(now) {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (mCanvas.width !== W || mCanvas.height !== H) { mCanvas.width = W; mCanvas.height = H; }
+            if (!playing) { requestAnimationFrame(motoGameLoop); return; }
+
+            const dt = Math.min(0.05, (now - lastFrameTs) / 1000 || 0.016);
+            lastFrameTs = now;
+
+            if (!isPaused) {
+                raceTimeSec += dt;
+                sawSpin += 0.16;
+                document.getElementById('hud-timer-txt').innerText = `⏱️ ${raceTimeSec.toFixed(2)} sec • [ESPACE] SAUTER`;
+
+                // Barre de progression en % facon Geometry Dash
+                const pct = Math.max(0, Math.min(100, Math.floor(((moto.x - 140) / (curLevel.length - 280)) * 100)));
+                document.getElementById('gd-pct-txt').innerText = `${pct}%`;
+                document.getElementById('gd-pct-bar').style.width = `${pct}%`;
+
+                const bike = MOTO_BIKES[selectedBike];
+                const topSpd = (adminTurboMoto ? 16.5 : 11.0) * bike.speed;
+
+                if (keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW']) {
+                    moto.vx += 0.48 * bike.speed;
+                    if (Math.random() < 0.4) spawnMotoBurst(moto.x - 24, moto.y + 8, '#38bdf8', 1, 2);
+                } else if (keys['ArrowDown'] || keys['KeyS']) moto.vx -= 0.45;
+                else moto.vx *= 0.985;
+
+                moto.vx = Math.max(-4, Math.min(topSpd, moto.vx));
+
+                if (keys['ArrowLeft'] || keys['KeyQ'] || keys['KeyA']) moto.angVel -= 0.016;
+                if (keys['ArrowRight'] || keys['KeyD']) moto.angVel += 0.016;
+                moto.angVel *= 0.88;
+                moto.angle += moto.angVel;
+
+                moto.vy += 0.52;
+                moto.x += moto.vx;
+                moto.y += moto.vy;
+
+                for (const b of curLevel.boosts) {
+                    if (Math.abs(moto.x - b.x) < 50 && moto.onGround) {
+                        moto.vx = topSpd * 1.45; spawnMotoBurst(moto.x, moto.y, '#00e5ff', 5, 4);
+                    }
+                }
+                for (const sp of curLevel.springs) {
+                    if (Math.abs(moto.x - sp.x) < 42 && moto.onGround) {
+                        moto.vy = -17.5; moto.onGround = false; spawnMotoBurst(sp.x, getTerrainY(sp.x, curLevel), '#facc15', 16, 7);
+                    }
+                }
+
+                for (const cp of curLevel.checkpoints) {
+                    if (!cp.active && moto.x >= cp.x) {
+                        cp.active = true; lastCheckpointX = cp.x;
+                        spawnMotoBurst(cp.x, getTerrainY(cp.x, curLevel) - 45, '#22c55e', 20, 6);
+                    }
+                }
+
+                // 2. TNT = EXPLOSION + RESPAWN IMMEDIAT !
+                for (const t of curLevel.tnts) {
+                    if (t.exploded) continue;
+                    const ty = getTerrainY(t.x, curLevel) - 18;
+                    if (Math.hypot(moto.x - t.x, moto.y - ty) < 44) {
+                        t.exploded = true;
+                        spawnMotoBurst(t.x, ty, '#ef4444', 50, 14);
+                        spawnMotoBurst(t.x, ty, '#facc15', 35, 11);
+                        crashMoto();
+                        break;
+                    }
+                }
+
+                // 3. Lasers pulsants
+                if (Math.sin(raceTimeSec * 3.0) > 0.25) {
+                    for (const l of curLevel.lasers) {
+                        const ly = getTerrainY(l.x, curLevel);
+                        if (Math.abs(moto.x - l.x) < 16 && moto.y > ly - 155) { crashMoto(); break; }
+                    }
+                }
+
+                // 5. Pics neon au sol
+                for (const pk of curLevel.spikes) {
+                    const py = getTerrainY(pk.x, curLevel);
+                    if (Math.abs(moto.x - pk.x) < pk.w / 2 && moto.y + 20 >= py - 14) { crashMoto(); break; }
+                }
+
+                // 6. Marteaux pendules
+                for (const hm of curLevel.hammers) {
+                    const hy = getTerrainY(hm.x, curLevel) - 175;
+                    const swing = Math.sin(raceTimeSec * 2.8) * 1.15;
+                    const headX = hm.x + Math.sin(swing) * hm.len, headY = hy + Math.cos(swing) * hm.len;
+                    if (Math.hypot(moto.x - headX, moto.y - headY) < 34) { crashMoto(); break; }
+                }
+
+                // 7. Pistons ecraseurs
+                for (const pis of curLevel.pistons) {
+                    const py = getTerrainY(pis.x, curLevel);
+                    const drop = Math.abs(Math.sin(raceTimeSec * 2.5)) * 125;
+                    const botY = py - 150 + drop;
+                    if (Math.abs(moto.x - pis.x) < 28 && moto.y - 20 < botY) { crashMoto(); break; }
+                }
+
+                // 8. Boules de feu bondissantes
+                for (const fb of curLevel.fireballs) {
+                    const fy = getTerrainY(fb.x, curLevel) - 22 - Math.abs(Math.sin(raceTimeSec * 4.2)) * 115;
+                    if (Math.hypot(moto.x - fb.x, moto.y - fy) < 28) { crashMoto(); break; }
+                }
+
+                // 9. Barrieres electriques
+                for (const br of curLevel.barriers) {
+                    const by = getTerrainY(br.x, curLevel);
+                    if (Math.abs(moto.x - br.x) < 16 && moto.y + 20 > by - 58) { crashMoto(); break; }
+                }
+
+                const groundY = getTerrainY(moto.x, curLevel);
+                const slope = Math.atan2(getTerrainY(moto.x + 12, curLevel) - getTerrainY(moto.x - 12, curLevel), 24);
+
+                if (moto.y + 25 >= groundY) {
+                    const normAng = Math.atan2(Math.sin(moto.angle - slope), Math.cos(moto.angle - slope));
+                    if (Math.abs(normAng) > 2.05) { crashMoto(); }
+                    else {
+                        if (!moto.onGround && Math.abs(moto.airRot) >= 5.2) {
+                            const flipsCount = Math.floor(Math.abs(moto.airRot) / 5.2);
+                            raceTimeSec = Math.max(0.5, raceTimeSec - flipsCount * 0.5);
+                            stats.flips += flipsCount;
+                        }
+                        moto.y = groundY - 25; moto.vy = 0; moto.onGround = true; moto.airRot = 0;
+                        moto.angle += (slope - moto.angle) * 0.35;
+                    }
+                } else { moto.onGround = false; moto.airRot += moto.angVel; }
+
+                // 1. Grandes roues dentees
+                for (const s of curLevel.saws) {
+                    const sy = getTerrainY(s.x, curLevel) - 10;
+                    if (Math.hypot(moto.x - s.x, moto.y - sy) < s.r + 14) { crashMoto(); break; }
+                }
+
+                if (moto.x >= curLevel.length - 140) { finishCurrentLevel(false); requestAnimationFrame(motoGameLoop); return; }
+            }
+            mCtx.fillStyle = '#050814'; mCtx.fillRect(0, 0, W, H);
+            if (motoBgImg.complete && motoBgImg.naturalWidth > 0) {
+                mCtx.drawImage(motoBgImg, 0, 0, W, H);
+                mCtx.fillStyle = 'rgba(5, 8, 20, 0.24)'; mCtx.fillRect(0, 0, W, H);
+            }
+
+            const shakeX = motoShake > 0 ? (Math.random() - 0.5) * motoShake : 0;
+            const shakeY = motoShake > 0 ? (Math.random() - 0.5) * motoShake : 0;
+            if (motoShake > 0) motoShake *= 0.86; if (motoShake < 0.5) motoShake = 0;
+
+            const camX = moto.x - W * 0.28;
+            const camYOffset = Math.max(20, H * 0.58 - 460);
+
+            mCtx.save();
+            mCtx.translate(-camX + shakeX, camYOffset + shakeY);
+
+            // Piste Cyber-Asphalte
+            const roadGrad = mCtx.createLinearGradient(0, 350, 0, H + 250);
+            roadGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)'); roadGrad.addColorStop(1, 'rgba(5, 8, 20, 0.98)');
+            mCtx.fillStyle = roadGrad;
+            mCtx.beginPath(); mCtx.moveTo(camX - 50, H + 400);
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) mCtx.lineTo(gx, getTerrainY(gx, curLevel));
+            mCtx.lineTo(camX + W + 80, H + 400); mCtx.closePath(); mCtx.fill();
+
+            for (const pl of curLevel.pools) {
+                const py = getTerrainY(pl.x, curLevel);
+                mCtx.fillStyle = 'rgba(14, 165, 233, 0.5)'; mCtx.fillRect(pl.x - pl.w / 2, py + 4, pl.w, 85);
+            }
+
+            mCtx.save(); mCtx.shadowBlur = 18; mCtx.shadowColor = '#f97316'; mCtx.strokeStyle = '#f97316'; mCtx.lineWidth = 8;
+            mCtx.beginPath();
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                const gy = getTerrainY(gx, curLevel);
+                if (gx === Math.floor(camX / 20) * 20 - 40) mCtx.moveTo(gx, gy); else mCtx.lineTo(gx, gy);
+            }
+            mCtx.stroke(); mCtx.restore();
+
+            // Feu Vert Depart & Checkpoints
+            mCtx.fillStyle = '#334155'; mCtx.fillRect(190, 350, 10, 110);
+            mCtx.fillStyle = '#090d16'; mCtx.fillRect(175, 325, 40, 44);
+            mCtx.fillStyle = '#22c55e'; mCtx.beginPath(); mCtx.arc(195, 347, 13, 0, Math.PI * 2); mCtx.fill();
+
+            for (const cp of curLevel.checkpoints) {
+                const cy = getTerrainY(cp.x, curLevel);
+                mCtx.fillStyle = '#64748b'; mCtx.fillRect(cp.x - 3, cy - 65, 6, 65);
+                mCtx.fillStyle = cp.active ? '#22c55e' : '#ef4444'; mCtx.beginPath(); mCtx.arc(cp.x, cy - 70, 10, 0, Math.PI * 2); mCtx.fill();
+            }
+
+            // Dessin des 10 Obstacles
+            for (const t of curLevel.tnts) {
+                if (t.exploded) continue;
+                const ty = getTerrainY(t.x, curLevel) - 32;
+                mCtx.fillStyle = '#dc2626'; mCtx.strokeStyle = '#facc15'; mCtx.lineWidth = 2.5;
+                mCtx.fillRect(t.x - 17, ty, 34, 32); mCtx.strokeRect(t.x - 17, ty, 34, 32);
+                mCtx.fillStyle = '#ffffff'; mCtx.font = '900 11px Segoe UI'; mCtx.fillText('TNT', t.x - 11, ty + 20);
+            }
+            for (const pk of curLevel.spikes) {
+                const py = getTerrainY(pk.x, curLevel);
+                mCtx.fillStyle = '#ff007f';
+                for (let sx = -pk.w / 2; sx < pk.w / 2; sx += 17) {
+                    mCtx.beginPath(); mCtx.moveTo(pk.x + sx, py); mCtx.lineTo(pk.x + sx + 8.5, py - 22); mCtx.lineTo(pk.x + sx + 17, py); mCtx.closePath(); mCtx.fill();
+                }
+            }
+            const laserOn = Math.sin(raceTimeSec * 3.0) > 0.25;
+            for (const l of curLevel.lasers) {
+                const ly = getTerrainY(l.x, curLevel);
+                mCtx.fillStyle = '#334155'; mCtx.fillRect(l.x - 12, ly - 170, 24, 14);
+                if (laserOn) { mCtx.fillStyle = '#ff007f'; mCtx.fillRect(l.x - 4, ly - 156, 8, 156); }
+            }
+            for (const hm of curLevel.hammers) {
+                const hy = getTerrainY(hm.x, curLevel) - 175, swing = Math.sin(raceTimeSec * 2.8) * 1.15;
+                const hx = hm.x + Math.sin(swing) * hm.len, hhy = hy + Math.cos(swing) * hm.len;
+                mCtx.strokeStyle = '#94a3b8'; mCtx.lineWidth = 5; mCtx.beginPath(); mCtx.moveTo(hm.x, hy); mCtx.lineTo(hx, hhy); mCtx.stroke();
+                mCtx.fillStyle = '#ef4444'; mCtx.beginPath(); mCtx.arc(hx, hhy, 24, 0, Math.PI * 2); mCtx.fill();
+            }
+            for (const pis of curLevel.pistons) {
+                const py = getTerrainY(pis.x, curLevel), drop = Math.abs(Math.sin(raceTimeSec * 2.5)) * 125;
+                mCtx.fillStyle = '#475569'; mCtx.fillRect(pis.x - 24, py - 210, 48, 60 + drop);
+                mCtx.fillStyle = '#facc15'; mCtx.fillRect(pis.x - 26, py - 155 + drop, 52, 12);
+            }
+            for (const fb of curLevel.fireballs) {
+                const fy = getTerrainY(fb.x, curLevel) - 22 - Math.abs(Math.sin(raceTimeSec * 4.2)) * 115;
+                mCtx.fillStyle = '#f97316'; mCtx.beginPath(); mCtx.arc(fb.x, fy, 18, 0, Math.PI * 2); mCtx.fill();
+                mCtx.fillStyle = '#fef08a'; mCtx.beginPath(); mCtx.arc(fb.x, fy, 9, 0, Math.PI * 2); mCtx.fill();
+            }
+            for (const br of curLevel.barriers) {
+                const by = getTerrainY(br.x, curLevel);
+                mCtx.fillStyle = '#a855f7'; mCtx.fillRect(br.x - 8, by - 58, 16, 58);
+            }
+            for (const sp of curLevel.springs) {
+                const sy = getTerrainY(sp.x, curLevel);
+                mCtx.fillStyle = '#facc15'; mCtx.fillRect(sp.x - 24, sy - 12, 48, 12);
+            }
+            for (const b of curLevel.boosts) {
+                const by = getTerrainY(b.x, curLevel);
+                mCtx.fillStyle = '#00e5ff'; mCtx.fillRect(b.x - 34, by - 9, 68, 10);
+            }
+            for (const s of curLevel.saws) {
+                const sy = getTerrainY(s.x, curLevel) - 10;
+                // Trepied metallique comme ta capture image_tNyWdd.png
+                mCtx.strokeStyle = '#64748b'; mCtx.lineWidth = 6;
+                mCtx.beginPath(); mCtx.moveTo(s.x - 35, sy + 45); mCtx.lineTo(s.x, sy); mCtx.lineTo(s.x + 35, sy + 45); mCtx.stroke();
+                mCtx.save(); mCtx.translate(s.x, sy); mCtx.rotate(sawSpin);
+                mCtx.fillStyle = '#e2e8f0';
+                for (let t = 0; t < 12; t++) { mCtx.rotate(Math.PI / 6); mCtx.beginPath(); mCtx.moveTo(-6, -s.r + 2); mCtx.lineTo(0, -s.r - 12); mCtx.lineTo(6, -s.r + 2); mCtx.closePath(); mCtx.fill(); }
+                mCtx.fillStyle = '#1e293b'; mCtx.beginPath(); mCtx.arc(0, 0, s.r, 0, Math.PI * 2); mCtx.fill();
+                mCtx.strokeStyle = '#ff007f'; mCtx.lineWidth = 4; mCtx.stroke();
+                mCtx.restore();
+            }
+
+            for (let i = motoEffects.length - 1; i >= 0; i--) {
+                const ef = motoEffects[i]; ef.x += ef.vx; ef.y += ef.vy; ef.vy += 0.25; ef.life--;
+                if (ef.life <= 0) { motoEffects.splice(i, 1); continue; }
+                mCtx.fillStyle = ef.col; mCtx.beginPath(); mCtx.arc(ef.x, ef.y, ef.r * (ef.life / 40), 0, Math.PI * 2); mCtx.fill();
+            }
+
+            const finX = curLevel.length - 140;
+            for (let row = 0; row < 10; row++) for (let col = 0; col < 5; col++) {
+                mCtx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#090d16'; mCtx.fillRect(finX + col * 28, 200 + row * 26, 28, 26);
+            }
+            mCtx.strokeStyle = '#facc15'; mCtx.lineWidth = 5; mCtx.strokeRect(finX, 200, 140, 260);
+
+            drawMotoRider(mCtx, moto.x, moto.y, moto.angle, MOTO_BIKES[selectedBike], 1.32, keys['ArrowUp'] || adminTurboMoto);
+
+            mCtx.restore();
+            requestAnimationFrame(motoGameLoop);
+        };
+        // --- 1. RENDU REALISTE DES PIEGES (VRAIS CREUX D'EAU, TNT BOIS, MARTEAUX ENCLUME, PISTONS HYDRAULIQUES) ---
+        const baseTerrainFn = getTerrainY;
+        getTerrainY = function(x, lvl) {
+            let y = baseTerrainFn(x, lvl);
+            // Creuse une vraie cuvette profonde dans le terrain pour chaque bassin d'eau !
+            if (lvl && lvl.pools) {
+                for (const pl of lvl.pools) {
+                    const dist = Math.abs(x - pl.x);
+                    const halfW = pl.w / 2;
+                    if (dist < halfW + 60) {
+                        const t = Math.max(0, Math.min(1, (halfW + 60 - dist) / 60));
+                        const smooth = t * t * (3 - 2 * t);
+                        y += smooth * 115; // Cuvette profonde de 115px entre descente et montee
+                    }
+                }
+            }
+            return y;
+        };
+
+        function drawRealisticTNT(ctx, x, y, time) {
+            ctx.save();
+            ctx.translate(x, y);
+            // Caisse en bois rouge texture
+            const grad = ctx.createLinearGradient(-18, -34, 18, 0);
+            grad.addColorStop(0, '#ef4444'); grad.addColorStop(0.5, '#b91c1c'); grad.addColorStop(1, '#7f1d1d');
+            ctx.fillStyle = grad;
+            ctx.fillRect(-18, -34, 36, 34);
+
+            // Planches horizontales
+            ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-18, -23); ctx.lineTo(18, -23);
+            ctx.moveTo(-18, -11); ctx.lineTo(18, -11);
+            ctx.stroke();
+
+            // Cerclages metalliques & boulons
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.5;
+            ctx.strokeRect(-18, -34, 36, 34);
+            ctx.fillStyle = '#94a3b8';
+            [[-14, -30], [14, -30], [-14, -4], [14, -4]].forEach(([bx, by]) => {
+                ctx.beginPath(); ctx.arc(bx, by, 2, 0, Math.PI * 2); ctx.fill();
+            });
+
+            // Etiquette jaune TNT
+            ctx.fillStyle = '#facc15'; ctx.fillRect(-14, -22, 28, 12);
+            ctx.fillStyle = '#0f172a'; ctx.font = '900 10px Segoe UI'; ctx.textAlign = 'center';
+            ctx.fillText('TNT', 0, -13);
+
+            // Meche allumee avec etincelle
+            ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(0, -34); ctx.quadraticCurveTo(6, -42, 10, -44); ctx.stroke();
+            ctx.fillStyle = (Math.floor(time * 20) % 2 === 0) ? '#facc15' : '#f97316';
+            ctx.beginPath(); ctx.arc(10, -44, 4 + Math.random() * 2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
+        function drawRealisticWaterPool(ctx, pl, lvl, time) {
+            const halfW = pl.w / 2;
+            const bankY = baseTerrainFn(pl.x, lvl) + 28; // Niveau de l'eau dans la cuvette
+            const botY = bankY + 95;
+
+            ctx.save();
+            // Volume d'eau degrade profond
+            const waterGrad = ctx.createLinearGradient(0, bankY, 0, botY);
+            waterGrad.addColorStop(0, 'rgba(56, 189, 248, 0.62)');
+            waterGrad.addColorStop(0.5, 'rgba(2, 132, 199, 0.78)');
+            waterGrad.addColorStop(1, 'rgba(7, 89, 133, 0.92)');
+            ctx.fillStyle = waterGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(pl.x - halfW - 35, bankY);
+            for (let wx = -halfW - 35; wx <= halfW + 35; wx += 12) {
+                const wave = Math.sin(time * 5 + wx * 0.08) * 4;
+                ctx.lineTo(pl.x + wx, bankY + wave);
+            }
+            ctx.lineTo(pl.x + halfW + 35, botY);
+            ctx.lineTo(pl.x - halfW - 35, botY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Ecume blanche & reflets lumineux en surface
+            ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let wx = -halfW - 35; wx <= halfW + 35; wx += 12) {
+                const wave = Math.sin(time * 5 + wx * 0.08) * 4;
+                if (wx === -halfW - 35) ctx.moveTo(pl.x + wx, bankY + wave);
+                else ctx.lineTo(pl.x + wx, bankY + wave);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+        function drawRealisticHammer(ctx, x, topY, len, swing) {
+            ctx.save();
+            ctx.translate(x, topY);
+            // Support plafond boulonne
+            ctx.fillStyle = '#334155'; ctx.fillRect(-18, -10, 36, 16);
+            ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+
+            ctx.rotate(-swing);
+            // Manche acier & bois renforce
+            ctx.fillStyle = '#78350f'; ctx.fillRect(-5, 0, 10, len);
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.strokeRect(-5, 0, 10, len);
+
+            // Tete de marteau enclume biseautee metallisee
+            const headGrad = ctx.createLinearGradient(-34, len - 18, 34, len + 18);
+            headGrad.addColorStop(0, '#cbd5e1'); headGrad.addColorStop(0.5, '#64748b'); headGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = headGrad;
+            ctx.beginPath();
+            ctx.moveTo(-36, len - 14); ctx.lineTo(36, len - 14);
+            ctx.lineTo(30, len + 18); ctx.lineTo(-30, len + 18);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.stroke();
+
+            // Bandes danger jaune/noir sur la tete
+            ctx.fillStyle = '#facc15'; ctx.fillRect(-26, len - 6, 52, 6);
+            ctx.restore();
+        }
+
+        function drawRealisticPiston(ctx, x, groundY, drop) {
+            ctx.save();
+            // Cylindre hydraulique superieur raye chantier
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(x - 26, groundY - 230, 52, 65);
+            ctx.fillStyle = '#facc15'; ctx.fillRect(x - 26, groundY - 178, 52, 12);
+
+            // Tige chrome brillante
+            const rodGrad = ctx.createLinearGradient(x - 10, 0, x + 10, 0);
+            rodGrad.addColorStop(0, '#64748b'); rodGrad.addColorStop(0.5, '#f8fafc'); rodGrad.addColorStop(1, '#475569');
+            ctx.fillStyle = rodGrad;
+            ctx.fillRect(x - 10, groundY - 166, 20, drop + 12);
+
+            // Bloc ecraseur acier massif avec rivets
+            const footY = groundY - 156 + drop;
+            ctx.fillStyle = '#334155'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+            ctx.fillRect(x - 32, footY, 64, 22); ctx.strokeRect(x - 32, footY, 64, 22);
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(x - 28, footY + 15, 56, 5);
+            ctx.restore();
+        }
+
+        function drawRealisticSaw(ctx, x, y, r, spin) {
+            ctx.save();
+            // Trepied metallique croise industriel
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(x - r * 0.95, y + r + 24); ctx.lineTo(x, y);
+            ctx.moveTo(x + r * 0.95, y + r + 24); ctx.lineTo(x, y);
+            ctx.moveTo(x - r * 0.6, y + r * 0.7); ctx.lineTo(x + r * 0.6, y + r * 0.7);
+            ctx.stroke();
+
+            ctx.translate(x, y); ctx.rotate(spin);
+            // Dents acerees en acier
+            ctx.fillStyle = '#cbd5e1';
+            for (let t = 0; t < 16; t++) {
+                ctx.rotate(Math.PI / 8);
+                ctx.beginPath(); ctx.moveTo(-5, -r + 3); ctx.lineTo(2, -r - 13); ctx.lineTo(6, -r + 3); ctx.closePath(); ctx.fill();
+            }
+
+            // Disque acier brosse avec reflets
+            const disc = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 4, 0, 0, r);
+            disc.addColorStop(0, '#94a3b8'); disc.addColorStop(0.7, '#475569'); disc.addColorStop(1, '#1e293b');
+            ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.stroke();
+
+            // Moyeu central boulonne
+            ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+        motoGameLoop = function(now) {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (mCanvas.width !== W || mCanvas.height !== H) { mCanvas.width = W; mCanvas.height = H; }
+            if (!playing) { requestAnimationFrame(motoGameLoop); return; }
+
+            const dt = Math.min(0.05, (now - lastFrameTs) / 1000 || 0.016);
+            lastFrameTs = now;
+
+            if (!isPaused) {
+                raceTimeSec += dt;
+                sawSpin += 0.16;
+                document.getElementById('hud-timer-txt').innerText = `⏱️ ${raceTimeSec.toFixed(2)} sec • [ESPACE] SAUTER`;
+
+                const pct = Math.max(0, Math.min(100, Math.floor(((moto.x - 140) / (curLevel.length - 280)) * 100)));
+                document.getElementById('gd-pct-txt').innerText = `${pct}%`;
+                document.getElementById('gd-pct-bar').style.width = `${pct}%`;
+
+                const bike = MOTO_BIKES[selectedBike];
+                const topSpd = (adminTurboMoto ? 16.5 : 11.0) * bike.speed;
+
+                if (keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW']) {
+                    moto.vx += 0.48 * bike.speed;
+                    if (Math.random() < 0.4) spawnMotoBurst(moto.x - 24, moto.y + 8, '#38bdf8', 1, 2);
+                } else if (keys['ArrowDown'] || keys['KeyS']) moto.vx -= 0.45;
+                else moto.vx *= 0.985;
+
+                moto.vx = Math.max(-4, Math.min(topSpd, moto.vx));
+
+                if (keys['ArrowLeft'] || keys['KeyQ'] || keys['KeyA']) moto.angVel -= 0.016;
+                if (keys['ArrowRight'] || keys['KeyD']) moto.angVel += 0.016;
+                moto.angVel *= 0.88;
+                moto.angle += moto.angVel;
+
+                moto.vy += 0.52;
+                moto.x += moto.vx;
+                moto.y += moto.vy;
+
+                for (const b of curLevel.boosts) {
+                    if (Math.abs(moto.x - b.x) < 50 && moto.onGround) {
+                        moto.vx = topSpd * 1.45; spawnMotoBurst(moto.x, moto.y, '#00e5ff', 5, 4);
+                    }
+                }
+                for (const sp of curLevel.springs) {
+                    if (Math.abs(moto.x - sp.x) < 42 && moto.onGround) {
+                        moto.vy = -18.5; moto.onGround = false; spawnMotoBurst(sp.x, getTerrainY(sp.x, curLevel), '#facc15', 16, 7);
+                    }
+                }
+
+                // Chute dans un bassin d'eau creuse = eclaboussure + respawn !
+                for (const pl of curLevel.pools) {
+                    const waterTop = baseTerrainFn(pl.x, curLevel) + 32;
+                    if (Math.abs(moto.x - pl.x) < pl.w / 2 && moto.y + 18 > waterTop) {
+                        spawnMotoBurst(moto.x, waterTop, '#38bdf8', 35, 10);
+                        crashMoto(); break;
+                    }
+                }
+
+                for (const cp of curLevel.checkpoints) {
+                    if (!cp.active && moto.x >= cp.x) {
+                        cp.active = true; lastCheckpointX = cp.x;
+                        spawnMotoBurst(cp.x, getTerrainY(cp.x, curLevel) - 45, '#22c55e', 20, 6);
+                    }
+                }
+
+                for (const t of curLevel.tnts) {
+                    if (t.exploded) continue;
+                    const ty = getTerrainY(t.x, curLevel) - 18;
+                    if (Math.hypot(moto.x - t.x, moto.y - ty) < 44) {
+                        t.exploded = true;
+                        spawnMotoBurst(t.x, ty, '#ef4444', 50, 14);
+                        spawnMotoBurst(t.x, ty, '#facc15', 35, 11);
+                        crashMoto(); break;
+                    }
+                }
+
+                if (Math.sin(raceTimeSec * 3.0) > 0.25) {
+                    for (const l of curLevel.lasers) {
+                        const ly = getTerrainY(l.x, curLevel);
+                        if (Math.abs(moto.x - l.x) < 16 && moto.y > ly - 155) { crashMoto(); break; }
+                    }
+                }
+
+                for (const pk of curLevel.spikes) {
+                    const py = getTerrainY(pk.x, curLevel);
+                    if (Math.abs(moto.x - pk.x) < pk.w / 2 && moto.y + 20 >= py - 14) { crashMoto(); break; }
+                }
+
+                for (const hm of curLevel.hammers) {
+                    const hy = getTerrainY(hm.x, curLevel) - 175;
+                    const swing = Math.sin(raceTimeSec * 2.8) * 1.15;
+                    const headX = hm.x + Math.sin(swing) * hm.len, headY = hy + Math.cos(swing) * hm.len;
+                    if (Math.hypot(moto.x - headX, moto.y - headY) < 34) { crashMoto(); break; }
+                }
+
+                for (const pis of curLevel.pistons) {
+                    const py = getTerrainY(pis.x, curLevel);
+                    const drop = Math.abs(Math.sin(raceTimeSec * 2.5)) * 125;
+                    if (Math.abs(moto.x - pis.x) < 30 && moto.y - 20 < py - 134 + drop) { crashMoto(); break; }
+                }
+
+                for (const fb of curLevel.fireballs) {
+                    const fy = getTerrainY(fb.x, curLevel) - 22 - Math.abs(Math.sin(raceTimeSec * 4.2)) * 115;
+                    if (Math.hypot(moto.x - fb.x, moto.y - fy) < 28) { crashMoto(); break; }
+                }
+
+                for (const br of curLevel.barriers) {
+                    const by = getTerrainY(br.x, curLevel);
+                    if (Math.abs(moto.x - br.x) < 16 && moto.y + 20 > by - 58) { crashMoto(); break; }
+                }
+
+                const groundY = getTerrainY(moto.x, curLevel);
+                const slope = Math.atan2(getTerrainY(moto.x + 12, curLevel) - getTerrainY(moto.x - 12, curLevel), 24);
+
+                if (moto.y + 25 >= groundY) {
+                    const normAng = Math.atan2(Math.sin(moto.angle - slope), Math.cos(moto.angle - slope));
+                    if (Math.abs(normAng) > 2.05) { crashMoto(); }
+                    else {
+                        if (!moto.onGround && Math.abs(moto.airRot) >= 5.2) {
+                            const flipsCount = Math.floor(Math.abs(moto.airRot) / 5.2);
+                            raceTimeSec = Math.max(0.5, raceTimeSec - flipsCount * 0.5);
+                            stats.flips += flipsCount;
+                        }
+                        moto.y = groundY - 25; moto.vy = 0; moto.onGround = true; moto.airRot = 0;
+                        moto.angle += (slope - moto.angle) * 0.35;
+                    }
+                } else { moto.onGround = false; moto.airRot += moto.angVel; }
+
+                for (const s of curLevel.saws) {
+                    const sy = getTerrainY(s.x, curLevel) - 10;
+                    if (Math.hypot(moto.x - s.x, moto.y - sy) < s.r + 14) { crashMoto(); break; }
+                }
+
+                if (moto.x >= curLevel.length - 140) { finishCurrentLevel(false); requestAnimationFrame(motoGameLoop); return; }
+            }
+
+            mCtx.fillStyle = '#050814'; mCtx.fillRect(0, 0, W, H);
+            if (motoBgImg.complete && motoBgImg.naturalWidth > 0) {
+                mCtx.drawImage(motoBgImg, 0, 0, W, H);
+                mCtx.fillStyle = 'rgba(5, 8, 20, 0.22)'; mCtx.fillRect(0, 0, W, H);
+            }
+
+            const shakeX = motoShake > 0 ? (Math.random() - 0.5) * motoShake : 0;
+            const shakeY = motoShake > 0 ? (Math.random() - 0.5) * motoShake : 0;
+            if (motoShake > 0) motoShake *= 0.86; if (motoShake < 0.5) motoShake = 0;
+
+            const camX = moto.x - W * 0.28;
+            const camYOffset = Math.max(20, H * 0.58 - 460);
+
+            mCtx.save();
+            mCtx.translate(-camX + shakeX, camYOffset + shakeY);
+
+            // Eau ondulante dessinee DANS les cuvettes du terrain
+            for (const pl of curLevel.pools) drawRealisticWaterPool(mCtx, pl, curLevel, raceTimeSec);
+
+            // Piste Cyber-Asphalte
+            const roadGrad = mCtx.createLinearGradient(0, 350, 0, H + 250);
+            roadGrad.addColorStop(0, 'rgba(15, 23, 42, 0.94)'); roadGrad.addColorStop(1, 'rgba(5, 8, 20, 0.99)');
+            mCtx.fillStyle = roadGrad;
+            mCtx.beginPath(); mCtx.moveTo(camX - 50, H + 400);
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) mCtx.lineTo(gx, getTerrainY(gx, curLevel));
+            mCtx.lineTo(camX + W + 80, H + 400); mCtx.closePath(); mCtx.fill();
+
+            mCtx.save(); mCtx.shadowBlur = 18; mCtx.shadowColor = '#f97316'; mCtx.strokeStyle = '#f97316'; mCtx.lineWidth = 8;
+            mCtx.beginPath();
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                const gy = getTerrainY(gx, curLevel);
+                if (gx === Math.floor(camX / 20) * 20 - 40) mCtx.moveTo(gx, gy); else mCtx.lineTo(gx, gy);
+            }
+            mCtx.stroke(); mCtx.restore();
+
+            // Feu Vert Depart & Checkpoints
+            mCtx.fillStyle = '#334155'; mCtx.fillRect(190, 350, 10, 110);
+            mCtx.fillStyle = '#090d16'; mCtx.fillRect(175, 325, 40, 44);
+            mCtx.fillStyle = '#22c55e'; mCtx.beginPath(); mCtx.arc(195, 347, 13, 0, Math.PI * 2); mCtx.fill();
+
+            for (const cp of curLevel.checkpoints) {
+                const cy = getTerrainY(cp.x, curLevel);
+                mCtx.fillStyle = '#64748b'; mCtx.fillRect(cp.x - 3, cy - 65, 6, 65);
+                mCtx.fillStyle = cp.active ? '#22c55e' : '#ef4444'; mCtx.beginPath(); mCtx.arc(cp.x, cy - 70, 10, 0, Math.PI * 2); mCtx.fill();
+            }
+
+            // Dessin Realiste des Pieges
+            for (const t of curLevel.tnts) if (!t.exploded) drawRealisticTNT(mCtx, t.x, getTerrainY(t.x, curLevel), raceTimeSec);
+            for (const hm of curLevel.hammers) drawRealisticHammer(mCtx, hm.x, getTerrainY(hm.x, curLevel) - 175, hm.len, Math.sin(raceTimeSec * 2.8) * 1.15);
+            for (const pis of curLevel.pistons) drawRealisticPiston(mCtx, pis.x, getTerrainY(pis.x, curLevel), Math.abs(Math.sin(raceTimeSec * 2.5)) * 125);
+            for (const s of curLevel.saws) drawRealisticSaw(mCtx, s.x, getTerrainY(s.x, curLevel) - 10, s.r, sawSpin);
+
+            for (const pk of curLevel.spikes) {
+                const py = getTerrainY(pk.x, curLevel);
+                for (let sx = -pk.w / 2; sx < pk.w / 2; sx += 17) {
+                    const spGrad = mCtx.createLinearGradient(pk.x + sx, py - 24, pk.x + sx + 17, py);
+                    spGrad.addColorStop(0, '#f8fafc'); spGrad.addColorStop(1, '#475569');
+                    mCtx.fillStyle = spGrad;
+                    mCtx.beginPath(); mCtx.moveTo(pk.x + sx, py); mCtx.lineTo(pk.x + sx + 8.5, py - 24); mCtx.lineTo(pk.x + sx + 17, py); mCtx.closePath(); mCtx.fill();
+                }
+            }
+            const laserOn = Math.sin(raceTimeSec * 3.0) > 0.25;
+            for (const l of curLevel.lasers) {
+                const ly = getTerrainY(l.x, curLevel);
+                mCtx.fillStyle = '#334155'; mCtx.fillRect(l.x - 14, ly - 172, 28, 16);
+                if (laserOn) {
+                    mCtx.save(); mCtx.shadowBlur = 20; mCtx.shadowColor = '#ff007f';
+                    mCtx.fillStyle = '#ff007f'; mCtx.fillRect(l.x - 4, ly - 156, 8, 156);
+                    mCtx.fillStyle = '#ffffff'; mCtx.fillRect(l.x - 1.5, ly - 156, 3, 156);
+                    mCtx.restore();
+                }
+            }
+            for (const fb of curLevel.fireballs) {
+                const fy = getTerrainY(fb.x, curLevel) - 22 - Math.abs(Math.sin(raceTimeSec * 4.2)) * 115;
+                mCtx.save(); mCtx.shadowBlur = 18; mCtx.shadowColor = '#f97316';
+                mCtx.fillStyle = '#ea580c'; mCtx.beginPath(); mCtx.arc(fb.x, fy, 18, 0, Math.PI * 2); mCtx.fill();
+                mCtx.fillStyle = '#fef08a'; mCtx.beginPath(); mCtx.arc(fb.x, fy, 9, 0, Math.PI * 2); mCtx.fill();
+                mCtx.restore();
+            }
+            for (const br of curLevel.barriers) {
+                const by = getTerrainY(br.x, curLevel);
+                mCtx.fillStyle = '#1e293b'; mCtx.fillRect(br.x - 8, by - 58, 16, 58);
+                mCtx.fillStyle = '#a855f7'; mCtx.fillRect(br.x - 4, by - 54, 8, 50);
+            }
+            for (const sp of curLevel.springs) {
+                const sy = getTerrainY(sp.x, curLevel);
+                mCtx.fillStyle = '#334155'; mCtx.fillRect(sp.x - 24, sy - 6, 48, 6);
+                mCtx.fillStyle = '#facc15'; mCtx.fillRect(sp.x - 26, sy - 15, 52, 7);
+            }
+            for (const b of curLevel.boosts) {
+                const by = getTerrainY(b.x, curLevel);
+                mCtx.save(); mCtx.shadowBlur = 14; mCtx.shadowColor = '#00e5ff';
+                mCtx.fillStyle = '#00e5ff'; mCtx.fillRect(b.x - 34, by - 9, 68, 10);
+                mCtx.restore();
+            }
+
+            for (let i = motoEffects.length - 1; i >= 0; i--) {
+                const ef = motoEffects[i]; ef.x += ef.vx; ef.y += ef.vy; ef.vy += 0.25; ef.life--;
+                if (ef.life <= 0) { motoEffects.splice(i, 1); continue; }
+                mCtx.fillStyle = ef.col; mCtx.beginPath(); mCtx.arc(ef.x, ef.y, ef.r * (ef.life / 40), 0, Math.PI * 2); mCtx.fill();
+            }
+
+            const finX = curLevel.length - 140;
+            for (let row = 0; row < 10; row++) for (let col = 0; col < 5; col++) {
+                mCtx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#090d16'; mCtx.fillRect(finX + col * 28, 200 + row * 26, 28, 26);
+            }
+            mCtx.strokeStyle = '#facc15'; mCtx.lineWidth = 5; mCtx.strokeRect(finX, 200, 140, 260);
+
+            drawMotoRider(mCtx, moto.x, moto.y, moto.angle, MOTO_BIKES[selectedBike], 1.32, keys['ArrowUp'] || adminTurboMoto);
+
+            mCtx.restore();
+            requestAnimationFrame(motoGameLoop);
+        };
+        // --- CORRECTION EAU ENTRE DESCENTE & MONTEE + CAMERA VERTICALE DYNAMIQUE ---
+        getTerrainY = function(x, lvl) {
+            let y = baseTerrainFn(x, lvl);
+            if (lvl && lvl.pools) {
+                for (const pl of lvl.pools) {
+                    const dist = Math.abs(x - pl.x);
+                    const halfW = pl.w / 2;
+                    // Cree deux vraies berges (descente a gauche + montee a droite) autour du bassin !
+                    if (dist < halfW + 130) {
+                        const rimDist = Math.abs(dist - (halfW + 35));
+                        if (rimDist < 85) {
+                            const rimFactor = (85 - rimDist) / 85;
+                            y -= rimFactor * rimFactor * 55; // Releve les 2 berges gauche et droite
+                        }
+                        if (dist < halfW + 30) {
+                            const pitT = Math.max(0, Math.min(1, (halfW + 30 - dist) / 45));
+                            const smooth = pitT * pitT * (3 - 2 * pitT);
+                            y += smooth * 125; // Creuse la cuvette entre les 2 berges
+                        }
+                    }
+                }
+            }
+            return y;
+        };
+
+        drawRealisticWaterPool = function(ctx, pl, lvl, time) {
+            const halfW = pl.w / 2;
+            const leftRimY = getTerrainY(pl.x - halfW - 35, lvl);
+            const rightRimY = getTerrainY(pl.x + halfW + 35, lvl);
+            const waterLevel = Math.max(leftRimY, rightRimY) + 36; // Toujours sous les 2 berges !
+
+            ctx.save();
+            const waterGrad = ctx.createLinearGradient(0, waterLevel, 0, waterLevel + 110);
+            waterGrad.addColorStop(0, 'rgba(56, 189, 248, 0.65)');
+            waterGrad.addColorStop(0.5, 'rgba(2, 132, 199, 0.82)');
+            waterGrad.addColorStop(1, 'rgba(7, 89, 133, 0.95)');
+            ctx.fillStyle = waterGrad;
+
+            // Surface a vagues en haut + epouse exactement la courbe du terrain en bas (pas de rectangle !)
+            ctx.beginPath();
+            ctx.moveTo(pl.x - halfW - 22, waterLevel);
+            for (let wx = -halfW - 22; wx <= halfW + 22; wx += 10) {
+                const wave = Math.sin(time * 5.5 + wx * 0.09) * 3.5;
+                ctx.lineTo(pl.x + wx, waterLevel + wave);
+            }
+            for (let wx = halfW + 22; wx >= -halfW - 22; wx -= 10) {
+                ctx.lineTo(pl.x + wx, getTerrainY(pl.x + wx, lvl) + 6);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Ecume blanche & reflets lumineux en surface
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            for (let wx = -halfW - 18; wx <= halfW + 18; wx += 10) {
+                const wave = Math.sin(time * 5.5 + wx * 0.09) * 3.5;
+                if (wx === -halfW - 18) ctx.moveTo(pl.x + wx, waterLevel + wave);
+                else ctx.lineTo(pl.x + wx, waterLevel + wave);
+            }
+            ctx.stroke();
+            ctx.restore();
+        };
+        const prevLoopV3 = motoGameLoop;
+        motoGameLoop = function(now) {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (mCanvas.width !== W || mCanvas.height !== H) { mCanvas.width = W; mCanvas.height = H; }
+            if (!playing) { requestAnimationFrame(motoGameLoop); return; }
+
+            const dt = Math.min(0.05, (now - lastFrameTs) / 1000 || 0.016);
+            lastFrameTs = now;
+
+            if (!isPaused) {
+                raceTimeSec += dt;
+                sawSpin += 0.16;
+                document.getElementById('hud-timer-txt').innerText = `⏱️ ${raceTimeSec.toFixed(2)} sec • [ESPACE] SAUTER`;
+
+                const pct = Math.max(0, Math.min(100, Math.floor(((moto.x - 140) / (curLevel.length - 280)) * 100)));
+                document.getElementById('gd-pct-txt').innerText = `${pct}%`;
+                document.getElementById('gd-pct-bar').style.width = `${pct}%`;
+
+                const bike = MOTO_BIKES[selectedBike];
+                const topSpd = (adminTurboMoto ? 16.5 : 11.0) * bike.speed;
+
+                if (keys['ArrowUp'] || keys['KeyZ'] || keys['KeyW']) {
+                    moto.vx += 0.48 * bike.speed;
+                    if (Math.random() < 0.4) spawnMotoBurst(moto.x - 24, moto.y + 8, '#38bdf8', 1, 2);
+                } else if (keys['ArrowDown'] || keys['KeyS']) moto.vx -= 0.45;
+                else moto.vx *= 0.985;
+
+                moto.vx = Math.max(-4, Math.min(topSpd, moto.vx));
+
+                if (keys['ArrowLeft'] || keys['KeyQ'] || keys['KeyA']) moto.angVel -= 0.016;
+                if (keys['ArrowRight'] || keys['KeyD']) moto.angVel += 0.016;
+                moto.angVel *= 0.88;
+                moto.angle += moto.angVel;
+
+                moto.vy += 0.52;
+                moto.x += moto.vx;
+                moto.y += moto.vy;
+
+                for (const b of curLevel.boosts) {
+                    if (Math.abs(moto.x - b.x) < 50 && moto.onGround) {
+                        moto.vx = topSpd * 1.45; spawnMotoBurst(moto.x, moto.y, '#00e5ff', 5, 4);
+                    }
+                }
+                for (const sp of curLevel.springs) {
+                    if (Math.abs(moto.x - sp.x) < 42 && moto.onGround) {
+                        moto.vy = -19.0; moto.onGround = false; spawnMotoBurst(sp.x, getTerrainY(sp.x, curLevel), '#facc15', 16, 7);
+                    }
+                }
+
+                // Chute dans l'eau entre les 2 berges
+                for (const pl of curLevel.pools) {
+                    const halfW = pl.w / 2;
+                    const waterLevel = Math.max(getTerrainY(pl.x - halfW - 35, curLevel), getTerrainY(pl.x + halfW + 35, curLevel)) + 36;
+                    if (Math.abs(moto.x - pl.x) < halfW && moto.y + 16 > waterLevel) {
+                        spawnMotoBurst(moto.x, waterLevel, '#38bdf8', 35, 10);
+                        crashMoto(); break;
+                    }
+                }
+
+                for (const cp of curLevel.checkpoints) {
+                    if (!cp.active && moto.x >= cp.x) {
+                        cp.active = true; lastCheckpointX = cp.x;
+                        spawnMotoBurst(cp.x, getTerrainY(cp.x, curLevel) - 45, '#22c55e', 20, 6);
+                    }
+                }
+
+                for (const t of curLevel.tnts) {
+                    if (t.exploded) continue;
+                    const ty = getTerrainY(t.x, curLevel) - 18;
+                    if (Math.hypot(moto.x - t.x, moto.y - ty) < 44) {
+                        t.exploded = true;
+                        spawnMotoBurst(t.x, ty, '#ef4444', 50, 14);
+                        spawnMotoBurst(t.x, ty, '#facc15', 35, 11);
+                        crashMoto(); break;
+                    }
+                }
+
+                if (Math.sin(raceTimeSec * 3.0) > 0.25) {
+                    for (const l of curLevel.lasers) {
+                        const ly = getTerrainY(l.x, curLevel);
+                        if (Math.abs(moto.x - l.x) < 16 && moto.y > ly - 155) { crashMoto(); break; }
+                    }
+                }
+
+                for (const pk of curLevel.spikes) {
+                    const py = getTerrainY(pk.x, curLevel);
+                    if (Math.abs(moto.x - pk.x) < pk.w / 2 && moto.y + 20 >= py - 14) { crashMoto(); break; }
+                }
+
+                for (const hm of curLevel.hammers) {
+                    const hy = getTerrainY(hm.x, curLevel) - 175;
+                    const swing = Math.sin(raceTimeSec * 2.8) * 1.15;
+                    const headX = hm.x + Math.sin(swing) * hm.len, headY = hy + Math.cos(swing) * hm.len;
+                    if (Math.hypot(moto.x - headX, moto.y - headY) < 34) { crashMoto(); break; }
+                }
+
+                for (const pis of curLevel.pistons) {
+                    const py = getTerrainY(pis.x, curLevel);
+                    const drop = Math.abs(Math.sin(raceTimeSec * 2.5)) * 125;
+                    if (Math.abs(moto.x - pis.x) < 30 && moto.y - 20 < py - 134 + drop) { crashMoto(); break; }
+                }
+
+                for (const fb of curLevel.fireballs) {
+                    const fy = getTerrainY(fb.x, curLevel) - 22 - Math.abs(Math.sin(raceTimeSec * 4.2)) * 115;
+                    if (Math.hypot(moto.x - fb.x, moto.y - fy) < 28) { crashMoto(); break; }
+                }
+
+                for (const br of curLevel.barriers) {
+                    const by = getTerrainY(br.x, curLevel);
+                    if (Math.abs(moto.x - br.x) < 16 && moto.y + 20 > by - 58) { crashMoto(); break; }
+                }
+
+                const groundY = getTerrainY(moto.x, curLevel);
+                const slope = Math.atan2(getTerrainY(moto.x + 12, curLevel) - getTerrainY(moto.x - 12, curLevel), 24);
+
+                if (moto.y + 25 >= groundY) {
+                    const normAng = Math.atan2(Math.sin(moto.angle - slope), Math.cos(moto.angle - slope));
+                    if (Math.abs(normAng) > 2.05) { crashMoto(); }
+                    else {
+                        if (!moto.onGround && Math.abs(moto.airRot) >= 5.2) {
+                            const flipsCount = Math.floor(Math.abs(moto.airRot) / 5.2);
+                            raceTimeSec = Math.max(0.5, raceTimeSec - flipsCount * 0.5);
+                            stats.flips += flipsCount;
+                        }
+                        moto.y = groundY - 25; moto.vy = 0; moto.onGround = true; moto.airRot = 0;
+                        moto.angle += (slope - moto.angle) * 0.35;
+                    }
+                } else { moto.onGround = false; moto.airRot += moto.angVel; }
+
+                for (const s of curLevel.saws) {
+                    const sy = getTerrainY(s.x, curLevel) - 10;
+                    if (Math.hypot(moto.x - s.x, moto.y - sy) < s.r + 14) { crashMoto(); break; }
+                }
+
+                if (moto.x >= curLevel.length - 140) { finishCurrentLevel(false); requestAnimationFrame(motoGameLoop); return; }
+            }
+
+            mCtx.fillStyle = '#050814'; mCtx.fillRect(0, 0, W, H);
+            if (motoBgImg.complete && motoBgImg.naturalWidth > 0) {
+                mCtx.drawImage(motoBgImg, 0, 0, W, H);
+                mCtx.fillStyle = 'rgba(5, 8, 20, 0.22)'; mCtx.fillRect(0, 0, W, H);
+            }
+
+            const shakeX = motoShake > 0 ? (Math.random() - 0.5) * motoShake : 0;
+            const shakeY = motoShake > 0 ? (Math.random() - 0.5) * motoShake : 0;
+            if (motoShake > 0) motoShake *= 0.86; if (motoShake < 0.5) motoShake = 0;
+
+            const camX = moto.x - W * 0.28;
+            // Camera verticale dynamique : la moto et la route restent TOUJOURS bien au milieu de l'ecran !
+            const camYOffset = (H * 0.56) - moto.y;
+
+            mCtx.save();
+            mCtx.translate(-camX + shakeX, camYOffset + shakeY);
+
+            for (const pl of curLevel.pools) drawRealisticWaterPool(mCtx, pl, curLevel, raceTimeSec);
+
+            const roadGrad = mCtx.createLinearGradient(0, 200, 0, H + 500);
+            roadGrad.addColorStop(0, 'rgba(15, 23, 42, 0.94)'); roadGrad.addColorStop(1, 'rgba(5, 8, 20, 0.99)');
+            mCtx.fillStyle = roadGrad;
+            mCtx.beginPath(); mCtx.moveTo(camX - 50, moto.y + H);
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) mCtx.lineTo(gx, getTerrainY(gx, curLevel));
+            mCtx.lineTo(camX + W + 80, moto.y + H); mCtx.closePath(); mCtx.fill();
+
+            mCtx.save(); mCtx.shadowBlur = 18; mCtx.shadowColor = '#f97316'; mCtx.strokeStyle = '#f97316'; mCtx.lineWidth = 8;
+            mCtx.beginPath();
+            for (let gx = Math.floor(camX / 20) * 20 - 40; gx <= camX + W + 80; gx += 20) {
+                const gy = getTerrainY(gx, curLevel);
+                if (gx === Math.floor(camX / 20) * 20 - 40) mCtx.moveTo(gx, gy); else mCtx.lineTo(gx, gy);
+            }
+            mCtx.stroke(); mCtx.restore();
+
+            mCtx.fillStyle = '#334155'; mCtx.fillRect(190, 350, 10, 110);
+            mCtx.fillStyle = '#090d16'; mCtx.fillRect(175, 325, 40, 44);
+            mCtx.fillStyle = '#22c55e'; mCtx.beginPath(); mCtx.arc(195, 347, 13, 0, Math.PI * 2); mCtx.fill();
+
+            for (const cp of curLevel.checkpoints) {
+                const cy = getTerrainY(cp.x, curLevel);
+                mCtx.fillStyle = '#64748b'; mCtx.fillRect(cp.x - 3, cy - 65, 6, 65);
+                mCtx.fillStyle = cp.active ? '#22c55e' : '#ef4444'; mCtx.beginPath(); mCtx.arc(cp.x, cy - 70, 10, 0, Math.PI * 2); mCtx.fill();
+            }
+
+            for (const t of curLevel.tnts) if (!t.exploded) drawRealisticTNT(mCtx, t.x, getTerrainY(t.x, curLevel), raceTimeSec);
+            for (const hm of curLevel.hammers) drawRealisticHammer(mCtx, hm.x, getTerrainY(hm.x, curLevel) - 175, hm.len, Math.sin(raceTimeSec * 2.8) * 1.15);
+            for (const pis of curLevel.pistons) drawRealisticPiston(mCtx, pis.x, getTerrainY(pis.x, curLevel), Math.abs(Math.sin(raceTimeSec * 2.5)) * 125);
+            for (const s of curLevel.saws) drawRealisticSaw(mCtx, s.x, getTerrainY(s.x, curLevel) - 10, s.r, sawSpin);
+
+            for (const pk of curLevel.spikes) {
+                const py = getTerrainY(pk.x, curLevel);
+                for (let sx = -pk.w / 2; sx < pk.w / 2; sx += 17) {
+                    const spGrad = mCtx.createLinearGradient(pk.x + sx, py - 24, pk.x + sx + 17, py);
+                    spGrad.addColorStop(0, '#f8fafc'); spGrad.addColorStop(1, '#475569');
+                    mCtx.fillStyle = spGrad;
+                    mCtx.beginPath(); mCtx.moveTo(pk.x + sx, py); mCtx.lineTo(pk.x + sx + 8.5, py - 24); mCtx.lineTo(pk.x + sx + 17, py); mCtx.closePath(); mCtx.fill();
+                }
+            }
+
+            const laserOn = Math.sin(raceTimeSec * 3.0) > 0.25;
+            for (const l of curLevel.lasers) {
+                const ly = getTerrainY(l.x, curLevel);
+                mCtx.fillStyle = '#334155'; mCtx.fillRect(l.x - 14, ly - 172, 28, 16);
+                if (laserOn) {
+                    mCtx.save(); mCtx.shadowBlur = 20; mCtx.shadowColor = '#ff007f';
+                    mCtx.fillStyle = '#ff007f'; mCtx.fillRect(l.x - 4, ly - 156, 8, 156);
+                    mCtx.fillStyle = '#ffffff'; mCtx.fillRect(l.x - 1.5, ly - 156, 3, 156);
+                    mCtx.restore();
+                }
+            }
+
+            for (const fb of curLevel.fireballs) {
+                const fy = getTerrainY(fb.x, curLevel) - 22 - Math.abs(Math.sin(raceTimeSec * 4.2)) * 115;
+                mCtx.save(); mCtx.shadowBlur = 18; mCtx.shadowColor = '#f97316';
+                mCtx.fillStyle = '#ea580c'; mCtx.beginPath(); mCtx.arc(fb.x, fy, 18, 0, Math.PI * 2); mCtx.fill();
+                mCtx.fillStyle = '#fef08a'; mCtx.beginPath(); mCtx.arc(fb.x, fy, 9, 0, Math.PI * 2); mCtx.fill();
+                mCtx.restore();
+            }
+
+            for (const br of curLevel.barriers) {
+                const by = getTerrainY(br.x, curLevel);
+                mCtx.fillStyle = '#1e293b'; mCtx.fillRect(br.x - 8, by - 58, 16, 58);
+                mCtx.fillStyle = '#a855f7'; mCtx.fillRect(br.x - 4, by - 54, 8, 50);
+            }
+
+            for (const sp of curLevel.springs) {
+                const sy = getTerrainY(sp.x, curLevel);
+                mCtx.fillStyle = '#334155'; mCtx.fillRect(sp.x - 24, sy - 6, 48, 6);
+                mCtx.fillStyle = '#facc15'; mCtx.fillRect(sp.x - 26, sy - 15, 52, 7);
+            }
+
+            for (const b of curLevel.boosts) {
+                const by = getTerrainY(b.x, curLevel);
+                mCtx.save(); mCtx.shadowBlur = 14; mCtx.shadowColor = '#00e5ff';
+                mCtx.fillStyle = '#00e5ff'; mCtx.fillRect(b.x - 34, by - 9, 68, 10);
+                mCtx.restore();
+            }
+
+            for (let i = motoEffects.length - 1; i >= 0; i--) {
+                const ef = motoEffects[i]; ef.x += ef.vx; ef.y += ef.vy; ef.vy += 0.25; ef.life--;
+                if (ef.life <= 0) { motoEffects.splice(i, 1); continue; }
+                mCtx.fillStyle = ef.col; mCtx.beginPath(); mCtx.arc(ef.x, ef.y, ef.r * (ef.life / 40), 0, Math.PI * 2); mCtx.fill();
+            }
+
+            const finX = curLevel.length - 140;
+            for (let row = 0; row < 10; row++) for (let col = 0; col < 5; col++) {
+                mCtx.fillStyle = (row + col) % 2 === 0 ? '#ffffff' : '#090d16'; mCtx.fillRect(finX + col * 28, 200 + row * 26, 28, 26);
+            }
+            mCtx.strokeStyle = '#facc15'; mCtx.lineWidth = 5; mCtx.strokeRect(finX, 200, 140, 260);
+
+            drawMotoRider(mCtx, moto.x, moto.y, moto.angle, MOTO_BIKES[selectedBike], 1.32, keys['ArrowUp'] || adminTurboMoto);
+
+            mCtx.restore();
+            requestAnimationFrame(motoGameLoop);
+        };
+        // --- AJOUT DE L'ICONE "NIVEAUX" DANS LE TELEPHONE [P] ---
+        const phoneAppsGrid = document.querySelector('#phone-modal div[style*="grid-template-columns"]');
+        if (phoneAppsGrid && !document.getElementById('phone-app-levels')) {
+            phoneAppsGrid.insertAdjacentHTML('afterbegin', `
+                <div id="phone-app-levels" style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openLevelsFromPhone()">
+                    <div style="width:52px;height:52px;border-radius:14px;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🗺️</div>Niveaux
+                </div>
+            `);
+        }
+
+        function openLevelsFromPhone() {
+            openedFromPhoneInGame = false;
+            playing = false;
+            isPaused = false;
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            document.getElementById('lvl-complete-overlay').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'none';
+            openLevelSelect();
+        }
+        // --- PASSAGE A 30 NIVEAUX COMPLETS DANS MOTO X3M ---
+        const lvlGridEl = document.getElementById('lvl-grid-12');
+        if (lvlGridEl) {
+            lvlGridEl.style.gridTemplateColumns = 'repeat(5, 1fr)';
+            lvlGridEl.style.maxHeight = '410px';
+            lvlGridEl.style.overflowY = 'auto';
+            lvlGridEl.style.paddingRight = '6px';
+        }
+
+        const topStarsLbl = document.getElementById('menu-stars-top');
+        if (topStarsLbl && topStarsLbl.parentElement) {
+            topStarsLbl.parentElement.innerHTML = `<span style="color:#ffca28;">⭐ <span id="menu-stars-top">${getTotalStars()}</span> / 90 Étoiles</span>`;
+        }
+
+        LEVELS_DATA.length = 0;
+        for (let idx = 0; idx < 30; idx++) {
+            const num = idx + 1;
+            const len = 4500 + idx * 550;
+            const t3 = Math.round(18 + idx * 2.1);
+            const t2 = t3 + 10;
+            const t1 = t2 + 14;
+
+            const checkpoints = [];
+            for (let cx = 1300; cx < len - 500; cx += 1300) checkpoints.push({ x: cx, active: false });
+
+            const saws = [], tnts = [], lasers = [], pools = [], spikes = [];
+            const hammers = [], pistons = [], fireballs = [], barriers = [], springs = [], boosts = [];
+
+            const step = Math.max(330, 620 - idx * 10);
+            let slot = 0;
+            for (let ox = 720; ox < len - 480; ox += step) {
+                slot++;
+                const kind = slot % Math.min(10, 2 + Math.ceil(num / 2));
+                if (kind === 0) saws.push({ x: ox, r: 44 + (num >= 8 ? 12 : 0) });
+                else if (kind === 1) tnts.push({ x: ox, exploded: false });
+                else if (kind === 2) spikes.push({ x: ox, w: 68 });
+                else if (kind === 3) lasers.push({ x: ox, phase: ox * 0.02 });
+                else if (kind === 4) { springs.push({ x: ox - 90 }); pools.push({ x: ox + 40, w: 185 }); }
+                else if (kind === 5) hammers.push({ x: ox, len: 135 });
+                else if (kind === 6) pistons.push({ x: ox });
+                else if (kind === 7) fireballs.push({ x: ox, baseX: ox });
+                else if (kind === 8) barriers.push({ x: ox });
+                else boosts.push({ x: ox });
+            }
+
+            LEVELS_DATA.push({
+                id: num, name: `Niveau ${String(num).padStart(2, '0')}`, length: len,
+                t1, t2, t3, checkpoints, saws, tnts, lasers, pools, spikes,
+                hammers, pistons, fireballs, barriers, springs, boosts
+            });
+        }
+        goToNextLevel = function() {
+            if (curLevel.id < 30) startLevel(curLevel.id + 1);
+            else quitLevelToMap();
+        };
+
+        const prevFinish30 = finishCurrentLevel;
+        finishCurrentLevel = function(force3Stars = false) {
+            prevFinish30(force3Stars);
+            const warn = document.getElementById('comp-lock-warn');
+            const stEarned = document.querySelectorAll('.star-slot.earned').length;
+            if (stEarned >= 2 && curLevel.id === 30 && warn) {
+                warn.innerText = '🏆 FÉLICITATIONS ! Les 30 niveaux sont terminés !';
+            }
+        };
+
+        adminUnlockAllMoto = function() {
+            for (let i = 1; i <= 30; i++) levelStars[i] = 3;
+            unlockedBikes = Array.from({ length: 8 }, (_, i) => i);
+            passes = { xp2: true, sc2: true, passplus: true };
+            xp = 50000;
+            saveMoto();
+            alert("🔓 Les 30 Niveaux (3⭐ partout), les 8 Motos, le Moto Pass+ et les 100 Paliers sont débloqués !");
+        };
+        // --- SUPPRESSION DU BOUTON PLAY WITH FRIENDS ---
+        const btnFriendsMoto = document.querySelector('.btn-friends-bar');
+        if (btnFriendsMoto) btnFriendsMoto.remove();
+        const modalFriendsMoto = document.getElementById('friends-party-modal');
+        if (modalFriendsMoto) modalFriendsMoto.remove();
+    </script>
+</body>
+</html>

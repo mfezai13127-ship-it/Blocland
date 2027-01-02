@@ -836,6 +836,246 @@ function openWheelModal(mode) { switchWheelMode(mode || 'coins'); saveAll(); ope
             c.fillStyle = 'rgba(255, 0, 85, 0.85)'; c.fillRect(0, 145, 300, 25);
             c.font = '900 19px Segoe UI'; c.textAlign = 'center'; c.fillStyle = '#ffd700'; c.fillText('NEON TOWER OBBY', 150, 22);
         }
+        // --- AJOUT DU 6E JEU : TERRITORY BLOCK.IO ---
+        const tabGamesBtn = document.getElementById('tab-games');
+        if (tabGamesBtn) tabGamesBtn.innerText = '🕹️ JEUX (6)';
+
+        const gamesGrid = document.querySelector('.games-grid');
+        if (gamesGrid && !document.getElementById('thumb-territory')) {
+            gamesGrid.insertAdjacentHTML('beforeend', `
+                <div class="game-card" onclick="openGame('territory.html')">
+                    <div class="game-thumb">
+                        <div class="badge-top badge-new">NOUVEAU .IO</div>
+                        <div class="paused-badge" id="pause-territory.html">⏸ EN PAUSE</div>
+                        <canvas id="thumb-territory" width="300" height="170" style="width:100%;height:100%;object-fit:cover;"></canvas>
+                    </div>
+                    <div class="game-info"><span>Territory Block.io</span><span style="color:#00e5ff;">👤 1,480</span></div>
+                </div>
+            `);
+            const c = document.getElementById('thumb-territory').getContext('2d');
+            c.fillStyle = '#18181b'; c.fillRect(0, 0, 300, 170);
+            c.fillStyle = '#3b82f6'; c.fillRect(35, 50, 95, 85);
+            c.fillStyle = '#facc15'; c.fillRect(165, 65, 95, 75);
+            c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.strokeRect(118, 82, 22, 22);
+            c.font = '900 19px Segoe UI'; c.textAlign = 'center'; c.fillStyle = '#00e5ff'; c.fillText('TERRITORY BLOCK.IO', 150, 30);
+        }
+        // --- AJOUT DU 7E JEU : NEON SNAKE.IO ---
+        const tabGamesBtn7 = document.getElementById('tab-games');
+        if (tabGamesBtn7) tabGamesBtn7.innerText = '🕹️ JEUX (7)';
+
+        const gamesGrid7 = document.querySelector('.games-grid');
+        if (gamesGrid7 && !document.getElementById('thumb-snake')) {
+            gamesGrid7.insertAdjacentHTML('beforeend', `
+                <div class="game-card" onclick="openGame('snake.html')">
+                    <div class="game-thumb">
+                        <div class="badge-top badge-new">3V3 & .IO</div>
+                        <div class="paused-badge" id="pause-snake.html">⏸ EN PAUSE</div>
+                        <canvas id="thumb-snake" width="300" height="170" style="width:100%;height:100%;object-fit:cover;"></canvas>
+                    </div>
+                    <div class="game-info"><span>Neon Snake.io</span><span style="color:#00ff66;">👤 2,140</span></div>
+                </div>
+            `);
+            const c = document.getElementById('thumb-snake').getContext('2d');
+            c.fillStyle = '#070911'; c.fillRect(0, 0, 300, 170);
+            for (let i = 0; i < 14; i++) {
+                c.fillStyle = i % 2 === 0 ? '#00e5ff' : '#0284c7';
+                c.beginPath(); c.arc(70 + i * 11, 95 + Math.sin(i * 0.6) * 22, 11, 0, Math.PI * 2); c.fill();
+            }
+            c.font = '900 19px Segoe UI'; c.textAlign = 'center'; c.fillStyle = '#00ff66'; c.fillText('NEON SNAKE.IO', 150, 32);
+        }
+        // --- AJOUT DU 8E ET DERNIER JEU : NEON HOLE.IO ---
+        const tabGamesBtn8 = document.getElementById('tab-games');
+        if (tabGamesBtn8) tabGamesBtn8.innerText = '🕹️ JEUX (8)';
+
+        const gamesGrid8 = document.querySelector('.games-grid');
+        if (gamesGrid8 && !document.getElementById('thumb-hole')) {
+            gamesGrid8.insertAdjacentHTML('beforeend', `
+                <div class="game-card" onclick="openGame('hole.html')">
+                    <div class="game-thumb">
+                        <div class="badge-top badge-new">3 MONDES .IO</div>
+                        <div class="paused-badge" id="pause-hole.html">⏸ EN PAUSE</div>
+                        <canvas id="thumb-hole" width="300" height="170" style="width:100%;height:100%;object-fit:cover;"></canvas>
+                    </div>
+                    <div class="game-info"><span>Neon Hole.io</span><span style="color:#00e5ff;">👤 2,890</span></div>
+                </div>
+            `);
+            const c = document.getElementById('thumb-hole').getContext('2d');
+            c.fillStyle = '#1e293b'; c.fillRect(0, 0, 300, 170);
+            c.fillStyle = '#0ea5e9'; c.fillRect(45, 50, 45, 55); c.fillRect(210, 45, 50, 65);
+            c.strokeStyle = '#00e5ff'; c.lineWidth = 4;
+            c.fillStyle = '#020617'; c.beginPath(); c.arc(150, 105, 34, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.font = '900 19px Segoe UI'; c.textAlign = 'center'; c.fillStyle = '#ffca28'; c.fillText('NEON HOLE.IO', 150, 28);
+        }
+        // --- REMPLACEMENT DES MINIATURES PAR TES 8 AFFICHES OFFICIELLES ---
+        const GAME_COVERS = {
+            'dodge.html': 'dodge.png',
+            'blast.html': 'blast.png',
+            'candy.html': 'candy.png',
+            'dash.html': 'dash.png',
+            'tower.html': 'tower.png',
+            'territory.html': 'territory.png',
+            'snake.html': 'snake.png',
+            'hole.html': 'hole.png'
+        };
+
+        document.querySelectorAll('.game-card').forEach(card => {
+            const onclickAttr = card.getAttribute('onclick') || '';
+            for (const [file, imgName] of Object.entries(GAME_COVERS)) {
+                if (onclickAttr.includes(file)) {
+                    const thumb = card.querySelector('.game-thumb');
+                    const oldCanvas = thumb ? thumb.querySelector('canvas') : null;
+                    if (oldCanvas) oldCanvas.remove();
+                    if (thumb && !thumb.querySelector('img')) {
+                        const img = document.createElement('img');
+                        img.src = imgName;
+                        img.alt = file;
+                        img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block;';
+                        thumb.insertBefore(img, thumb.firstChild);
+                    }
+                }
+            }
+        });
+        // --- AFFICHAGE AUTOMATIQUE DES 8 JAQUETTES (.PNG OU .JPG) ---
+        const COVER_BASES = [
+            'dodge',     // Carte 1 : Neon Block Dodge
+            'blast',     // Carte 2 : Block Blast Neon
+            'candy',     // Carte 3 : Neon Candy Crush
+            'dash',      // Carte 4 : Neon Geometry Dash
+            'tower',     // Carte 5 : Neon Tower Obby
+            'territory', // Carte 6 : Territory Block.io
+            'snake',     // Carte 7 : Neon Snake.io
+            'hole'       // Carte 8 : Neon Hole.io
+        ];
+
+        document.querySelectorAll('.game-card').forEach((card, index) => {
+            const base = COVER_BASES[index];
+            if (!base) return;
+            const thumb = card.querySelector('.game-thumb');
+            if (!thumb) return;
+            const oldCanvas = thumb.querySelector('canvas');
+            if (oldCanvas) oldCanvas.remove();
+
+            let img = thumb.querySelector('img');
+            if (!img) {
+                img = document.createElement('img');
+                img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block;';
+                thumb.insertBefore(img, thumb.firstChild);
+            }
+            img.onerror = function() {
+                if (this.src.endsWith('.png')) this.src = base + '.jpg';
+                else if (this.src.endsWith('.jpg')) this.src = base + '.webp';
+            };
+            img.src = base + '.png';
+        });
+        // --- AJOUT DU 9E JEU : NEON ROCKET BALL AVEC TON AFFICHE ---
+        const tabGamesBtn9 = document.getElementById('tab-games');
+        if (tabGamesBtn9) tabGamesBtn9.innerText = '🕹️ JEUX (9)';
+
+        const gamesGrid9 = document.querySelector('.games-grid');
+        if (gamesGrid9 && !document.getElementById('card-rocketball')) {
+            gamesGrid9.insertAdjacentHTML('beforeend', `
+                <div class="game-card" id="card-rocketball" onclick="openGame('rocketball.html')">
+                    <div class="game-thumb">
+                        <div class="badge-top badge-new">V2.0 PRO</div>
+                        <div class="paused-badge" id="pause-rocketball.html">⏸ EN PAUSE</div>
+                        <img src="rocketball-affiche.png" alt="Neon Rocket Ball" style="width:100%;height:100%;object-fit:cover;display:block;">
+                    </div>
+                    <div class="game-info"><span>Neon Rocket Ball</span><span style="color:#facc15;">👤 3,890</span></div>
+                </div>
+            `);
+        }
+        // --- AJOUT DU 10E JEU : NEON MOTO X3M (30 NIVEAUX) ---
+        const tabGamesBtn10 = document.getElementById('tab-games');
+        if (tabGamesBtn10) tabGamesBtn10.innerText = '🕹️ JEUX (10)';
+
+        const gamesGrid10 = document.querySelector('.games-grid');
+        if (gamesGrid10 && !document.getElementById('thumb-motox3m')) {
+            gamesGrid10.insertAdjacentHTML('beforeend', `
+                <div class="game-card" onclick="openGame('motox3m.html')">
+                    <div class="game-thumb">
+                        <div class="badge-top badge-new">30 NIVEAUX</div>
+                        <div class="paused-badge" id="pause-motox3m.html">⏸ EN PAUSE</div>
+                        <canvas id="thumb-motox3m" width="300" height="170" style="width:100%;height:100%;object-fit:cover;"></canvas>
+                    </div>
+                    <div class="game-info"><span>Neon Moto X3M</span><span style="color:#facc15;">👤 4,480</span></div>
+                </div>
+            `);
+            const c = document.getElementById('thumb-motox3m').getContext('2d');
+            c.fillStyle = '#070514'; c.fillRect(0, 0, 300, 170);
+            c.strokeStyle = 'rgba(0, 229, 255, 0.25)'; c.lineWidth = 1.5;
+            for (let gx = 0; gx < 300; gx += 30) { c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, 170); c.stroke(); }
+            for (let gy = 0; gy < 170; gy += 30) { c.beginPath(); c.moveTo(0, gy); c.lineTo(300, gy); c.stroke(); }
+            c.strokeStyle = '#f97316'; c.lineWidth = 5;
+            c.beginPath(); c.moveTo(0, 135); c.quadraticCurveTo(150, 95, 300, 130); c.stroke();
+            c.fillStyle = '#0f172a';
+            c.beginPath(); c.arc(130, 108, 10, 0, Math.PI * 2); c.arc(170, 108, 10, 0, Math.PI * 2); c.fill();
+            c.strokeStyle = '#facc15'; c.lineWidth = 2.5;
+            c.beginPath(); c.arc(130, 108, 6, 0, Math.PI * 2); c.arc(170, 108, 6, 0, Math.PI * 2); c.stroke();
+            c.fillStyle = '#f97316'; c.fillRect(132, 92, 36, 10);
+            c.font = '900 18px Segoe UI'; c.textAlign = 'center'; c.fillStyle = '#ffca28'; c.fillText('NEON MOTO X3M', 150, 26);
+        }
+        // --- REMPLACEMENT DE LA MINIATURE MOTO X3M PAR TON AFFICHE ---
+        const thumbMotoCanvas = document.getElementById('thumb-motox3m');
+        if (thumbMotoCanvas) {
+            thumbMotoCanvas.outerHTML = `<img src="motox3m-affiche.png" alt="Neon Moto X3M" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+        }
+        // --- COMPTEUR DE VRAIS JOUEURS ACTIFS EN TEMPS REEL ---
+        const bcPlayers = new BroadcastChannel('blocland_live_players');
+        let activeSessions = {}; // { tabId: { game: 'motox3m.html', ts: Date.now() } }
+
+        // Met tous les faux compteurs a 0 au demarrage
+        document.querySelectorAll('.game-info span:last-child').forEach(sp => {
+            sp.innerText = '👤 0';
+        });
+
+        function refreshRealPlayerCounts() {
+            const now = Date.now();
+            const counts = {};
+            // Nettoie les onglets fermes depuis plus de 4 secondes
+            for (const [id, info] of Object.entries(activeSessions)) {
+                if (now - info.ts > 4000) delete activeSessions[id];
+                else if (info.game) counts[info.game] = (counts[info.game] || 0) + 1;
+            }
+
+            // Met a jour chaque carte de jeu avec le vrai nombre
+            document.querySelectorAll('.game-card').forEach(card => {
+                const oc = card.getAttribute('onclick') || '';
+                const match = oc.match(/openGame\('([^']+)'\)/);
+                if (match) {
+                    const gameFile = match[1];
+                    const span = card.querySelector('.game-info span:last-child');
+                    if (span) span.innerText = `👤 ${counts[gameFile] || 0}`;
+                }
+            });
+        }
+
+        bcPlayers.onmessage = (e) => {
+            if (e.data && e.data.type === 'HEARTBEAT') {
+                activeSessions[e.data.tabId] = { game: e.data.game, ts: Date.now() };
+                refreshRealPlayerCounts();
+            }
+        };
+
+        // Compte aussi le jeu ouvert directement dans l'iframe de Blocland
+        setInterval(() => {
+            const iframe = document.getElementById('game-frame');
+            const isOverlayOpen = document.getElementById('game-overlay')?.style.display === 'flex';
+            if (iframe && isOverlayOpen && iframe.src) {
+                const file = iframe.src.split('/').pop().split('?')[0];
+                activeSessions['main_portal'] = { game: file, ts: Date.now() };
+            } else {
+                delete activeSessions['main_portal'];
+            }
+            refreshRealPlayerCounts();
+        }, 1000);
+        // --- RENOMMAGE DU JEU EN NEON ROCKETBALL 2D ---
+        const cardRb = document.getElementById('card-rocketball');
+        if (cardRb) {
+            const titleSpan = cardRb.querySelector('.game-info span:first-child');
+            if (titleSpan) titleSpan.innerText = 'Neon RocketBall 2D';
+            const imgEl = cardRb.querySelector('img');
+            if (imgEl) imgEl.alt = 'Neon RocketBall 2D';
+        }
     </script>
 </body>
 </html>

@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Block Blast Neon - Blocland.io</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #070514; color: white; height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+        .arcade-bg { position: fixed; inset: 0; z-index: -2; background: radial-gradient(circle at 50% 15%, #2b1055 0%, #090418 75%); overflow: hidden; }
+        .neon-grid {
+            position: absolute; bottom: -20%; left: -50%; width: 200%; height: 75%;
+            background-image: linear-gradient(to right, rgba(0, 229, 255, 0.3) 2px, transparent 2px), linear-gradient(to bottom, rgba(255, 0, 128, 0.3) 2px, transparent 2px);
+            background-size: 60px 60px; transform: perspective(450px) rotateX(65deg); animation: gridMove 3s linear infinite;
+        }
+        @keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+        #season-canvas { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+
+        #main-menu { display: flex; gap: 22px; width: 1040px; max-width: 96vw; z-index: 10; }
+        .panel { background: rgba(12, 18, 38, 0.92); border: 2px solid #00a8ff; border-radius: 18px; padding: 18px; flex: 1; box-shadow: 0 0 25px rgba(0, 168, 255, 0.25); }
+        .panel-title { text-align: center; color: #ffca28; font-weight: 900; font-size: 16px; margin-bottom: 12px; }
+        .pseudo-box { background: #070d1f; border: 2px solid #1e3a8a; border-radius: 10px; padding: 10px; text-align: center; font-weight: 900; font-size: 18px; margin-bottom: 12px; }
+
+        .seasons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .season-btn { background: #1e293b; border: 2px solid #334155; color: #cbd5e1; padding: 8px; border-radius: 10px; font-weight: 900; font-size: 12px; cursor: pointer; }
+        .season-btn.active { border-color: #00e5ff; background: #0f294a; color: white; }
+        .season-btn.locked { opacity: 0.45; cursor: not-allowed; border-color: #ef4444 !important; }
+
+        .btn-play { width: 100%; background: linear-gradient(180deg, #00c6ff, #0072ff); color: #050814; border: none; padding: 14px; border-radius: 12px; font-weight: 900; font-size: 20px; cursor: pointer; margin-bottom: 10px; }
+        .mid-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .btn-sub { flex: 1; padding: 11px; border: none; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; color: white; }
+        .btn-pass { width: 100%; background: linear-gradient(90deg, #ff8f00, #ffca28); color: #1a0b00; border: none; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; }
+        .btn-usd { width: 100%; background: linear-gradient(180deg, #22c55e, #15803d); color: white; border: none; padding: 8px; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; margin-top: 6px; }
+        .lb-list { height: 215px; overflow-y: auto; background: #070d1f; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+        .lb-row { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; font-weight: 800; }
+
+        .mini-chat-bar { background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .chat-bubble-ico { width: 32px; height: 28px; background: white; color: #0f172a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; position: relative; flex-shrink: 0; }
+        .chat-bubble-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; background: #ff007f; border-radius: 50%; }
+
+        #game-screen { display: none; align-items: center; gap: 18px; padding-top: 28px; }
+        .powers-col { display: flex; flex-direction: column; gap: 10px; background: rgba(12, 18, 38, 0.9); padding: 12px 10px; border-radius: 18px; border: 2px solid #7c4dff; }
+        .power-orb { width: 60px; height: 60px; border-radius: 50%; background: #1e293b; border: 3px solid #00e5ff; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 20px; }
+        .power-orb.armed { border-color: #ff007f; box-shadow: 0 0 18px #ff007f; background: #3b0764; }
+        .power-qty { position: absolute; bottom: -4px; right: -4px; background: #00e676; color: #003300; font-size: 11px; font-weight: 900; padding: 1px 6px; border-radius: 10px; }
+        .power-lbl { font-size: 9px; font-weight: 900; color: #cbd5e1; margin-top: 2px; }
+        .hud-bar { display: flex; gap: 20px; background: rgba(12, 18, 38, 0.9); padding: 8px 20px; border-radius: 14px; border: 2px solid #00e5ff; margin-bottom: 8px; align-items: center; }
+        canvas#blastCanvas { background: rgba(10, 15, 35, 0.92); border-radius: 16px; border: 3px solid #7c4dff; }
+
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; z-index: 200; }
+        .modal-box { background: #0f172a; border: 2px solid #00a8ff; border-radius: 20px; padding: 20px; width: 880px; max-width: 96vw; position: relative; max-height: 92vh; overflow-y: auto; }
+        .close-x { position: absolute; top: 12px; right: 12px; background: #ef4444; color: white; border: none; width: 32px; height: 32px; border-radius: 8px; font-weight: 900; cursor: pointer; }
+        .claim-all-btn { background: linear-gradient(180deg, #22c55e, #16a34a); color: white; border: none; padding: 8px 18px; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 13px; }
+
+        .pass-track { display: flex; gap: 10px; overflow-x: auto; padding: 12px 4px; }
+        .tier-col { min-width: 138px; border: 2px solid #0284c7; border-radius: 14px; padding: 8px; background: #091124; text-align: center; flex-shrink: 0; }
+        .pass-slot { border-radius: 10px; padding: 8px 6px; margin-bottom: 8px; border: 1px solid #334155; background: #1e293b; }
+        .pass-slot.plus { border-color: #d97706; background: #291d12; }
+        .btn-claim-sm { width: 100%; padding: 5px; border: none; border-radius: 6px; font-weight: 900; font-size: 11px; margin-top: 6px; cursor: pointer; background: #334155; color: #94a3b8; }
+        .btn-claim-sm.ready { background: #22c55e; color: white; }
+
+        .quests-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+        .q-panel { background: #091124; border: 1px solid #1e3a8a; border-radius: 14px; padding: 10px; height: 360px; overflow-y: auto; }
+        .q-row { display: flex; justify-content: space-between; align-items: center; background: #131f3a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+
+        .store-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+        .store-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+        .s-card { background: #091124; border: 2px solid #0284c7; border-radius: 14px; padding: 12px 10px; text-align: center; }
+        .s-card.green { border-color: #22c55e; }
+        .s-card.gold { border-color: #f59e0b; }
+
+        .full-chat-box { background: rgba(15, 23, 42, 0.96); border: 2px solid #38bdf8; border-radius: 18px; width: 640px; max-width: 95vw; padding: 14px; }
+        .chat-msg-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+        .chat-ini { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; color: white; flex-shrink: 0; }
+        .chat-pill { background: rgba(30, 41, 59, 0.9); padding: 5px 10px; border-radius: 10px; flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="arcade-bg"><div class="neon-grid"></div></div>
+    <canvas id="season-canvas"></canvas>
+
+    <div id="main-menu">
+        <div class="panel">
+            <div class="panel-title">PLAYER, SAISONS & BLAST PASS</div>
+            <div class="pseudo-box" id="menu-pseudo">MHD</div>
+
+            <div class="seasons-grid">
+                <button class="season-btn active" onclick="setSeason('noel', this)">❄️ NOËL (FLOCONS)</button>
+                <button class="season-btn" onclick="setSeason('valentin', this)">💖 ST-VALENTIN</button>
+                <button class="season-btn" onclick="setSeason('halloween', this)">🎃 HALLOWEEN</button>
+                <button class="season-btn" onclick="setSeason('ete', this)">🍹 ÉTÉ (COCKTAILS)</button>
+            </div>
+
+            <button class="btn-play" onclick="startGame()">▶ PLAY</button>
+
+            <div class="mid-row">
+                <button class="btn-sub" style="background:#0284c7;" onclick="openQuestsModal()">📜 QUÊTES (50)</button>
+                <button class="btn-sub" style="background:#2563eb;" onclick="openModal('phone-modal')">📱 TEL</button>
+                <button class="btn-sub" style="background:#16a34a;" onclick="openStoreModal()">🛒 BOUTIQUE</button>
+            </div>
+
+            <button class="btn-pass" onclick="openPassModal()">🎟️ BLAST PASS & BLAST PASS+ (LVL <span id="menu-lvl">1</span>/100)</button>
+            <div style="text-align:center; margin-top:10px; font-weight:900; color:#ffca28; font-size:13px;">
+                💰 Coins : <span id="menu-coins">250</span> | ⭐ XP : <span id="menu-xp">0</span> | 🏆 Record : <span id="menu-best">0</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">🌐 GLOBAL TOP 100 ONLINE LEADERBOARD (SCORE)</div>
+            <div class="lb-list" id="lb-list"></div>
+            <div style="background:#070d1f; border:1px solid #00e5ff; border-radius:8px; padding:5px; text-align:center; font-weight:900; font-size:12px; color:#00e5ff; margin-bottom:8px;">
+                TON RANG : <span id="my-rank-txt">#1</span> / 100 • EN LIGNE
+            </div>
+            <div style="text-align:center; font-size:11px; font-weight:900; color:#cbd5e1; margin-bottom:4px;">Appuyez sur <span style="color:#ff4d4d;">[Entrée]</span> pour discuter</div>
+            <div class="mini-chat-bar" onclick="openChatModal()">
+                <div class="chat-bubble-ico">•••<div class="chat-bubble-dot"></div></div>
+                <div id="mini-chat-preview" style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <span style="color:#ff4d4d;">[ADMIN] MHD:</span> Bienvenue sur Block Blast Neon !
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <div class="powers-col">
+            <div class="power-orb" id="orb-bomb" onclick="selectPower('bomb')">💣<span class="power-lbl">3x3</span><span class="power-qty" id="qty-bomb">1</span></div>
+            <div class="power-orb" onclick="usePowerImmediate('reroll')">🔄<span class="power-lbl">BLOCS</span><span class="power-qty" id="qty-reroll">1</span></div>
+            <div class="power-orb" onclick="usePowerImmediate('joker')">🃏<span class="power-lbl">JOKER</span><span class="power-qty" id="qty-joker">1</span></div>
+            <div class="power-orb" id="orb-laser" onclick="selectPower('laser')">⚡<span class="power-lbl">LIGNE</span><span class="power-qty" id="qty-laser">1</span></div>
+            <div class="power-orb" onclick="usePowerImmediate('reset')">💥<span class="power-lbl">RESET</span><span class="power-qty" id="qty-reset">0</span></div>
+            <button onclick="openStoreModal()" style="background:#ffca28; border:none; border-radius:10px; padding:6px; font-weight:900; font-size:11px; cursor:pointer;">+ SHOP</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; align-items:center;">
+            <div class="hud-bar">
+                <div><span style="font-size:11px;color:#94a3b8;font-weight:900;">SCORE</span><br><strong id="ui-score" style="font-size:22px;color:#ffca28;">0</strong></div>
+                <div><span style="font-size:11px;color:#94a3b8;font-weight:900;">RECORD</span><br><strong id="ui-best" style="font-size:22px;color:#00e5ff;">0</strong></div>
+                <div><span style="font-size:11px;color:#94a3b8;font-weight:900;">COINS</span><br><strong id="ui-coins" style="font-size:22px;color:#00e676;">250</strong></div>
+                <button onclick="backToSubMenu()" style="background:#334155;color:white;border:none;padding:8px 12px;border-radius:10px;font-weight:900;cursor:pointer;">🏠 MENU</button>
+            </div>
+            <div id="power-hint" style="height:20px; font-size:13px; font-weight:900; color:#ff007f; margin-bottom:4px;"></div>
+            <canvas id="blastCanvas" width="420" height="495"></canvas>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="phone-modal">
+        <div style="background:#1e3a8a; border:4px solid #60a5fa; border-radius:32px; padding:22px 18px; width:340px;">
+            <div style="width:60px;height:8px;background:#0f172a;border-radius:10px;margin:0 auto 12px auto;"></div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:16px;">
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openStoreModal()"><div style="width:54px;height:54px;border-radius:14px;background:#16a34a;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">🛒</div>Boutique</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openChatModal()"><div style="width:54px;height:54px;border-radius:14px;background:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">💬</div>Chat Global</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openQuestsModal()"><div style="width:54px;height:54px;border-radius:14px;background:#06b6d4;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">📋</div>Quêtes XP</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openPassModal()"><div style="width:54px;height:54px;border-radius:14px;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">🎟️</div>Blast Pass</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="claim7Days()"><div style="width:54px;height:54px;border-radius:14px;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;margin:auto;">7D</div>7 Jours</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="usePromoCode()"><div style="width:54px;height:54px;border-radius:14px;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">🎁</div>Code Promo</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('tuto-modal')"><div style="width:54px;height:54px;border-radius:14px;background:#ef4444;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">❓</div>Aide / Tuto</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('admin-modal')"><div style="width:54px;height:54px;border-radius:14px;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">👑</div>Admin</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('idea-modal')"><div style="width:54px;height:54px;border-radius:14px;background:#eab308;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">💡</div>Idée / Bug</div>
+            </div>
+            <button class="btn-play" style="font-size:14px; padding:10px; margin:0;" onclick="closeModals()">▶ FERMER LE TEL</button>
+        </div>
+    </div>
+    <div class="modal-bg" id="pass-modal">
+        <div class="modal-box" style="width:920px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px; margin-bottom:10px;">
+                <div>
+                    <h2 style="margin:0; color:#ffca28;">🎟️ BLAST PASS & BLAST PASS+ (100 PALIERS)</h2>
+                    <small style="color:#94a3b8; font-weight:bold;">Niveau : <b style="color:#00e5ff;" id="pass-ui-lvl">1</b> / 100 (<span id="pass-ui-xp">0</span> / 500 XP par palier)</small>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="claim-all-btn" onclick="claimAllPass()">✔ CLAIM ALL</button>
+                    <button class="btn-pass" style="width:auto; padding:8px 14px; font-size:12px;" id="btn-unlock-passplus" onclick="buyPassCoins('passplus', 50000)">👑 VIP PASS+ (50K COINS)</button>
+                </div>
+            </div>
+            <div class="pass-track" id="pass-track-container"></div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="quests-modal">
+        <div class="modal-box" style="width:880px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px;">
+                <h2 style="margin:0; color:#38bdf8;">📜 20 QUÊTES QUOTIDIENNES & 30 SAISONNIÈRES</h2>
+                <button class="claim-all-btn" onclick="claimAllQuests()">✔ CLAIM ALL</button>
+            </div>
+            <div class="quests-cols">
+                <div class="q-panel">
+                    <div style="text-align:center; font-weight:900; color:#38bdf8; margin-bottom:8px;">📅 20 QUÊTES QUOTIDIENNES (RESET 24H)</div>
+                    <div id="daily-q-list"></div>
+                </div>
+                <div class="q-panel">
+                    <div style="text-align:center; font-weight:900; color:#ffca28; margin-bottom:8px;">🏆 30 QUÊTES SAISONNIÈRES (RESET MOIS)</div>
+                    <div id="season-q-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="shop-modal">
+        <div class="modal-box" style="width:860px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="margin:0 0 12px 0; color:#ffca28; text-align:center;">🛒 BOUTIQUE VIP, COINS & POUVOIRS</h2>
+
+            <div class="store-3">
+                <div class="s-card">
+                    <div style="font-weight:900; font-size:14px;">📘 XP PASS (x2 XP)</div>
+                    <div style="font-size:32px; margin:8px 0;">📘</div>
+                    <button class="btn-pass" id="btn-p-xp" onclick="buyPassCoins('xp2', 5000)">5 000 COINS</button>
+                    <button class="btn-usd" id="btn-u-xp" onclick="buyPassUSD('xp2', '$4.99')">OU $4.99</button>
+                </div>
+                <div class="s-card green">
+                    <div style="font-weight:900; font-size:14px;">⚡ 2x SCORE PASS</div>
+                    <div style="font-size:32px; margin:8px 0;">⚡</div>
+                    <button class="btn-pass" id="btn-p-sc" onclick="buyPassCoins('sc2', 10000)">10 000 COINS</button>
+                    <button class="btn-usd" id="btn-u-sc" onclick="buyPassUSD('sc2', '$9.99')">OU $9.99</button>
+                </div>
+                <div class="s-card gold">
+                    <div style="font-weight:900; font-size:14px; color:#ffca28;">👑 VIP PASS (BLAST PASS+)</div>
+                    <div style="font-size:28px; margin:4px 0;">👑</div>
+                    <div style="font-size:11px; color:#cbd5e1; margin-bottom:6px;">100 Paliers Pass+ • x2 Coins • x2 XP • 3 Bombes</div>
+                    <button class="btn-pass" id="btn-p-vip" onclick="buyPassCoins('passplus', 50000)">50 000 COINS</button>
+                    <button class="btn-usd" id="btn-u-vip" onclick="buyPassUSD('passplus', '$14.99')">OU $14.99</button>
+                </div>
+            </div>
+
+            <div class="store-5">
+                <div class="s-card green"><div style="font-weight:900;font-size:13px;">50 Coins</div><div style="font-size:28px;margin:6px 0;">🎬</div><small style="color:#94a3b8;">Free Ad</small><button class="claim-all-btn" style="width:100%;margin-top:6px;" onclick="watchBlastAd(50)">WATCH AD</button></div>
+                <div class="s-card gold"><div style="font-weight:900;font-size:13px;">1K Coins</div><div style="font-size:28px;margin:6px 0;">🪙</div><small style="color:#94a3b8;">Store Pack</small><button class="btn-pass" style="margin-top:6px;padding:6px;" onclick="buyCoinPack(1000, '$1.00')">$1.00</button></div>
+                <div class="s-card gold"><div style="font-weight:900;font-size:13px;">10K Coins</div><div style="font-size:28px;margin:6px 0;">💰</div><small style="color:#94a3b8;">Store Pack</small><button class="btn-pass" style="margin-top:6px;padding:6px;" onclick="buyCoinPack(10000, '$10.00')">$10.00</button></div>
+                <div class="s-card gold"><div style="font-weight:900;font-size:13px;">100K Coins</div><div style="font-size:28px;margin:6px 0;">💎</div><small style="color:#94a3b8;">Store Pack</small><button class="btn-pass" style="margin-top:6px;padding:6px;" onclick="buyCoinPack(100000, '$25.00')">$25.00</button></div>
+                <div class="s-card gold"><div style="font-weight:900;font-size:13px;">1M Coins</div><div style="font-size:28px;margin:6px 0;">👑</div><small style="color:#94a3b8;">Store Pack</small><button class="btn-pass" style="margin-top:6px;padding:6px;" onclick="buyCoinPack(1000000, '$50.00')">$50.00</button></div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:8px;">
+                <div class="s-card">💣 <b>Bombe 3x3</b><br><button class="btn-pass" style="margin-top:6px;padding:6px;font-size:12px;" onclick="buyPower('bomb',100)">100 Coins</button></div>
+                <div class="s-card">🔄 <b>Blocs</b><br><button class="btn-pass" style="margin-top:6px;padding:6px;font-size:12px;" onclick="buyPower('reroll',80)">80 Coins</button></div>
+                <div class="s-card">🃏 <b>Joker 1x1</b><br><button class="btn-pass" style="margin-top:6px;padding:6px;font-size:12px;" onclick="buyPower('joker',150)">150 Coins</button></div>
+                <div class="s-card">⚡ <b>Laser</b><br><button class="btn-pass" style="margin-top:6px;padding:6px;font-size:12px;" onclick="buyPower('laser',120)">120 Coins</button></div>
+                <div class="s-card" style="border-color:#ff007f;">💥 <b>Reset Grille</b><br><button class="btn-pass" style="margin-top:6px;padding:6px;font-size:12px;background:#ff007f;color:white;" onclick="buyPower('reset',350)">350 Coins</button></div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-bg" id="chat-modal">
+        <div class="full-chat-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="display:flex; gap:8px;">
+                    <span style="background:#0284c7; padding:4px 12px; border-radius:8px; font-weight:900; font-size:12px;">Monde</span>
+                    <span style="background:#1e293b; padding:4px 12px; border-radius:8px; font-weight:900; font-size:12px; color:#94a3b8;">Serveur</span>
+                    <span style="font-size:12px; color:#94a3b8; align-self:center;">Signaler/Couper le son 🚫</span>
+                </div>
+                <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+            </div>
+            <div id="full-chat-messages" style="height:260px; overflow-y:auto; padding:6px;"></div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+                <input type="text" id="full-chat-inp" placeholder="Entrez du texte..." style="flex:1; background:#1e293b; border:1px solid #475569; color:white; padding:10px 14px; border-radius:20px; outline:none;" onkeydown="if(event.key==='Enter') sendFullChat()">
+                <button onclick="sendFullChat()" style="background:#00e5ff; color:#050814; border:none; width:42px; height:42px; border-radius:50%; font-weight:900; font-size:18px; cursor:pointer;">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="tuto-modal"><div class="modal-box" style="width:480px;text-align:center;"><button class="close-x" onclick="closeTuto()">X</button><h2 style="color:#00e5ff;margin-top:0;">🎮 Tutoriel Block Blast Neon</h2><p style="font-size:14px;line-height:1.5;color:#cbd5e1;">1️⃣ Glisse les 3 blocs dans la grille 8x8.<br>2️⃣ Complète une ligne ou colonne pour gagner des Coins et de l'XP.<br>3️⃣ Utilise les pouvoirs à gauche (💣 Bombe 3x3, 🃏 Joker, 💥 Reset).<br>4️⃣ Appuie sur <b>[M]</b> pour revenir sur Blocland.io !</p><button class="btn-play" onclick="closeTuto()">J'AI COMPRIS ! 🚀</button></div></div>
+
+    <div class="modal-bg" id="idea-modal">
+        <div class="modal-box" style="width:520px; background:#1e293b;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="text-align:center; margin-top:0;">Signaler un problème / Idée</h2>
+            <select id="idea-topic" style="width:100%; padding:10px; border-radius:10px; background:#0f172a; color:white; font-weight:bold; margin-bottom:10px;">
+                <option>🖥️ Bug dans Block Blast Neon</option>
+                <option>🎟️ Problème Blast Pass / Boutique</option>
+                <option>🟦 Idée de nouveau bloc</option>
+                <option>💣 Idée de nouveau pouvoir</option>
+            </select>
+            <textarea id="idea-desc" rows="4" placeholder="Décris ton problème ou ton idée..." style="width:100%; background:#0f172a; color:white; border:1px solid #475569; border-radius:10px; padding:10px;"></textarea>
+            <button class="btn-play" style="margin-top:10px; font-size:15px;" onclick="sendIdeaEmail()">📧 ENVOYER À mfezai13127@gmail.com</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="admin-modal">
+        <div class="modal-box" style="width:540px; border-color:#00e676;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="color:#00e676; margin-top:0; text-align:center;">👑 Panneau Admin Complet — MHD</h2>
+            <div style="background:rgba(255,255,255,0.06); padding:10px; border-radius:10px; margin-bottom:10px;">
+                <label style="font-weight:900; font-size:13px; cursor:pointer;"><input type="checkbox" id="chk-show-lb" onchange="toggleShowInLeaderboard(this.checked)"> 🏆 Afficher mon score [ADMIN] MHD dans le Top 100</label>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:10px; border-radius:10px; margin-bottom:10px;">
+                <b style="color:#00e5ff; font-size:13px;">🎁 Donner un objet / quantité :</b>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <input type="text" id="gift-target" value="MHD" style="width:90px; background:#0f172a; color:white; border:1px solid #475569; padding:6px; border-radius:8px;">
+                    <select id="gift-item" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:6px; border-radius:8px;">
+                        <option value="coins">💰 Coins</option><option value="xp">⭐ XP Pass</option><option value="score">🏆 Score</option>
+                        <option value="bomb">💣 Bombe 3x3</option><option value="reroll">🔄 Blocs</option><option value="joker">🃏 Joker</option><option value="laser">⚡ Laser</option><option value="reset">💥 Reset</option>
+                    </select>
+                    <input type="number" id="gift-qty" value="100" min="1" style="width:80px; background:#0f172a; color:white; border:1px solid #475569; padding:6px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:6px 12px;" onclick="adminGiveCustom()">ENVOYER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:10px; border-radius:10px; margin-bottom:10px;">
+                <b style="color:#ff4d4d; font-size:13px;">🔨 Bannir un joueur :</b>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <input type="text" id="blast-ban-inp" placeholder="Pseudo..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:6px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:6px 12px; background:#ef4444; color:white;" onclick="adminBanBlast()">BANNIR</button>
+                </div>
+                <div id="blast-banned-list" style="font-size:11px; color:#fca5a5; margin-top:4px;"></div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:10px; border-radius:10px;">
+                <b style="color:#ffca28; font-size:13px;">🌍 Saisons (Dispo / Indispo) :</b>
+                <div id="admin-seasons-ctrl" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let coins = parseInt(localStorage.getItem('blast_coins')) || 250;
+        let xp = parseInt(localStorage.getItem('blast_xp')) || 0;
+        let bestScore = parseInt(localStorage.getItem('blast_best')) || 0;
+        let passes = JSON.parse(localStorage.getItem('blast_passes')) || { xp2: false, sc2: false, passplus: false };
+        let powers = JSON.parse(localStorage.getItem('blast_powers')) || { bomb: 1, reroll: 1, joker: 1, laser: 1, reset: 0 };
+        let stats = JSON.parse(localStorage.getItem('blast_stats')) || { blocksPlaced: 0, linesCleared: 0, combos: 0 };
+        let claimedFree = JSON.parse(localStorage.getItem('blast_c_free')) || [];
+        let claimedPlus = JSON.parse(localStorage.getItem('blast_c_plus')) || [];
+        let claimedQuests = JSON.parse(localStorage.getItem('blast_c_quests')) || [];
+        let showInLeaderboard = localStorage.getItem('blast_show_lb') !== 'false';
+        let blastBanned = JSON.parse(localStorage.getItem('blast_banned')) || [];
+        let seasonStatus = JSON.parse(localStorage.getItem('blast_season_status')) || { noel: true, valentin: false, halloween: false, ete: false };
+        let isPortalVIP = localStorage.getItem('blocland_vip_x2') === 'true';
+
+        const DB_BASE = "https://firebasedatabase.app";
+        let onlinePlayers = [
+            { name: '[GOD] Nova', score: 4850 },
+            { name: '[PRO] Rex', score: 3920 },
+            { name: '[KING] Zara', score: 3150 },
+            { name: '[NEON] Kai', score: 2640 }
+        ];
+
+        async function syncOnlineLeaderboard() {
+            try {
+                if (showInLeaderboard) {
+                    await fetch(DB_BASE + "/admin_mhd.json", {
+                        method: 'PUT', body: JSON.stringify({ name: '[ADMIN] MHD', score: bestScore })
+                    });
+                }
+                const res = await fetch(DB_BASE + ".json");
+                const data = await res.json();
+                if (data) {
+                    const list = Object.values(data).filter(p => p && p.name !== '[ADMIN] MHD');
+                    if (list.length > 0) onlinePlayers = list;
+                }
+            } catch (e) {}
+            renderLeaderboardCustom();
+        }
+
+        function renderLeaderboardCustom() {
+            const lb = document.getElementById('lb-list');
+            let all = onlinePlayers.filter(b => !blastBanned.includes(b.name)).map(p => ({ ...p, me: false }));
+            if (showInLeaderboard) all.push({ name: '[ADMIN] MHD', score: bestScore, me: true });
+            all.sort((a, b) => b.score - a.score);
+
+            lb.innerHTML = all.slice(0, 100).map((p, i) => `
+                <div class="lb-row" style="${p.me ? 'color:#ff4d4d;' : ''}">
+                    <span>#${i + 1} ${p.me ? '✅ ' : ''}${p.name}</span>
+                    <span>${p.score.toLocaleString()}</span>
+                </div>
+            `).join('');
+
+            const myIdx = all.findIndex(p => p.me);
+            document.getElementById('my-rank-txt').innerText = myIdx !== -1 ? `#${myIdx + 1}` : 'Masqué';
+        }
+
+        const sCanvas = document.getElementById('season-canvas'), sCtx = sCanvas.getContext('2d');
+        sCanvas.width = window.innerWidth; sCanvas.height = window.innerHeight;
+        let currentSeason = 'noel';
+        const seasonIcons = { noel: '❄️', valentin: '💖', halloween: '🎃', ete: '🍹' };
+        let seasonParticles = Array.from({ length: 28 }, () => ({ x: Math.random() * sCanvas.width, y: Math.random() * sCanvas.height, vy: 1 + Math.random() * 2 }));
+        function animateSeason() {
+            sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height); sCtx.font = '20px Segoe UI';
+            seasonParticles.forEach(p => { p.y += p.vy; if (p.y > sCanvas.height) { p.y = -20; p.x = Math.random() * sCanvas.width; } sCtx.fillText(seasonIcons[currentSeason], p.x, p.y); });
+            requestAnimationFrame(animateSeason);
+        }
+        animateSeason();
+
+        const canvas = document.getElementById('blastCanvas'), ctx = canvas.getContext('2d');
+        const GRID = 8, CELL = 42, OX = 42, OY = 16;
+        let score = 0, combo = 0, draggingIdx = -1, mouseX = 0, mouseY = 0, armedPower = null;
+        let grid = Array.from({ length: GRID }, () => Array(GRID).fill(null));
+        let tray = [null, null, null], explosions = [];
+
+        const COLORS = ['#00e5ff', '#ff007f', '#ffca28', '#00e676', '#a855f7', '#ff3d00'];
+        const SHAPES = [[[1]],[[1,1]],[[1],[1]],[[1,1,1]],[[1],[1],[1]],[[1,1,1,1]],[[1,1],[1,1]],[[1,1,1],[1,1,1],[1,1,1]],[[1,0],[1,1]],[[0,1],[1,1]],[[1,1,1],[0,1,0]]];
+
+        function spawnTray() {
+            for (let i = 0; i < 3; i++) tray[i] = { shape: SHAPES[Math.floor(Math.random()*SHAPES.length)], color: COLORS[Math.floor(Math.random()*COLORS.length)], x: 85 + i * 125, y: 420 };
+        }
+        function canPlace(sh, gx, gy) {
+            for (let r = 0; r < sh.length; r++) for (let c = 0; c < sh[r].length; c++) if (sh[r][c]) {
+                const nx = gx + c, ny = gy + r;
+                if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID || grid[ny][nx] !== null) return false;
+            }
+            return true;
+        }
+        function placePiece(p, gx, gy) {
+            let cnt = 0;
+            for (let r = 0; r < p.shape.length; r++) for (let c = 0; c < p.shape[r].length; c++) if (p.shape[r][c]) { grid[gy+r][gx+c] = p.color; cnt++; }
+            stats.blocksPlaced += cnt;
+            gainRewards(cnt * 10, cnt * 2, cnt * 5);
+            clearLines();
+        }
+        function clearLines() {
+            let rows = [], cols = [];
+            for (let r = 0; r < GRID; r++) if (grid[r].every(v => v !== null)) rows.push(r);
+            for (let c = 0; c < GRID; c++) if (grid.every(row => row[c] !== null)) cols.push(c);
+            const tot = rows.length + cols.length;
+            if (tot > 0) {
+                combo++; stats.linesCleared += tot; stats.combos++;
+                rows.forEach(r => { for (let c = 0; c < GRID; c++) { boom(OX+c*CELL+21, OY+r*CELL+21, grid[r][c]); grid[r][c] = null; } });
+                cols.forEach(c => { for (let r = 0; r < GRID; r++) { if (grid[r][c]) boom(OX+c*CELL+21, OY+r*CELL+21, grid[r][c]); grid[r][c] = null; } });
+                gainRewards(tot * 120 * combo, tot * 25 * combo, tot * 40 * combo);
+            } else combo = 0;
+        }
+        function gainRewards(pts, cGain, xpGain) {
+            score += pts * (passes.sc2 ? 2 : 1) * (isPortalVIP ? 2 : 1);
+            coins += cGain * (passes.passplus ? 2 : 1) * (isPortalVIP ? 2 : 1);
+            xp += xpGain * (passes.xp2 ? 2 : 1) * (passes.passplus ? 2 : 1);
+            if (score > bestScore) { bestScore = score; localStorage.setItem('blast_best', bestScore); syncOnlineLeaderboard(); }
+            saveBlast();
+        }
+        function boom(x, y, col) { for (let i = 0; i < 6; i++) explosions.push({ x, y, vx: (Math.random()-0.5)*7, vy: (Math.random()-0.5)*7, col, life: 1 }); }
+
+        function getPassLevel() { return Math.min(100, Math.floor(xp / 500) + 1); }
+        function getTierReward(tier, isPlus) {
+            if (isPlus) {
+                if (tier % 5 === 0) return { label: '💣 2 Bombes', type: 'bomb', amt: 2 };
+                if (tier % 3 === 0) return { label: '🃏 1 Joker', type: 'joker', amt: 1 };
+                return { label: `🪙 ${tier * 150} Coins`, type: 'coins', amt: tier * 150 };
+            } else {
+                if (tier % 10 === 0) return { label: '⚡ 1 Laser', type: 'laser', amt: 1 };
+                return { label: `🪙 ${tier * 50} Coins`, type: 'coins', amt: tier * 50 };
+            }
+        }
+        function openPassModal() { renderPassTrack(); openModal('pass-modal'); }
+        function renderPassTrack() {
+            const lvl = getPassLevel();
+            document.getElementById('pass-ui-lvl').innerText = lvl;
+            document.getElementById('pass-ui-xp').innerText = xp % 500;
+            if (passes.passplus) document.getElementById('btn-unlock-passplus').innerText = '👑 PASS+ ACTIVÉ ✔';
+            const box = document.getElementById('pass-track-container');
+            let html = '';
+            for (let t = 1; t <= 100; t++) {
+                const rPlus = getTierReward(t, true), rFree = getTierReward(t, false);
+                const okPlus = lvl >= t && passes.passplus && !claimedPlus.includes(t);
+                const okFree = lvl >= t && !claimedFree.includes(t);
+                html += `
+                    <div class="tier-col">
+                        <div style="color:#38bdf8;font-weight:900;font-size:13px;margin-bottom:8px;">TIER ${t}</div>
+                        <div class="pass-slot plus">
+                            <div style="font-size:10px;color:#fbbf24;font-weight:900;">BLAST PASS+</div>
+                            <div style="font-size:12px;font-weight:900;margin:4px 0;">${rPlus.label}</div>
+                            <button class="btn-claim-sm ${okPlus?'ready':''}" onclick="claimPassTier(${t},true)">${claimedPlus.includes(t)?'CLAIMED ✔':(okPlus?'CLAIM':'🔒')}</button>
+                        </div>
+                        <div class="pass-slot">
+                            <div style="font-size:10px;color:#94a3b8;font-weight:900;">FREE PASS</div>
+                            <div style="font-size:12px;font-weight:900;margin:4px 0;">${rFree.label}</div>
+                            <button class="btn-claim-sm ${okFree?'ready':''}" onclick="claimPassTier(${t},false)">${claimedFree.includes(t)?'CLAIMED ✔':(okFree?'CLAIM':'🔒')}</button>
+                        </div>
+                    </div>`;
+            }
+            box.innerHTML = html;
+        }
+        function claimPassTier(t, isPlus) {
+            if (getPassLevel() < t) return;
+            if (isPlus && (!passes.passplus || claimedPlus.includes(t))) return;
+            if (!isPlus && claimedFree.includes(t)) return;
+            const rew = getTierReward(t, isPlus);
+            if (rew.type === 'coins') coins += rew.amt; else powers[rew.type] += rew.amt;
+            if (isPlus) claimedPlus.push(t); else claimedFree.push(t);
+            saveBlast(); renderPassTrack();
+        }
+        function claimAllPass() {
+            const lvl = getPassLevel();
+            for (let t = 1; t <= lvl; t++) { claimPassTier(t, false); if (passes.passplus) claimPassTier(t, true); }
+        }
+
+        const ALL_QUESTS = [];
+        for (let i = 1; i <= 20; i++) ALL_QUESTS.push({ id: 'd'+i, cat: 'daily', txt: `Poser ${i * 15} blocs aujourd'hui`, req: i * 15, key: 'blocksPlaced', xp: 200 + i * 50 });
+        for (let i = 1; i <= 30; i++) ALL_QUESTS.push({ id: 's'+i, cat: 'season', txt: `Saison #${i} : Exploser ${i * 10} lignes`, req: i * 10, key: 'linesCleared', xp: 500 + i * 100 });
+
+        function openQuestsModal() { renderQuests(); openModal('quests-modal'); }
+        function renderQuests() {
+            const dBox = document.getElementById('daily-q-list'), sBox = document.getElementById('season-q-list');
+            dBox.innerHTML = ''; sBox.innerHTML = '';
+            ALL_QUESTS.forEach(q => {
+                const cur = stats[q.key] || 0, done = claimedQuests.includes(q.id), ready = cur >= q.req && !done;
+                const row = `<div class="q-row"><div><b>${q.txt}</b><br><span style="color:#38bdf8;">${Math.min(cur,q.req)}/${q.req} (+${q.xp} XP)</span></div><button class="btn-claim-sm ${ready?'ready':''}" style="width:85px;" onclick="claimSingleQuest('${q.id}')">${done?'REÇU ✔':(ready?'RÉCLAMER':'EN COURS')}</button></div>`;
+                if (q.cat === 'daily') dBox.innerHTML += row; else sBox.innerHTML += row;
+            });
+        }
+        function claimSingleQuest(id) {
+            const q = ALL_QUESTS.find(x => x.id === id);
+            if (!q || claimedQuests.includes(id) || (stats[q.key] || 0) < q.req) return;
+            claimedQuests.push(id); xp += q.xp * (passes.xp2 ? 2 : 1); saveBlast(); renderQuests();
+        }
+        function claimAllQuests() { ALL_QUESTS.forEach(q => claimSingleQuest(q.id)); }
+
+        function openStoreModal() {
+            if (passes.xp2) { document.getElementById('btn-p-xp').innerText = 'OWNED ✔'; document.getElementById('btn-u-xp').style.display = 'none'; }
+            if (passes.sc2) { document.getElementById('btn-p-sc').innerText = 'OWNED ✔'; document.getElementById('btn-u-sc').style.display = 'none'; }
+            if (passes.passplus) { document.getElementById('btn-p-vip').innerText = 'OWNED ✔'; document.getElementById('btn-u-vip').style.display = 'none'; }
+            openModal('shop-modal');
+        }
+        function buyPassCoins(key, cost) {
+            if (passes[key]) return;
+            if (coins < cost) { alert(`Il te faut ${cost.toLocaleString()} Coins !`); return; }
+            coins -= cost; passes[key] = true;
+            if (key === 'passplus') powers.bomb += 3;
+            saveBlast(); openStoreModal(); alert("👑 Pass activé avec succès !");
+        }
+        function buyPassUSD(key, price) {
+            if (passes[key]) return;
+            if (confirm(`Confirmer l'achat de ce Pass pour ${price} ?`)) {
+                passes[key] = true;
+                if (key === 'passplus') powers.bomb += 3;
+                saveBlast(); openStoreModal(); alert("👑 Pass débloqué !");
+            }
+        }
+        function watchBlastAd(amt) { alert("📺 Pub terminée ! +" + amt + " Coins reçus !"); coins += amt; saveBlast(); }
+        function buyCoinPack(amt, price) { if (confirm(`Confirmer l'achat de ${amt.toLocaleString()} Coins pour ${price} ?`)) { coins += amt; saveBlast(); } }
+        function buyPower(type, cost) { if (coins < cost) { alert("Pas assez de Coins !"); return; } coins -= cost; powers[type]++; saveBlast(); alert("✔ Pouvoir ajouté à gauche !"); }
+
+        let chatMessages = [
+            { user: '[ADMIN] MHD', color: '#dc2626', text: 'Bienvenue sur Block Blast Neon !', admin: true },
+            { user: 'Nova', color: '#16a34a', text: 'GG pour le Top 1 !' },
+            { user: 'Zara', color: '#a855f7', text: 'Je farm les 50K pour le VIP Pass+ !' }
+        ];
+        function openChatModal() { renderChatMessages(); openModal('chat-modal'); setTimeout(() => document.getElementById('full-chat-inp').focus(), 80); }
+        function renderChatMessages() {
+            document.getElementById('full-chat-messages').innerHTML = chatMessages.map(m => `
+                <div class="chat-msg-row">
+                    <div class="chat-ini" style="background:${m.color};">${m.user[0]}</div>
+                    <div class="chat-pill"><b style="color:${m.admin?'#ff4d4d':'#38bdf8'};">${m.user}:</b> ${m.text}</div>
+                    <span style="opacity:0.5;cursor:pointer;" title="Couper le son">🚫</span>
+                </div>
+            `).join('');
+            const last = chatMessages[chatMessages.length - 1];
+            document.getElementById('mini-chat-preview').innerHTML = `<span style="color:${last.admin?'#ff4d4d':'#38bdf8'};">${last.user}:</span> ${last.text}`;
+        }
+        function sendFullChat() {
+            const inp = document.getElementById('full-chat-inp');
+            if (!inp.value.trim()) return;
+            chatMessages.push({ user: '[ADMIN] MHD', color: '#dc2626', text: inp.value.trim(), admin: true });
+            inp.value = ''; renderChatMessages();
+        }
+
+        function selectPower(t) {
+            if (powers[t] <= 0) { alert("Plus de stock !"); return; }
+            armedPower = armedPower === t ? null : t;
+            document.getElementById('orb-bomb').classList.toggle('armed', armedPower === 'bomb');
+            document.getElementById('orb-laser').classList.toggle('armed', armedPower === 'laser');
+            document.getElementById('power-hint').innerText = armedPower ? "🎯 Clique sur la grille pour déclencher !" : "";
+        }
+        function usePowerImmediate(t) {
+            if (powers[t] <= 0) { alert("Plus de stock !"); return; }
+            powers[t]--;
+            if (t === 'reroll') spawnTray();
+            if (t === 'joker') { const i = tray.findIndex(p => p !== null); if (i !== -1) tray[i] = { shape: [[1]], color: '#ffca28', x: tray[i].x, y: tray[i].y }; }
+            if (t === 'reset') { for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) { if (grid[r][c]) boom(OX+c*CELL+21, OY+r*CELL+21, grid[r][c]); grid[r][c] = null; } }
+            saveBlast();
+        }
+
+        canvas.addEventListener('mousedown', e => {
+            const rect = canvas.getBoundingClientRect(); mouseX = e.clientX - rect.left; mouseY = e.clientY - rect.top;
+            if (armedPower) {
+                const gx = Math.floor((mouseX - OX) / CELL), gy = Math.floor((mouseY - OY) / CELL);
+                if (gx >= 0 && gx < GRID && gy >= 0 && gy < GRID) {
+                    if (armedPower === 'bomb') for (let r = gy-1; r <= gy+1; r++) for (let c = gx-1; c <= gx+1; c++) { if (r>=0&&r<GRID&&c>=0&&c<GRID) { if(grid[r][c]) boom(OX+c*CELL+21,OY+r*CELL+21,grid[r][c]); grid[r][c]=null; } }
+                    if (armedPower === 'laser') for (let c = 0; c < GRID; c++) { if(grid[gy][c]) boom(OX+c*CELL+21,OY+gy*CELL+21,grid[gy][c]); grid[gy][c]=null; }
+                    powers[armedPower]--; armedPower = null;
+                    document.getElementById('orb-bomb').classList.remove('armed'); document.getElementById('orb-laser').classList.remove('armed');
+                    document.getElementById('power-hint').innerText = ""; saveBlast();
+                }
+                return;
+            }
+            tray.forEach((p, i) => { if (p && Math.hypot(mouseX - p.x, mouseY - p.y) < 55) draggingIdx = i; });
+        });
+        window.addEventListener('mousemove', e => { if (draggingIdx === -1) return; const r = canvas.getBoundingClientRect(); mouseX = e.clientX - r.left; mouseY = e.clientY - r.top; });
+        window.addEventListener('mouseup', () => {
+            if (draggingIdx === -1) return;
+            const p = tray[draggingIdx], gx = Math.round((mouseX - (p.shape[0].length*CELL)/2 - OX)/CELL), gy = Math.round((mouseY - 50 - (p.shape.length*CELL)/2 - OY)/CELL);
+            if (canPlace(p.shape, gx, gy)) { placePiece(p, gx, gy); tray[draggingIdx] = null; if (tray.every(x => x === null)) spawnTray(); }
+            draggingIdx = -1;
+        });
+
+        function drawCell(x, y, sz, col, a = 1) { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x+2, y+2, sz-4, sz-4, 7); ctx.fill(); ctx.globalAlpha = 1; }
+        function renderGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) { const bx = OX+c*CELL, by = OY+r*CELL; ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(bx+2, by+2, CELL-4, CELL-4, 7); ctx.fill(); if (grid[r][c]) drawCell(bx, by, CELL, grid[r][c]); }
+            if (draggingIdx !== -1) {
+                const p = tray[draggingIdx], gx = Math.round((mouseX - (p.shape[0].length*CELL)/2 - OX)/CELL), gy = Math.round((mouseY - 50 - (p.shape.length*CELL)/2 - OY)/CELL);
+                if (canPlace(p.shape, gx, gy)) for (let r = 0; r < p.shape.length; r++) for (let c = 0; c < p.shape[r].length; c++) if (p.shape[r][c]) drawCell(OX+(gx+c)*CELL, OY+(gy+r)*CELL, CELL, p.color, 0.35);
+            }
+            tray.forEach((p, idx) => {
+                if (!p) return; const d = idx === draggingIdx, sz = d ? CELL : 22, bx = d ? mouseX-(p.shape[0].length*sz)/2 : p.x-(p.shape[0].length*sz)/2, by = d ? mouseY-50-(p.shape.length*sz)/2 : p.y-(p.shape.length*sz)/2;
+                for (let r = 0; r < p.shape.length; r++) for (let c = 0; c < p.shape[r].length; c++) if (p.shape[r][c]) drawCell(bx+c*sz, by+r*sz, sz, p.color);
+            });
+            for (let i = explosions.length-1; i >= 0; i--) { const e = explosions[i]; e.x += e.vx; e.y += e.vy; e.life -= 0.04; if (e.life <= 0) { explosions.splice(i,1); continue; } ctx.globalAlpha = e.life; ctx.fillStyle = e.col; ctx.fillRect(e.x-3, e.y-3, 6, 6); ctx.globalAlpha = 1; }
+            requestAnimationFrame(renderGame);
+        }
+
+        function saveBlast() {
+            localStorage.setItem('blast_coins', coins); localStorage.setItem('blast_xp', xp);
+            localStorage.setItem('blast_passes', JSON.stringify(passes)); localStorage.setItem('blast_powers', JSON.stringify(powers));
+            localStorage.setItem('blast_stats', JSON.stringify(stats)); localStorage.setItem('blast_c_free', JSON.stringify(claimedFree));
+            localStorage.setItem('blast_c_plus', JSON.stringify(claimedPlus)); localStorage.setItem('blast_c_quests', JSON.stringify(claimedQuests));
+
+            document.getElementById('menu-coins').innerText = coins.toLocaleString(); document.getElementById('ui-coins').innerText = coins.toLocaleString();
+            document.getElementById('menu-xp').innerText = xp.toLocaleString(); document.getElementById('menu-lvl').innerText = getPassLevel();
+            document.getElementById('menu-best').innerText = bestScore.toLocaleString(); document.getElementById('ui-best').innerText = bestScore.toLocaleString();
+            document.getElementById('ui-score').innerText = score.toLocaleString();
+            ['bomb','reroll','joker','laser','reset'].forEach(k => document.getElementById('qty-'+k).innerText = powers[k]);
+        }
+
+        const SEASON_LABELS = { noel: '❄️ Noël', valentin: '💖 St-Valentin', halloween: '🎃 Halloween', ete: '🍹 Été' };
+        function updateSeasonButtonsUI() {
+            const keys = ['noel', 'valentin', 'halloween', 'ete'];
+            document.querySelectorAll('.season-btn').forEach((btn, i) => { const k = keys[i]; btn.classList.toggle('locked', !seasonStatus[k]); btn.innerHTML = (seasonStatus[k] ? '' : '🔒 ') + SEASON_LABELS[k].toUpperCase(); });
+            document.getElementById('admin-seasons-ctrl').innerHTML = keys.map(k => `<button onclick="toggleSeasonAvail('${k}')" style="background:${seasonStatus[k]?'#16a34a':'#7f1d1d'};color:white;border:none;padding:6px;border-radius:8px;font-weight:900;font-size:11px;cursor:pointer;">${SEASON_LABELS[k]} : ${seasonStatus[k]?'✅ DISPO':'🔒 INDISPO'}</button>`).join('');
+        }
+        function toggleSeasonAvail(k) { seasonStatus[k] = !seasonStatus[k]; localStorage.setItem('blast_season_status', JSON.stringify(seasonStatus)); updateSeasonButtonsUI(); }
+        function setSeason(s, btn) { if (!seasonStatus[s]) { alert("🔒 Saison verrouillée par l'Admin !"); return; } currentSeason = s; document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+
+        function toggleShowInLeaderboard(chk) { showInLeaderboard = chk; localStorage.setItem('blast_show_lb', chk); syncOnlineLeaderboard(); }
+        function adminGiveCustom() {
+            const tgt = document.getElementById('gift-target').value.trim() || 'MHD', it = document.getElementById('gift-item').value, qty = Math.max(1, parseInt(document.getElementById('gift-qty').value) || 1);
+            if (tgt.toUpperCase() === 'MHD' || tgt.toUpperCase() === 'MAHDI') {
+                if (it === 'coins') coins += qty; else if (it === 'xp') xp += qty; else if (it === 'score') { score += qty; if (score > bestScore) bestScore = score; } else powers[it] += qty;
+                saveBlast(); syncOnlineLeaderboard();
+            }
+            alert(`🎁 ${qty}x [${it.toUpperCase()}] envoyé(s) à ${tgt} !`);
+        }
+        function adminBanBlast() { const inp = document.getElementById('blast-ban-inp'), n = inp.value.trim(); if (!n || n.toUpperCase() === 'MHD') return; if (!blastBanned.includes(n)) blastBanned.push(n); localStorage.setItem('blast_banned', JSON.stringify(blastBanned)); inp.value = ''; renderBlastBannedUI(); renderLeaderboardCustom(); }
+        function renderBlastBannedUI() { document.getElementById('blast-banned-list').innerHTML = blastBanned.length ? "Bannis : " + blastBanned.join(', ') : "Aucun banni"; }
+
+        function sendIdeaEmail() {
+            const desc = document.getElementById('idea-desc').value.trim(); if (!desc) return;
+            const sub = encodeURIComponent(`[Block Blast] ${document.getElementById('idea-topic').value}`), body = encodeURIComponent(desc);
+            window.location.href = `mailto:mfezai13127@https://gmail.com{sub}&body=${body}`; closeModals();
+        }
+        function claim7Days() { coins += 150; saveBlast(); alert("🎁 +150 Coins reçus !"); }
+        function usePromoCode() { const c = prompt("Code promo :"); if (c && c.toUpperCase() === 'MAHDI') { coins += 1000; saveBlast(); alert("🎉 +1000 Coins !"); } }
+
+        function startGame() { document.getElementById('main-menu').style.display = 'none'; document.getElementById('game-screen').style.display = 'flex'; if (tray.every(x => x === null)) spawnTray(); }
+        function backToSubMenu() { document.getElementById('game-screen').style.display = 'none'; document.getElementById('main-menu').style.display = 'flex'; }
+        function openModal(id) { closeModals(); document.getElementById(id).style.display = 'flex'; }
+        function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); }
+        function closeTuto() { localStorage.setItem('blast_tuto_seen', 'true'); closeModals(); }
+
+        window.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && document.getElementById('main-menu').style.display !== 'none' && !document.querySelector('.modal-bg[style*="flex"]')) openChatModal();
+            if (e.code === 'KeyM' || e.key.toLowerCase() === 'm') window.parent.postMessage('PAUSE_BLOCLAND', '*');
+        }, true);
+
+        document.getElementById('chk-show-lb').checked = showInLeaderboard;
+        updateSeasonButtonsUI(); renderBlastBannedUI(); saveBlast(); syncOnlineLeaderboard(); spawnTray(); renderGame();
+        if (!localStorage.getItem('blast_tuto_seen')) openModal('tuto-modal');
+        // --- BANNIERE D'ANNONCE ADMIN (5 SECONDES) ---
+        document.body.insertAdjacentHTML('afterbegin', `
+            <div id="blast-announce-banner" style="display:none; position:fixed; top:0; left:0; right:0; background:linear-gradient(90deg, #dc2626, #ff007f, #dc2626); color:white; text-align:center; padding:10px; font-weight:900; font-size:15px; z-index:999; box-shadow:0 4px 15px rgba(255,0,128,0.6);"></div>
+        `);
+
+        document.querySelector('#admin-modal .modal-box').insertAdjacentHTML('beforeend', `
+            <div style="background:rgba(255,255,255,0.06); padding:10px; border-radius:10px; margin-top:10px; border:1px solid #00e5ff;">
+                <b style="color:#00e5ff; font-size:13px;">📢 Annonce Globale (5 secondes) :</b>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <input type="text" id="blast-ann-inp" placeholder="Écris ton annonce..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:6px 8px; border-radius:8px; font-weight:bold;">
+                    <button class="btn-pass" style="width:auto; padding:6px 12px; background:#00e5ff; color:#050814;" onclick="publishBlastAnnounce()">PUBLIER</button>
+                </div>
+            </div>
+        `);
+
+        let announceTimer = null;
+        function publishBlastAnnounce() {
+            const inp = document.getElementById('blast-ann-inp');
+            const msg = inp.value.trim();
+            if (!msg) return;
+            const banner = document.getElementById('blast-announce-banner');
+            banner.innerText = "📢 [ADMIN MHD] : " + msg;
+            banner.style.display = 'block';
+            inp.value = '';
+            closeModals();
+
+            clearTimeout(announceTimer);
+            announceTimer = setTimeout(() => {
+                banner.style.display = 'none';
+            }, 5000);
+        }
+        // --- 1. SECURITE ADMIN (VISIBLE UNIQUEMENT POUR MAHDI / MHD) ---
+        const connectedUser = (localStorage.getItem('blocland_pseudo') || 'Mahdi').trim().toUpperCase();
+        const isCreatorAdmin = (connectedUser === 'MAHDI' || connectedUser === 'MHD');
+
+        if (!isCreatorAdmin) {
+            document.querySelectorAll('.app-icon, div[onclick*="admin-modal"]').forEach(el => {
+                if (el.innerText.includes('Admin')) el.style.display = 'none';
+            });
+            document.getElementById('menu-pseudo').innerText = localStorage.getItem('blocland_pseudo') || 'Joueur';
+        }
+
+        // --- 2. SYSTEME DE CODES PROMO (CREER & SUPPRIMER DEPUIS L'ADMIN) ---
+        let promoCodes = JSON.parse(localStorage.getItem('blast_promos')) || [
+            { code: 'MAHDI', type: 'coins', qty: 1000 }
+        ];
+        let usedPromos = JSON.parse(localStorage.getItem('blast_used_promos')) || [];
+
+        // Ajout du bouton direct CODES dans le menu principal
+        document.querySelector('.mid-row').insertAdjacentHTML('beforeend', `
+            <button class="btn-sub" style="background:#9333ea;" onclick="openPromoModal()">🎟️ CODES</button>
+        `);
+
+        // Fenetre joueur pour entrer un code promo
+        document.body.insertAdjacentHTML('beforeend', `
+            <div class="modal-bg" id="promo-modal">
+                <div class="modal-box" style="width:420px; text-align:center; border-color:#a855f7;">
+                    <button class="close-x" onclick="closeModals()">X</button>
+                    <h2 style="color:#c084fc; margin-top:0;">🎟️ Entrer un Code Promo</h2>
+                    <input type="text" id="player-promo-inp" placeholder="EX: MAHDI" style="width:85%; padding:12px; border-radius:10px; background:#091124; border:2px solid #a855f7; color:white; font-weight:900; font-size:16px; text-align:center; text-transform:uppercase;">
+                    <button class="btn-play" style="margin-top:14px; background:linear-gradient(90deg,#9333ea,#ec4899); color:white;" onclick="redeemPlayerPromo()">VALIDER LE CODE</button>
+                </div>
+            </div>
+        `);
+
+        // Ajout du gestionnaire de Codes Promo dans le Panneau Admin
+        document.querySelector('#admin-modal .modal-box').insertAdjacentHTML('beforeend', `
+            <div style="background:rgba(255,255,255,0.06); padding:10px; border-radius:10px; margin-top:10px; border:1px solid #a855f7;">
+                <b style="color:#c084fc; font-size:13px;">🎟️ Créer / Supprimer un Code Promo :</b>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <input type="text" id="new-promo-code" placeholder="CODE" style="width:95px; background:#0f172a; color:white; border:1px solid #475569; padding:6px; border-radius:8px; text-transform:uppercase; font-weight:bold;">
+                    <select id="new-promo-type" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:6px; border-radius:8px;">
+                        <option value="coins">💰 Coins</option>
+                        <option value="xp">⭐ XP Pass</option>
+                        <option value="bomb">💣 Bombes 3x3</option>
+                        <option value="reset">💥 Reset Grille</option>
+                    </select>
+                    <input type="number" id="new-promo-qty" value="500" min="1" style="width:75px; background:#0f172a; color:white; border:1px solid #475569; padding:6px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:6px 12px; background:#a855f7; color:white;" onclick="adminCreatePromo()">CRÉER</button>
+                </div>
+                <div id="admin-promos-list" style="font-size:11px; color:#e9d5ff; margin-top:6px;"></div>
+            </div>
+        `);
+
+        function openPromoModal() { openModal('promo-modal'); }
+        usePromoCode = function() { openPromoModal(); };
+
+        function redeemPlayerPromo() {
+            const inp = document.getElementById('player-promo-inp');
+            const code = inp.value.trim().toUpperCase();
+            if (!code) return;
+            if (usedPromos.includes(code)) { alert("⚠️ Tu as déjà utilisé ce code promo !"); return; }
+            const found = promoCodes.find(p => p.code === code);
+            if (!found) { alert("❌ Code promo invalide ou expiré !"); return; }
+
+            if (found.type === 'coins') coins += found.qty;
+            else if (found.type === 'xp') xp += found.qty;
+            else powers[found.type] = (powers[found.type] || 0) + found.qty;
+
+            usedPromos.push(code);
+            localStorage.setItem('blast_used_promos', JSON.stringify(usedPromos));
+            inp.value = '';
+            saveBlast();
+            closeModals();
+            alert(`🎉 Code [${code}] validé ! +${found.qty} ${found.type.toUpperCase()} ajoutés !`);
+        }
+
+        function adminCreatePromo() {
+            const c = document.getElementById('new-promo-code').value.trim().toUpperCase();
+            const t = document.getElementById('new-promo-type').value;
+            const q = Math.max(1, parseInt(document.getElementById('new-promo-qty').value) || 100);
+            if (!c) return;
+            promoCodes = promoCodes.filter(p => p.code !== c);
+            promoCodes.push({ code: c, type: t, qty: q });
+            localStorage.setItem('blast_promos', JSON.stringify(promoCodes));
+            document.getElementById('new-promo-code').value = '';
+            renderAdminPromos();
+        }
+
+        function adminDeletePromo(code) {
+            promoCodes = promoCodes.filter(p => p.code !== code);
+            localStorage.setItem('blast_promos', JSON.stringify(promoCodes));
+            renderAdminPromos();
+        }
+
+        function renderAdminPromos() {
+            const box = document.getElementById('admin-promos-list');
+            if (!box) return;
+            box.innerHTML = promoCodes.length === 0 ? "Aucun code actif." : "Codes actifs : " + promoCodes.map(p =>
+                `<span style="background:#581c87; padding:2px 6px; border-radius:6px; margin-right:4px; display:inline-block; margin-top:3px;">${p.code} (+${p.qty} ${p.type}) <b style="cursor:pointer; color:#ff4d4d;" onclick="adminDeletePromo('${p.code}')">[x]</b></span>`
+            ).join('');
+        }
+        renderAdminPromos();
+        // --- RACCOURCI TOUCHE [P] POUR OUVRIR/FERMER LE TEL EN GAME ---
+        window.addEventListener('keydown', function(e) {
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+            if (e.code === 'KeyP' || e.key.toLowerCase() === 'p') {
+                const phone = document.getElementById('phone-modal');
+                if (phone.style.display === 'flex') closeModals();
+                else openModal('phone-modal');
+            }
+        }, true);
+        // --- ICONE TELEPHONE IDENTIQUE A TA PHOTO (CERCLE + IPHONE BLEU INCLINE + HEURE LOCALE + [P]) ---
+        const oldHudPhone = document.getElementById('hud-local-clock');
+        if (oldHudPhone && oldHudPhone.parentElement && oldHudPhone.parentElement.parentElement) {
+            oldHudPhone.parentElement.parentElement.remove();
+        }
+
+        document.getElementById('game-screen').insertAdjacentHTML('beforeend', `
+            <div id="hud-phone-widget" onclick="openModal('phone-modal')" style="position:fixed; bottom:18px; left:24px; display:flex; flex-direction:column; align-items:center; cursor:pointer; z-index:90;" title="Ouvrir le téléphone [P]">
+                <div style="width:74px; height:74px; border-radius:50%; background:rgba(255,255,255,0.16); border:3px solid #ffffff; display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.6);">
+                    <div style="width:44px; height:68px; background:#0ea5e9; border:3px solid #0f172a; border-radius:11px; transform:rotate(12deg) translateY(8px); display:flex; flex-direction:column; align-items:center; box-shadow:inset 0 0 8px rgba(255,255,255,0.4);">
+                        <div style="width:20px; height:4px; background:#0f172a; border-radius:0 0 4px 4px; margin-bottom:4px;"></div>
+                        <div id="hud-local-clock" style="font-size:11px; font-weight:900; color:#ffffff; letter-spacing:0.3px;">14:10</div>
+                    </div>
+                </div>
+                <div style="color:#ffffff; font-weight:900; font-size:17px; margin-top:-6px; text-shadow:-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;">[P]</div>
+            </div>
+        `);
+
+        function updatePlayerLocalClock() {
+            const el = document.getElementById('hud-local-clock');
+            if (!el) return;
+            const now = new Date();
+            el.innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+        updatePlayerLocalClock();
+        setInterval(updatePlayerLocalClock, 1000);
+        // --- FENETRE 7 JOURS DE RECOMPENSES (BLOCK BLAST NEON) ---
+        document.body.insertAdjacentHTML('beforeend', `
+            <div class="modal-bg" id="days7-modal">
+                <div class="modal-box" style="width:740px; text-align:center; border-color:#f59e0b; background:linear-gradient(180deg, #1e1b4b, #0f172a);">
+                    <button class="close-x" onclick="closeModals()">X</button>
+                    <h2 style="margin:0 0 14px 0; color:#ffca28; font-size:24px; text-shadow:0 2px 10px rgba(255,202,40,0.4);">🎁 7 JOURS DE RÉCOMPENSES</h2>
+                    <div id="days7-grid-top" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:12px;"></div>
+                    <div id="days7-grid-day7"></div>
+                    <div id="days7-status-msg" style="margin-top:10px; font-size:12px; color:#94a3b8; font-weight:bold;"></div>
+                </div>
+            </div>
+        `);
+
+        const BLAST_7DAYS = [
+            { day: 1, icon: '🪙', label: '100 Coins', coins: 100 },
+            { day: 2, icon: '🪙', label: '150 Coins', coins: 150 },
+            { day: 3, icon: '💣', label: '200 Coins + 1 Bombe', coins: 200, pwr: 'bomb', qty: 1 },
+            { day: 4, icon: '💰', label: '300 Coins', coins: 300 },
+            { day: 5, icon: '🃏', label: '400 Coins + 1 Joker', coins: 400, pwr: 'joker', qty: 1 },
+            { day: 6, icon: '💎', label: '600 Coins', coins: 600 },
+            { day: 7, icon: '👑', label: '1 000 Coins + 2 Bombes', coins: 1000, pwr: 'bomb', qty: 2 }
+        ];
+
+        function open7DaysModal() {
+            const step = parseInt(localStorage.getItem('blast_7d_step')) || 0;
+            const lastDate = localStorage.getItem('blast_7d_date') || '';
+            const today = new Date().toDateString();
+            const canClaimToday = (lastDate !== today);
+
+            const topBox = document.getElementById('days7-grid-top');
+            topBox.innerHTML = BLAST_7DAYS.slice(0, 6).map((d, i) => {
+                const claimed = i < step;
+                const isNext = (i === step) && canClaimToday;
+                const border = isNext ? '3px solid #22c55e' : (claimed ? '2px solid #475569' : '2px solid #38bdf8');
+                return `
+                    <div style="background:#0f172a; border:${border}; border-radius:14px; padding:12px; opacity:${claimed ? '0.6' : '1'};">
+                        <div style="background:#1e3a8a; color:#93c5fd; font-weight:900; font-size:12px; padding:3px; border-radius:8px; margin-bottom:8px;">JOUR ${d.day}</div>
+                        <div style="font-size:32px; margin:6px 0;">${d.icon}</div>
+                        <div style="font-weight:900; font-size:13px; color:#ffca28; margin-bottom:8px;">${d.label}</div>
+                        <button onclick="collect7DayReward()" ${!isNext ? 'disabled' : ''} style="width:100%; padding:7px; border:none; border-radius:8px; font-weight:900; font-size:12px; cursor:${isNext ? 'pointer' : 'default'}; background:${isNext ? '#22c55e' : '#334155'}; color:${isNext ? 'white' : '#94a3b8'};">
+                            ${claimed ? '✔ RÉCLAMÉ' : (isNext ? 'RÉCUPÉRER' : '🔒 DEMAIN')}
+                        </button>
+                    </div>`;
+            }).join('');
+
+            const d7 = BLAST_7DAYS[6];
+            const isD7Next = (step === 6) && canClaimToday;
+            document.getElementById('days7-grid-day7').innerHTML = `
+                <div style="background:linear-gradient(90deg, #451a03, #78350f, #451a03); border:3px solid #f59e0b; border-radius:16px; padding:14px 20px; display:flex; align-items:center; justify-content:space-between;">
+                    <div style="text-align:left;">
+                        <span style="background:#f59e0b; color:#1a0b00; font-weight:900; font-size:12px; padding:3px 10px; border-radius:8px;">JOUR 7 • MÉGA RÉCOMPENSE</span>
+                        <div style="font-size:18px; font-weight:900; color:#fde047; margin-top:6px;">${d7.label}</div>
+                    </div>
+                    <div style="font-size:42px;">${d7.icon}</div>
+                    <button onclick="collect7DayReward()" ${!isD7Next ? 'disabled' : ''} style="padding:10px 22px; border:none; border-radius:10px; font-weight:900; font-size:14px; cursor:${isD7Next ? 'pointer' : 'default'}; background:${isD7Next ? '#22c55e' : '#334155'}; color:${isD7Next ? 'white' : '#94a3b8'};">
+                        ${isD7Next ? 'RÉCUPÉRER' : '🔒 JOUR 7'}
+                    </button>
+                </div>`;
+
+            document.getElementById('days7-status-msg').innerText = canClaimToday ? "✅ Ta récompense du jour est prête !" : "⏳ Tu as déjà récupéré ta récompense aujourd'hui. Reviens demain !";
+            openModal('days7-modal');
+        }
+
+        function collect7DayReward() {
+            let step = parseInt(localStorage.getItem('blast_7d_step')) || 0;
+            const today = new Date().toDateString();
+            if (localStorage.getItem('blast_7d_date') === today) return;
+
+            const rew = BLAST_7DAYS[step];
+            coins += rew.coins;
+            if (rew.pwr) powers[rew.pwr] = (powers[rew.pwr] || 0) + rew.qty;
+            step = (step + 1) % 7;
+            localStorage.setItem('blast_7d_step', step);
+            localStorage.setItem('blast_7d_date', today);
+            saveBlast();
+            open7DaysModal();
+        }
+
+        claim7Days = open7DaysModal;
+    </script>
+</body>
+</html>

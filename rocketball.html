@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Neon Rocket Ball - Blocland.io</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #070514; color: white; height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+        .arcade-bg { position: fixed; inset: 0; z-index: -2; background: radial-gradient(circle at 50% 15%, #1e1b4b 0%, #070514 75%); overflow: hidden; }
+        .neon-grid {
+            position: absolute; bottom: -20%; left: -50%; width: 200%; height: 75%;
+            background-image: linear-gradient(to right, rgba(0, 229, 255, 0.28) 2px, transparent 2px), linear-gradient(to bottom, rgba(255, 0, 128, 0.28) 2px, transparent 2px);
+            background-size: 60px 60px; transform: perspective(450px) rotateX(65deg); animation: gridMove 3s linear infinite;
+        }
+        @keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+        #season-canvas { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+        #rb-announce { display: none; position: fixed; top: 0; left: 0; right: 0; background: linear-gradient(90deg, #dc2626, #ff007f, #dc2626); color: white; text-align: center; padding: 10px; font-weight: 900; font-size: 15px; z-index: 999; }
+
+        #main-menu { display: flex; gap: 20px; width: 1060px; max-width: 96vw; z-index: 10; }
+        .panel { background: rgba(12, 18, 38, 0.93); border: 2px solid #00a8ff; border-radius: 18px; padding: 16px; flex: 1; box-shadow: 0 0 25px rgba(0, 168, 255, 0.25); }
+        .panel-title { text-align: center; color: #ffca28; font-weight: 900; font-size: 15px; margin-bottom: 10px; }
+
+        .seasons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+        .season-btn { background: #1e293b; border: 2px solid #334155; color: #cbd5e1; padding: 7px; border-radius: 10px; font-weight: 900; font-size: 11px; cursor: pointer; }
+        .season-btn.active { border-color: #00e5ff; background: #0f294a; color: white; }
+        .season-btn.locked { opacity: 0.45; cursor: not-allowed; border-color: #ef4444 !important; }
+
+        .btn-gold-play { width: 100%; background: linear-gradient(180deg, #b59410, #8a6d08); color: white; border: 3px solid #facc15; padding: 11px; border-radius: 10px; font-weight: 900; font-size: 20px; cursor: pointer; text-shadow: 0 2px 4px #000; }
+        .modes-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 7px 0; }
+        .btn-3v3 { background: linear-gradient(90deg, #2563eb 0%, #7c3aed 50%, #dc2626 100%); color: white; border: 2px solid #93c5fd; padding: 8px 4px; border-radius: 9px; font-weight: 900; font-size: 11px; cursor: pointer; }
+        .btn-friends { background: #ca8a04; color: white; border: 2px solid #fde047; padding: 8px 4px; border-radius: 9px; font-weight: 900; font-size: 11px; cursor: pointer; }
+        .btn-ranked-play { width: 100%; background: linear-gradient(90deg, #9333ea, #ec4899); color: white; border: 2px solid #f472b6; padding: 8px; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; margin-bottom: 8px; }
+
+        .mid-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 8px; }
+        .btn-sub { padding: 8px 2px; border: none; border-radius: 9px; font-weight: 900; font-size: 11px; cursor: pointer; color: white; }
+        .btn-pass { width: 100%; background: linear-gradient(90deg, #ff8f00, #ffca28); color: #1a0b00; border: none; padding: 9px; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; }
+        .btn-usd { width: 100%; background: linear-gradient(180deg, #22c55e, #15803d); color: white; border: none; padding: 7px; border-radius: 10px; font-weight: 900; font-size: 12px; cursor: pointer; margin-top: 5px; }
+        .lb-list { height: 245px; overflow-y: auto; background: #070d1f; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+        .lb-row { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; font-weight: 800; }
+        .mini-chat-bar { background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .chat-bubble-ico { width: 32px; height: 28px; background: white; color: #0f172a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; position: relative; flex-shrink: 0; }
+        .chat-bubble-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; background: #ff007f; border-radius: 50%; }
+
+        #game-screen { display: none; position: fixed; inset: 0; background: #064e3b; cursor: crosshair; }
+        canvas#rbCanvas { width: 100%; height: 100%; display: block; }
+        .score-banner { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; background: rgba(10, 14, 26, 0.94); border: 3px solid #facc15; padding: 8px 24px; border-radius: 14px; font-weight: 900; font-size: 20px; z-index: 40; }
+        .tuto-strip { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.94); border: 2px solid #00e5ff; padding: 8px 18px; border-radius: 12px; font-weight: 900; font-size: 13px; color: #e0f2fe; z-index: 40; }
+        .boost-hud { position: fixed; bottom: 24px; right: 24px; width: 210px; background: rgba(10, 14, 26, 0.92); border: 2px solid #facc15; padding: 10px; border-radius: 12px; z-index: 40; text-align: center; }
+        .boost-bar-bg { width: 100%; height: 14px; background: #1e293b; border-radius: 8px; overflow: hidden; margin-top: 6px; }
+        .boost-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #38bdf8, #f97316); }
+
+        #end-match-overlay { display: none; position: fixed; inset: 0; background: rgba(7, 10, 20, 0.92); z-index: 150; align-items: center; justify-content: center; }
+        .end-card { width: 760px; max-width: 95vw; background: #0f172a; border: 3px solid #00e5ff; border-radius: 18px; padding: 24px; text-align: center; }
+        .end-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+        .end-stat-pill { background: #1e293b; border: 2px solid #0284c7; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 14px; }
+
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; z-index: 250; }
+        .modal-box { background: #0f172a; border: 2px solid #00a8ff; border-radius: 20px; padding: 20px; width: 900px; max-width: 96vw; position: relative; max-height: 92vh; overflow-y: auto; }
+        .close-x { position: absolute; top: 12px; right: 12px; background: #ef4444; color: white; border: none; width: 32px; height: 32px; border-radius: 8px; font-weight: 900; cursor: pointer; }
+        .claim-all-btn { background: linear-gradient(180deg, #22c55e, #16a34a); color: white; border: none; padding: 8px 18px; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 13px; }
+
+        .pass-track { display: flex; gap: 10px; overflow-x: auto; padding: 12px 4px; }
+        .tier-col { min-width: 138px; border: 2px solid #0284c7; border-radius: 14px; padding: 8px; background: #091124; text-align: center; flex-shrink: 0; }
+        .pass-slot { border-radius: 10px; padding: 8px 6px; margin-bottom: 8px; border: 1px solid #334155; background: #1e293b; }
+        .pass-slot.plus { border-color: #d97706; background: #291d12; }
+        .btn-claim-sm { width: 100%; padding: 5px; border: none; border-radius: 6px; font-weight: 900; font-size: 11px; margin-top: 6px; cursor: pointer; background: #334155; color: #94a3b8; }
+        .btn-claim-sm.ready { background: #22c55e; color: white; }
+
+        .quests-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+        .q-panel { background: #091124; border: 1px solid #1e3a8a; border-radius: 14px; padding: 10px; height: 350px; overflow-y: auto; }
+        .q-row { display: flex; justify-content: space-between; align-items: center; background: #131f3a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+
+        /* GARAGE CARTES STYLE ZOOBA / ROCKET LEAGUE (image_skn9gP.png) */
+        .cars-grid-8 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+        .car-card-zooba { background: #1e293b; border: 2px solid #475569; border-radius: 12px; overflow: hidden; text-align: center; display: flex; flex-direction: column; }
+        .car-rarity-bar { padding: 4px; font-weight: 900; font-size: 13px; color: white; text-shadow: 0 1px 2px #000; }
+        .store-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+        .store-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .s-card { background: #091124; border: 2px solid #0284c7; border-radius: 14px; padding: 10px 6px; text-align: center; }
+        .s-card.green { border-color: #22c55e; }
+        .s-card.gold { border-color: #f59e0b; }
+
+        .full-chat-box { background: rgba(15, 23, 42, 0.96); border: 2px solid #38bdf8; border-radius: 18px; width: 640px; max-width: 95vw; padding: 14px; }
+        .chat-msg-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+        .chat-ini { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; color: white; flex-shrink: 0; }
+        .chat-pill { background: rgba(30, 41, 59, 0.9); padding: 5px 10px; border-radius: 10px; flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="arcade-bg"><div class="neon-grid"></div></div>
+    <canvas id="season-canvas"></canvas>
+    <div id="rb-announce"></div>
+
+    <div id="main-menu">
+        <div class="panel">
+            <div class="panel-title">NEON ROCKET BALL • CLANS, LIGUES & MODE 3V3</div>
+            <div style="background:#070d1f; border:2px solid #1e3a8a; border-radius:10px; padding:7px; text-align:center; font-weight:900; font-size:15px; margin-bottom:8px;">
+                <span id="menu-clan-tag" style="color:#00e5ff;">[SOLO]</span> <span id="menu-pseudo">MHD</span> • <span id="menu-rank-badge" style="color:#ffca28;">🥉 Bronze I (0 🏆)</span>
+            </div>
+
+            <div class="seasons-grid">
+                <button class="season-btn active" onclick="setSeason('noel', this)">❄️ NOËL (FLOCONS)</button>
+                <button class="season-btn" onclick="setSeason('valentin', this)">💖 ST-VALENTIN</button>
+                <button class="season-btn" onclick="setSeason('halloween', this)">🎃 HALLOWEEN</button>
+                <button class="season-btn" onclick="setSeason('ete', this)">🍹 ÉTÉ (COCKTAILS)</button>
+            </div>
+
+            <button class="btn-gold-play" onclick="startMatch('1v1')">⚽ PLAY 1V1 (MATCH ROCKET)</button>
+            <div class="modes-2">
+                <button class="btn-3v3" onclick="startMatch('3v3')">🛡️ ÉQUIPE 3V3 (BLEU VS ROUGE)</button>
+                <button class="btn-friends" onclick="openModal('friends-party-modal')">👥 PLAY WITH FRIENDS</button>
+            </div>
+            <button class="btn-ranked-play" onclick="startMatch('ranked')">🏆 MODE CLASSÉ (RANKED • LIGUES)</button>
+
+            <div class="mid-row">
+                <button class="btn-sub" style="background:#d97706;" onclick="openRankedModal()">🏅 RANG CLASSÉ</button>
+                <button class="btn-sub" style="background:#7c3aed;" onclick="openClanModal()">🛡️ CLANS</button>
+                <button class="btn-sub" style="background:#0284c7;" onclick="openQuestsModal()">📜 QUÊTES</button>
+                <button class="btn-sub" style="background:#16a34a;" onclick="openStoreModal()">🏎️ GARAGE</button>
+                <button class="btn-sub" style="background:#2563eb;" onclick="openModal('phone-modal')">📱 TEL</button>
+            </div>
+
+            <button class="btn-pass" onclick="openPassModal()">🎟️ ROCKET PASS & ROCKET PASS+ (LVL <span id="menu-lvl">1</span>/100)</button>
+            <div style="text-align:center; margin-top:7px; font-weight:900; color:#ffca28; font-size:13px;">
+                💰 Coins : <span id="menu-coins">300</span> | ⭐ XP : <span id="menu-xp">0</span> | 👑 Wins : <span id="menu-wins">0</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">🌐 GLOBAL TOP 100 ONLINE LEADERBOARD (WINS)</div>
+            <div class="lb-list" id="lb-list"></div>
+            <div style="background:#070d1f; border:1px solid #00e5ff; border-radius:8px; padding:5px; text-align:center; font-weight:900; font-size:12px; color:#00e5ff; margin-bottom:8px;">
+                TON RANG WINS : <span id="my-rank-txt">#1 (0 Wins)</span> • EN LIGNE
+            </div>
+            <div style="text-align:center; font-size:11px; font-weight:900; color:#cbd5e1; margin-bottom:4px;">Appuyez sur <span style="color:#ff4d4d;">[Entrée]</span> pour discuter</div>
+            <div class="mini-chat-bar" onclick="openChatModal()">
+                <div class="chat-bubble-ico">•••<div class="chat-bubble-dot"></div></div>
+                <div id="mini-chat-preview" style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <span style="color:#ff4d4d;">[ADMIN] MHD:</span> Frappe le ballon géant et marque dans le but rouge !
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <canvas id="rbCanvas"></canvas>
+        <div class="score-banner">
+            <span style="color:#38bdf8;">🔵 BLEU : <span id="score-blue">0</span></span>
+            <span id="match-clock" style="background:#1e293b; padding:4px 12px; border-radius:8px; color:#facc15;">2:00</span>
+            <span style="color:#f87171;"><span id="score-red">0</span> : ROUGE 🔴</span>
+        </div>
+        <div class="tuto-strip" id="tuto-strip">
+            🎓 <b>TUTORIEL :</b> Dirige ta voiture avec la <b>SOURIS</b> (ou Flèches) • Maintiens <b>CLIC GAUCHE / ESPACE</b> pour le <b>TURBO ROCKET</b> • Envoie le ballon dans le but adverse !
+            <button onclick="document.getElementById('tuto-strip').style.display='none'" style="margin-left:8px;background:#facc15;color:#000;border:none;border-radius:6px;padding:2px 8px;font-weight:900;cursor:pointer;">OK ✔</button>
+        </div>
+        <div class="boost-hud">
+            <div style="font-weight:900; font-size:12px; color:#facc15;">🚀 BOOST TURBO [CLIC / ESPACE]</div>
+            <div class="boost-bar-bg"><div class="boost-bar-fill" id="boost-fill"></div></div>
+        </div>
+
+        <div onclick="openModal('phone-modal')" style="position:fixed; bottom:18px; left:24px; display:flex; flex-direction:column; align-items:center; cursor:pointer; z-index:90;" title="Ouvrir le téléphone [P]">
+            <div style="width:74px; height:74px; border-radius:50%; background:rgba(255,255,255,0.16); border:3px solid #ffffff; display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.6);">
+                <div style="width:44px; height:68px; background:#0ea5e9; border:3px solid #0f172a; border-radius:11px; transform:rotate(12deg) translateY(8px); display:flex; flex-direction:column; align-items:center;">
+                    <div style="width:20px; height:4px; background:#0f172a; border-radius:0 0 4px 4px; margin-bottom:4px;"></div>
+                    <div id="hud-local-clock" style="font-size:11px; font-weight:900; color:#ffffff;">18:09</div>
+                </div>
+            </div>
+            <div style="color:#ffffff; font-weight:900; font-size:17px; margin-top:-6px; text-shadow:-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;">[P]</div>
+        </div>
+    </div>
+
+    <div id="end-match-overlay">
+        <div class="end-card">
+            <h1 id="end-title" style="margin:0; color:#ffca28; font-size:32px;">FIN DU MATCH</h1>
+            <div class="end-stats-grid">
+                <div class="end-stat-pill">⚽ Score : <span id="end-score">0 - 0</span></div>
+                <div class="end-stat-pill" style="color:#ffca28;">🪙 Coins : +<span id="end-coins">0</span></div>
+                <div class="end-stat-pill" style="color:#00e5ff;">⭐ XP Pass : +<span id="end-xp">0</span></div>
+                <div class="end-stat-pill">🥅 Tes Buts : <span id="end-goals">0</span></div>
+                <div class="end-stat-pill">🚀 Boosts : <span id="end-boosts">0</span></div>
+                <div class="end-stat-pill" id="end-rank-pill" style="color:#f472b6;">🏆 Trophées : +0</div>
+            </div>
+            <div style="display:flex; gap:14px; justify-content:center; margin-top:16px;">
+                <button class="btn-gold-play" style="width:220px;" onclick="replayLastMode()">🔄 REPLAY</button>
+                <button onclick="leaveMatchToMenu()" style="width:220px; background:#334155; color:white; border:2px solid #94a3b8; border-radius:10px; font-weight:900; font-size:18px; cursor:pointer;">🏠 LEAVE GAME</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-bg" id="phone-modal">
+        <div style="background:#1e3a8a; border:4px solid #60a5fa; border-radius:32px; padding:22px 18px; width:340px;">
+            <div style="width:60px;height:8px;background:#0f172a;border-radius:10px;margin:0 auto 12px auto;"></div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:12px;">
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openStoreModal()"><div style="width:52px;height:52px;border-radius:14px;background:#16a34a;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🏎️</div>Garage</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openRankedModal()"><div style="width:52px;height:52px;border-radius:14px;background:#d97706;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🏅</div>Classé</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openClanModal()"><div style="width:52px;height:52px;border-radius:14px;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🛡️</div>Clans</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openQuestsModal()"><div style="width:52px;height:52px;border-radius:14px;background:#06b6d4;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">📋</div>Quêtes XP</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openPassModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🎟️</div>Rocket Pass</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="open7DaysModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;margin:auto;">7D</div>Daily Reward</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openChatModal()"><div style="width:52px;height:52px;border-radius:14px;background:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💬</div>Chat Global</div>
+                <div class="app-admin-icon" style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('admin-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">👑</div>Admin</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('idea-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#eab308;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💡</div>Idée / Bug</div>
+            </div>
+            <div id="phone-pause-actions" style="display:none; margin-bottom:8px; border-top:2px solid #3b82f6; padding-top:8px;">
+                <button class="btn-gold-play" style="font-size:13px; padding:8px; margin-bottom:6px;" onclick="resumeMatch()">▶ REPRENDRE LE MATCH</button>
+                <button onclick="leaveMatchToMenu()" style="width:100%; background:#ef4444; color:white; border:none; padding:8px; border-radius:10px; font-weight:900; font-size:12px; cursor:pointer;">🏠 QUITTER LE MATCH</button>
+            </div>
+            <button class="btn-pass" style="font-size:13px; padding:9px;" onclick="resumeMatch()">▶ FERMER LE TEL</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="friends-party-modal"><div class="modal-box" style="width:620px; text-align:center; background:#18181b; border-color:#ca8a04;"><div style="display:grid; grid-template-columns:1fr 2px 1fr; gap:18px; align-items:center; padding:14px;"><div><h3 style="margin-top:0;">Create a new party code</h3><button onclick="hostFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 22px; font-weight:900; font-size:15px; cursor:pointer;">Host a party</button><div id="hosted-code-lbl" style="margin-top:10px; font-weight:900; color:#facc15; font-size:16px;"></div></div><div style="background:#64748b; height:120px;"></div><div><h3 style="margin-top:0;">Join a friend</h3><div style="display:flex; gap:6px; justify-content:center; align-items:center;"><b>Party code</b><input type="text" id="join-party-inp" maxlength="6" style="width:95px; padding:8px; font-weight:900; text-transform:uppercase; text-align:center;"><button onclick="joinFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:8px 14px; font-weight:900; cursor:pointer;">OK</button></div></div></div><button onclick="closeModals()" style="background:#cbd5e1; color:#0f172a; border:none; padding:8px 24px; font-weight:900; margin-top:8px; cursor:pointer;">Cancel</button></div></div>
+    <div class="modal-bg" id="ranked-modal"><div class="modal-box" style="width:840px; border-color:#f59e0b;"></div></div>
+    <div class="modal-bg" id="clan-modal"><div class="modal-box" style="width:840px;"></div></div>
+    <div class="modal-bg" id="days7-modal"><div class="modal-box" style="width:760px; text-align:center; background:#121216; border-color:#ca8a04;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin:0; font-size:26px;">🎁 Daily Reward 🎁</h2><p style="color:#cbd5e1; margin:4px 0 12px 0; font-size:13px;">Play every day to earn extra rewards</p><div id="days7-cards-row" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:8px; margin-bottom:14px;"></div><button onclick="collect7DayRb()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 44px; border-radius:8px; font-weight:900; font-size:18px; cursor:pointer;">CLAIM!</button></div></div>
+    <div class="modal-bg" id="pass-modal"><div class="modal-box" style="width:920px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px; margin-bottom:10px;"><div><h2 style="margin:0; color:#ffca28;">🎟️ ROCKET PASS & ROCKET PASS+ (100 PALIERS)</h2><small style="color:#94a3b8; font-weight:bold;">Niveau : <b style="color:#00e5ff;" id="pass-ui-lvl">1</b> / 100 (<span id="pass-ui-xp">0</span> / 500 XP)</small></div><div style="display:flex; gap:10px;"><button class="claim-all-btn" onclick="claimAllPass()">✔ CLAIM ALL</button><button class="btn-pass" style="width:auto; padding:8px 14px; font-size:12px;" id="btn-unlock-passplus" onclick="buyPassCoins('passplus', 50000)">👑 ROCKET PASS+ (50K COINS)</button></div></div><div class="pass-track" id="pass-track-container"></div></div></div>
+    <div class="modal-bg" id="quests-modal"><div class="modal-box" style="width:880px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px;"><h2 style="margin:0; color:#38bdf8;">📜 20 QUÊTES QUOTIDIENNES & 30 SAISONNIÈRES</h2><button class="claim-all-btn" onclick="claimAllQuests()">✔ CLAIM ALL</button></div><div class="quests-cols"><div class="q-panel"><div style="text-align:center; font-weight:900; color:#38bdf8; margin-bottom:8px;">📅 20 QUÊTES QUOTIDIENNES (24H)</div><div id="daily-q-list"></div></div><div class="q-panel"><div style="text-align:center; font-weight:900; color:#ffca28; margin-bottom:8px;">🏆 30 QUÊTES SAISONNIÈRES (MOIS)</div><div id="season-q-list"></div></div></div></div></div>
+    <div class="modal-bg" id="shop-modal"><div class="modal-box" style="width:900px;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin:0 0 10px 0; color:#ffca28; text-align:center;">🏎️ GARAGE ROCKET CARS (MULTIPLICATEURS), PASS & COINS</h2><div class="cars-grid-8" id="cars-shop-grid"></div><div class="store-3"><div class="s-card"><b>📘 XP PASS (x2 XP)</b><button class="btn-pass" id="btn-p-xp" onclick="buyPassCoins('xp2', 5000)">5 000 COINS</button><button class="btn-usd" id="btn-u-xp" onclick="buyPassUSD('xp2', '$4.99')">OU $4.99</button></div><div class="s-card green"><b>⚡ 2x COINS PASS</b><button class="btn-pass" id="btn-p-sc" onclick="buyPassCoins('sc2', 10000)">10 000 COINS</button><button class="btn-usd" id="btn-u-sc" onclick="buyPassUSD('sc2', '$9.99')">OU $9.99</button></div><div class="s-card gold"><b style="color:#ffca28;">👑 ROCKET PASS+</b><button class="btn-pass" id="btn-p-vip" onclick="buyPassCoins('passplus', 50000)">50 000 COINS</button><button class="btn-usd" id="btn-u-vip" onclick="buyPassUSD('passplus', '$14.99')">OU $14.99</button></div></div><div class="store-5"><div class="s-card green"><b>50 Coins</b><br><button class="claim-all-btn" style="width:100%;margin-top:4px;" onclick="watchRbAd(50)">WATCH AD</button></div><div class="s-card gold"><b>1K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000, '$1.00')">$1.00</button></div><div class="s-card gold"><b>10K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(10000, '$10.00')">$10.00</button></div><div class="s-card gold"><b>100K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(100000, '$25.00')">$25.00</button></div><div class="s-card gold"><b>1M Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000000, '$50.00')">$50.00</button></div></div></div></div>
+    <div class="modal-bg" id="chat-modal">
+        <div class="full-chat-box">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <b>💬 Chat Global</b>
+                <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+            </div>
+            <div id="full-chat-messages" style="height:240px; overflow-y:auto; padding:6px;"></div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <input type="text" id="full-chat-inp" placeholder="Entrez du texte..." style="flex:1; background:#1e293b; border:1px solid #475569; color:white; padding:10px; border-radius:20px;" onkeydown="if(event.key==='Enter') sendFullChat()">
+                <button onclick="sendFullChat()" style="background:#00e5ff; color:#050814; border:none; width:42px; height:42px; border-radius:50%; font-weight:900; cursor:pointer;">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="idea-modal">
+        <div class="modal-box" style="width:500px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="margin-top:0;">Signaler un Bug / Idée</h2>
+            <textarea id="idea-desc" rows="4" style="width:100%; background:#091124; color:white; border:1px solid #475569; border-radius:10px; padding:10px;"></textarea>
+            <button class="btn-gold-play" style="margin-top:10px; font-size:15px;" onclick="sendIdeaEmail()">📧 ENVOYER À mfezai13127@gmail.com</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="admin-modal">
+        <div class="modal-box" style="width:620px; border-color:#00e676;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="color:#00e676; margin-top:0; text-align:center;">👑 Panneau Admin Complet — MHD</h2>
+            <div style="display:flex; gap:8px; background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px; flex-wrap:wrap; font-size:11px; font-weight:900;">
+                <label style="cursor:pointer;"><input type="checkbox" id="chk-show-lb" onchange="toggleShowGlobalLb(this.checked)"> 🏆 Score Global Wins</label>
+                <label style="cursor:pointer;"><input type="checkbox" id="chk-show-ranked" onchange="toggleShowRankedLb(this.checked)"> 🏅 Score Classé</label>
+                <label style="cursor:pointer; color:#facc15;"><input type="checkbox" id="chk-inf-boost" onchange="adminInfBoost = this.checked"> 🚀 Boost Rocket Infini</label>
+                <label style="cursor:pointer; color:#38bdf8;"><input type="checkbox" id="chk-mega-shot" onchange="adminMegaShot = this.checked"> 💥 Tir Supersonique (x2)</label>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+                <button class="btn-pass" style="padding:7px; font-size:11px; background:#22c55e; color:white;" onclick="adminUnlockAllRb()">🔓 TOUT DÉBLOQUER (8 CARS + PASS+)</button>
+                <button class="btn-pass" style="padding:7px; font-size:11px; background:#eab308;" onclick="adminScoreGoal()">⚽ MARQUER UN BUT INSTANTANÉ (+1)</button>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e5ff; font-size:12px;">📢 Annonce Globale (5s) :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <input type="text" id="rb-ann-inp" placeholder="Annonce..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 10px;" onclick="publishRbAnnounce()">PUBLIER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e676; font-size:12px;">🎁 Donner Coins / XP / Trophées / Wins :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <select id="gift-item" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                        <option value="coins">💰 Coins</option><option value="xp">⭐ XP Pass</option><option value="trophies">🏆 Trophées Classé</option><option value="wins">👑 Wins</option>
+                    </select>
+                    <input type="number" id="gift-qty" value="1000" min="1" style="width:85px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 12px;" onclick="adminGiveCustom()">ENVOYER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px; border:1px solid #a855f7;">
+                <b style="color:#c084fc; font-size:12px;">🛡️ Gestion Admin des Clans :</b>
+                <div style="display:flex; gap:6px; margin-top:5px;">
+                    <input type="text" id="adm-clan-ban-user" placeholder="Pseudo à bannir..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <select id="adm-clan-select" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"></select>
+                    <button class="btn-pass" style="width:auto; padding:5px 10px; background:#ef4444; color:white;" onclick="adminBanFromClan()">🔨 BAN</button>
+                </div>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <input type="number" id="adm-clan-wins-qty" value="25" style="width:65px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"> W
+                    <button class="btn-pass" style="width:auto; padding:5px 8px; background:#22c55e; color:white;" onclick="adminModClanWins(1)">+ WINS</button>
+                    <button class="btn-pass" style="width:auto; padding:5px 8px; background:#f59e0b; color:#0f172a;" onclick="adminModClanWins(-1)">- WINS</button>
+                    <button class="btn-pass" style="flex:1; padding:5px 8px; background:#991b1b; color:white;" onclick="adminDeleteClan()">🗑️ SUPPRIMER CLAN</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px;">
+                <b style="color:#ffca28; font-size:12px;">🌍 Saisons (Dispo / Indispo) :</b>
+                <div id="admin-seasons-ctrl" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        var clansDB = new Array(
+            { id: '#3068', name: 'LES AMI', tag: 'AMI', icon: '⚔️', desc: 'SALUT SAVA', type: 'PUBLIC', baseWins: 115, members: new Array({ name: 'EZE + HAY', role: 'Créateur', wins: 60 }, { name: 'Spectrum Twilight', role: 'Membre', wins: 55 }) },
+            { id: '#1024', name: 'les legendes', tag: 'LEG', icon: '🌿', desc: 'LES AS DU VOLANT', type: 'PUBLIC', baseWins: 240, members: new Array({ name: 'VortexPro', role: 'Créateur', wins: 130 }, { name: 'OverdriveX', role: 'Membre', wins: 110 }) }
+        );
+        let coins = parseInt(localStorage.getItem('rb_coins')) || 300;
+        let xp = parseInt(localStorage.getItem('rb_xp')) || 0;
+        let wins = parseInt(localStorage.getItem('rb_wins')) || 0;
+        let trophies = parseInt(localStorage.getItem('rb_trophies')) || 0;
+        let passes = JSON.parse(localStorage.getItem('rb_passes')) || { xp2: false, sc2: false, passplus: false };
+        let stats = JSON.parse(localStorage.getItem('rb_stats')) || { goals: 0, boostsUsed: 0 };
+        let claimedFree = JSON.parse(localStorage.getItem('rb_c_free')) || new Array();
+        let claimedPlus = JSON.parse(localStorage.getItem('rb_c_plus')) || new Array();
+        let claimedQuests = JSON.parse(localStorage.getItem('rb_c_quests')) || new Array();
+        let showGlobalLb = localStorage.getItem('rb_show_glb') !== 'false';
+        let showRankedLb = localStorage.getItem('rb_show_rnk') !== 'false';
+        let seasonStatus = JSON.parse(localStorage.getItem('rb_season_status')) || { noel: true, valentin: false, halloween: false, ete: false };
+        let isPortalVIP = localStorage.getItem('blocland_vip_x2') === 'true';
+
+        // LES 8 VOITURES EXACTES DE TA CAPTURE (Vortex, Overdrive, Crimson, Specter, Frostbite, Pulsewave, Apex F1, Nitro GT)
+        const ROCKET_CARS = [
+            { id: 0, name: 'Vortex', body: '#f8fafc', stripe: '#84cc16', rim: '#f87171', wing: '#facc15', bar: '#475569', style: 'muscle', cost: 0, mult: 1.0 },
+            { id: 1, name: 'Overdrive', body: '#38bdf8', stripe: '#ef4444', rim: '#fb923c', wing: '#f8fafc', bar: '#22c55e', style: 'muscle', cost: 400, mult: 1.2 },
+            { id: 2, name: 'Crimson', body: '#ef4444', stripe: '#3b82f6', rim: '#f97316', wing: '#a855f7', bar: '#3b82f6', style: 'muscle', cost: 1000, mult: 1.4 },
+            { id: 3, name: 'Specter', body: '#f8fafc', stripe: '#1e293b', rim: '#fca5a5', wing: '#ef4444', bar: '#a855f7', style: 'buggy', cost: 2200, mult: 1.6 },
+            { id: 4, name: 'Frostbite', body: '#67e8f9', stripe: '#1e293b', rim: '#94a3b8', wing: '#e2e8f0', bar: '#eab308', style: 'truck', cost: 4500, mult: 1.8 },
+            { id: 5, name: 'Pulsewave', body: '#64748b', stripe: '#06b6d4', rim: '#34d399', wing: '#ef4444', bar: '#ef4444', style: 'truck', cost: 8000, mult: 2.0 },
+            { id: 6, name: 'Apex F1', body: '#facc15', stripe: '#ef4444', rim: '#f97316', wing: '#facc15', bar: '#f59e0b', style: 'f1', cost: 13000, mult: 2.3 },
+            { id: 7, name: 'Nitro GT', body: '#2563eb', stripe: '#f97316', rim: '#38bdf8', wing: '#ef4444', bar: '#ec4899', style: 'gt', cost: 20000, mult: 2.6 }
+        ];
+        let unlockedCars = JSON.parse(localStorage.getItem('rb_cars')) || new Array(0);
+        let selectedCar = parseInt(localStorage.getItem('rb_sel_car')) || 0;
+
+        // Fonction de dessin haute precision des voitures style Zooba / Rocket League
+        function drawZoobaRocketCar(ctx, x, y, angle, car, scale = 1, boosting = false) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.scale(scale, scale);
+
+            // Ombre au sol
+            ctx.fillStyle = 'rgba(0,0,0,0.42)';
+            ctx.beginPath(); ctx.ellipse(0, 4, 34, 22, 0, 0, Math.PI * 2); ctx.fill();
+
+            // Flammes Turbo arriere
+            if (boosting) {
+                ctx.fillStyle = '#00e5ff';
+                ctx.beginPath(); ctx.moveTo(-28, -7); ctx.lineTo(-52 - Math.random() * 14, 0); ctx.lineTo(-28, 7); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath(); ctx.moveTo(-28, -4); ctx.lineTo(-42, 0); ctx.lineTo(-28, 4); ctx.closePath(); ctx.fill();
+            }
+
+            // 4 Grosses roues crantees avec jantes colorees
+            const wheels = [[-17, -18], [17, -18], [-17, 18], [17, 18]];
+            wheels.forEach(([wx, wy]) => {
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(wx - 9, wy - 5, 18, 10, 3); ctx.fill();
+                ctx.fillStyle = car.rim; ctx.fillRect(wx - 5, wy - 3, 10, 6);
+            });
+
+            // Carrosserie muscle / truck / f1
+            ctx.fillStyle = car.body;
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            if (car.style === 'f1') {
+                ctx.moveTo(-28, -11); ctx.lineTo(10, -11); ctx.lineTo(34, -5); ctx.lineTo(34, 5); ctx.lineTo(10, 11); ctx.lineTo(-28, 11);
+            } else {
+                ctx.roundRect(-28, -14, 58, 28, car.style === 'truck' ? 5 : 11);
+            }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Bande racing centrale
+            ctx.fillStyle = car.stripe;
+            ctx.fillRect(-24, -4, 50, 8);
+
+            // Pare-brise & toit bombe
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath(); ctx.roundRect(-8, -10, 20, 20, 5); ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.roundRect(4, -8, 7, 16, 2); ctx.fill();
+
+            // Gros aileron arriere sport
+            ctx.fillStyle = car.wing;
+            ctx.fillRect(-32, -16, 7, 32);
+            ctx.strokeRect(-32, -16, 7, 32);
+
+            ctx.restore();
+        }
+        const RANK_TIERS = [
+            { name: 'Bronze I', min: 0, ico: '🥉', rew: 100 }, { name: 'Bronze II', min: 250, ico: '🥉', rew: 150 }, { name: 'Bronze III', min: 500, ico: '🥉', rew: 200 },
+            { name: 'Argent I', min: 750, ico: '🥈', rew: 300 }, { name: 'Argent II', min: 1000, ico: '🥈', rew: 350 }, { name: 'Argent III', min: 1250, ico: '🥈', rew: 400 },
+            { name: 'Or I', min: 1500, ico: '🥇', rew: 500 }, { name: 'Or II', min: 2000, ico: '🥇', rew: 600 }, { name: 'Or III', min: 2500, ico: '🥇', rew: 700 },
+            { name: 'Diamant I', min: 3000, ico: '💎', rew: 900 }, { name: 'Diamant II', min: 3500, ico: '💎', rew: 1000 }, { name: 'Diamant III', min: 4000, ico: '💎', rew: 1200 },
+            { name: 'Mythique I', min: 4500, ico: '🔮', rew: 1500 }, { name: 'Mythique II', min: 5000, ico: '🔮', rew: 1700 }, { name: 'Mythique III', min: 5500, ico: '🔮', rew: 1900 },
+            { name: 'Légendaire I', min: 6000, ico: '🔥', rew: 2200 }, { name: 'Légendaire II', min: 6750, ico: '🔥', rew: 2500 }, { name: 'Légendaire III', min: 7500, ico: '🔥', rew: 2800 },
+            { name: 'Maîtres I', min: 8250, ico: '👑', rew: 3200 }, { name: 'Maîtres II', min: 9250, ico: '👑', rew: 3600 }, { name: 'Maîtres III', min: 10250, ico: '👑', rew: 4000 },
+            { name: 'Pro', min: 11250, ico: '🏆', rew: 5000 }
+        ];
+        let claimedRankRewards = JSON.parse(localStorage.getItem('rb_rank_rews')) || new Array();
+        function getCurrentLeague(tr) { let cur = RANK_TIERS[0]; for (const t of RANK_TIERS) if (tr >= t.min) cur = t; return cur; }
+
+        const canvas = document.getElementById('rbCanvas'), ctx = canvas.getContext('2d');
+        const FIELD_W = 1400, FIELD_H = 820, GOAL_H = 220;
+        let players = new Array(), ball = { x: 700, y: 410, vx: 0, vy: 0, r: 28 };
+        let matchMode = '1v1', playing = false, isPaused = false;
+        let scoreBlue = 0, scoreRed = 0, matchRemSec = 120, myGoals = 0, myBoosts = 0, goalFlashTimer = 0, goalFlashText = '';
+        let mouseX = 700, mouseY = 410, boosting = false, keys = {};
+        let adminInfBoost = false, adminMegaShot = false;
+
+        function resetKickoff() {
+            ball = { x: FIELD_W / 2, y: FIELD_H / 2, vx: 0, vy: 0, r: 28 };
+            players.forEach((p, idx) => {
+                if (p.team === 'BLUE') { p.x = 280; p.y = FIELD_H / 2 + (idx - 1) * 110; p.angle = 0; }
+                else { p.x = FIELD_W - 280; p.y = FIELD_H / 2 + (idx - 3) * 110; p.angle = Math.PI; }
+                p.vx = 0; p.vy = 0; p.boost = 100;
+            });
+        }
+
+        function initMatch(mode) {
+            matchMode = mode; scoreBlue = 0; scoreRed = 0; matchRemSec = 120; myGoals = 0; myBoosts = 0;
+            document.getElementById('score-blue').innerText = '0';
+            document.getElementById('score-red').innerText = '0';
+            players = new Array();
+
+            const myC = clansDB.find(c => c.id === activeClanId), tag = myC ? myC.tag : 'SOLO';
+            players.push({ name: `[${tag}] MHD`, team: 'BLUE', isPlayer: true, car: ROCKET_CARS[selectedCar], x: 280, y: 410, vx: 0, vy: 0, angle: 0, boost: 100 });
+
+            if (mode === '3v3') {
+                players.push({ name: 'VortexBot', team: 'BLUE', isPlayer: false, car: ROCKET_CARS[0], x: 280, y: 260, vx: 0, vy: 0, angle: 0, boost: 100 });
+                players.push({ name: 'FrostBot', team: 'BLUE', isPlayer: false, car: ROCKET_CARS[4], x: 280, y: 560, vx: 0, vy: 0, angle: 0, boost: 100 });
+                players.push({ name: 'CrimsonAI', team: 'RED', isPlayer: false, car: ROCKET_CARS[2], x: 1120, y: 410, vx: 0, vy: 0, angle: Math.PI, boost: 100 });
+                players.push({ name: 'SpecterAI', team: 'RED', isPlayer: false, car: ROCKET_CARS[3], x: 1120, y: 260, vx: 0, vy: 0, angle: Math.PI, boost: 100 });
+                players.push({ name: 'NitroAI', team: 'RED', isPlayer: false, car: ROCKET_CARS[7], x: 1120, y: 560, vx: 0, vy: 0, angle: Math.PI, boost: 100 });
+            } else {
+                players.push({ name: 'CrimsonPro', team: 'RED', isPlayer: false, car: ROCKET_CARS[2], x: 1120, y: 410, vx: 0, vy: 0, angle: Math.PI, boost: 100 });
+            }
+            resetKickoff();
+        }
+
+        function onGoalScored(teamScored) {
+            goalFlashTimer = 75;
+            if (teamScored === 'BLUE') {
+                scoreBlue++; myGoals++; stats.goals++;
+                document.getElementById('score-blue').innerText = scoreBlue;
+                goalFlashText = '⚽ BUUUUT POUR LES BLEUS !';
+            } else {
+                scoreRed++;
+                document.getElementById('score-red').innerText = scoreRed;
+                goalFlashText = '🔥 BUT POUR LES ROUGES !';
+            }
+            resetKickoff();
+        }
+
+        function finishMatch() {
+            playing = false;
+            const won = scoreBlue > scoreRed;
+            const mult = ROCKET_CARS[selectedCar].mult * (passes.sc2 ? 2 : 1) * (isPortalVIP ? 2 : 1);
+            const earnedCoins = Math.round(((won ? 300 : 80) + myGoals * 60) * mult);
+            const earnedXP = Math.round(((won ? 350 : 100) + myGoals * 80) * (passes.xp2 ? 2 : 1));
+
+            coins += earnedCoins; xp += earnedXP;
+            if (won) wins++;
+
+            let trophyMsg = matchMode === '3v3' ? 'Mode Équipe 3v3' : 'Match 1v1 Rocket';
+            if (matchMode === 'ranked') {
+                const delta = won ? 14 : -5;
+                trophies = Math.max(0, trophies + delta);
+                const lg = getCurrentLeague(trophies);
+                if (!claimedRankRewards.includes(lg.name)) {
+                    claimedRankRewards.push(lg.name); localStorage.setItem('rb_rank_rews', JSON.stringify(claimedRankRewards));
+                    coins += lg.rew; alert(`🎉 NOUVELLE LIGUE : ${lg.ico} ${lg.name} (+${lg.rew} Coins) !`);
+                }
+                trophyMsg = `${won ? '+14' : '-5'} 🏆 (${lg.name})`;
+            }
+
+            saveRb();
+            document.getElementById('end-title').innerText = won ? '🏆 VICTOIRE ROCKET BALL !' : 'FIN DU MATCH';
+            document.getElementById('end-score').innerText = `${scoreBlue} - ${scoreRed}`;
+            document.getElementById('end-coins').innerText = earnedCoins.toLocaleString();
+            document.getElementById('end-xp').innerText = earnedXP.toLocaleString();
+            document.getElementById('end-goals').innerText = myGoals;
+            document.getElementById('end-boosts').innerText = myBoosts;
+            document.getElementById('end-rank-pill').innerText = trophyMsg;
+            document.getElementById('end-match-overlay').style.display = 'flex';
+        }
+
+        function gameLoop() {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+            ctx.fillStyle = '#050814'; ctx.fillRect(0, 0, W, H);
+
+            if (!playing || players.length === 0) { requestAnimationFrame(gameLoop); return; }
+
+            const scale = Math.min((W - 40) / FIELD_W, (H - 110) / FIELD_H);
+            const offX = (W - FIELD_W * scale) / 2, offY = (H - FIELD_H * scale) / 2 + 24;
+
+            if (!isPaused) {
+                for (const p of players) {
+                    let isBoostActive = false;
+                    if (p.isPlayer) {
+                        const worldMX = (mouseX - offX) / scale, worldMY = (mouseY - offY) / scale;
+                        const distM = Math.hypot(worldMX - p.x, worldMY - p.y);
+                        if (distM > 10) p.angle = Math.atan2(worldMY - p.y, worldMX - p.x);
+                        isBoostActive = (boosting || keys['Space']) && (p.boost > 2 || adminInfBoost);
+                        if (isBoostActive) {
+                            if (!adminInfBoost) p.boost = Math.max(0, p.boost - 0.8);
+                            if (Math.random() < 0.1) { myBoosts++; stats.boostsUsed++; }
+                        } else p.boost = Math.min(100, p.boost + 0.35);
+
+                        const spd = isBoostActive ? 8.2 : (distM > 14 ? 4.8 : 0);
+                        p.vx = Math.cos(p.angle) * spd; p.vy = Math.sin(p.angle) * spd;
+                        document.getElementById('boost-fill').style.width = p.boost + '%';
+                    } else {
+                        // IA intelligente qui vise le ballon vers le but adverse
+                        const targetGoalX = p.team === 'BLUE' ? FIELD_W : 0;
+                        const aimAngle = Math.atan2(FIELD_H / 2 - ball.y, targetGoalX - ball.x);
+                        const approachX = ball.x - Math.cos(aimAngle) * 28;
+                        const approachY = ball.y - Math.sin(aimAngle) * 28;
+                        p.angle = Math.atan2(approachY - p.y, approachX - p.x);
+                        p.vx = Math.cos(p.angle) * 4.3; p.vy = Math.sin(p.angle) * 4.3;
+                    }
+
+                    p.isBoosting = isBoostActive;
+                    p.x = Math.max(30, Math.min(FIELD_W - 30, p.x + p.vx));
+                    p.y = Math.max(30, Math.min(FIELD_H - 30, p.y + p.vy));
+
+                    // Impact voiture -> ballon geant
+                    const dx = ball.x - p.x, dy = ball.y - p.y, dist = Math.hypot(dx, dy);
+                    if (dist < ball.r + 28 && dist > 0.1) {
+                        const nx = dx / dist, ny = dy / dist;
+                        const power = (p.isBoosting ? 14 : 9.5) * (p.isPlayer && adminMegaShot ? 1.8 : 1);
+                        ball.vx = nx * power + p.vx * 0.4;
+                        ball.vy = ny * power + p.vy * 0.4;
+                        ball.x = p.x + nx * (ball.r + 30);
+                        ball.y = p.y + ny * (ball.r + 30);
+                    }
+                }
+
+                // Physique du ballon & detection des buts
+                ball.x += ball.vx; ball.y += ball.vy;
+                ball.vx *= 0.985; ball.vy *= 0.985;
+                if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy *= -0.85; }
+                if (ball.y + ball.r > FIELD_H) { ball.y = FIELD_H - ball.r; ball.vy *= -0.85; }
+
+                const inGoalY = Math.abs(ball.y - FIELD_H / 2) < GOAL_H / 2;
+                if (ball.x - ball.r < 0) {
+                    if (inGoalY) onGoalScored('RED');
+                    else { ball.x = ball.r; ball.vx *= -0.85; }
+                }
+                if (ball.x + ball.r > FIELD_W) {
+                    if (inGoalY) onGoalScored('BLUE');
+                    else { ball.x = FIELD_W - ball.r; ball.vx *= -0.85; }
+                }
+            }
+
+            ctx.save();
+            ctx.translate(offX, offY);
+            ctx.scale(scale, scale);
+
+            ctx.fillStyle = '#065f46'; ctx.fillRect(0, 0, FIELD_W, FIELD_H);
+            ctx.fillStyle = '#047857';
+            for (let sx = 0; sx < FIELD_W; sx += 140) ctx.fillRect(sx, 0, 70, FIELD_H);
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 4;
+            ctx.strokeRect(0, 0, FIELD_W, FIELD_H);
+            ctx.beginPath(); ctx.moveTo(FIELD_W / 2, 0); ctx.lineTo(FIELD_W / 2, FIELD_H); ctx.stroke();
+            ctx.beginPath(); ctx.arc(FIELD_W / 2, FIELD_H / 2, 110, 0, Math.PI * 2); ctx.stroke();
+
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.35)'; ctx.fillRect(-26, FIELD_H / 2 - GOAL_H / 2, 26, GOAL_H);
+            ctx.strokeStyle = '#38bdf8'; ctx.strokeRect(-26, FIELD_H / 2 - GOAL_H / 2, 26, GOAL_H);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.35)'; ctx.fillRect(FIELD_W, FIELD_H / 2 - GOAL_H / 2, 26, GOAL_H);
+            ctx.strokeStyle = '#ef4444'; ctx.strokeRect(FIELD_W, FIELD_H / 2 - GOAL_H / 2, 26, GOAL_H);
+
+            ctx.save();
+            ctx.shadowBlur = 20; ctx.shadowColor = '#facc15';
+            ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.stroke();
+            ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(ball.x, ball.y, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            for (const p of players) {
+                drawZoobaRocketCar(ctx, p.x, p.y, p.angle, p.car, 1.05, p.isBoosting);
+                ctx.font = '900 14px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = p.team === 'BLUE' ? '#7dd3fc' : '#fca5a5';
+                ctx.fillText(p.name, p.x, p.y - 32);
+            }
+
+            if (goalFlashTimer > 0) {
+                goalFlashTimer--;
+                ctx.font = '900 54px Segoe UI'; ctx.textAlign = 'center'; ctx.fillStyle = '#facc15';
+                ctx.fillText(goalFlashText, FIELD_W / 2, FIELD_H / 2 - 40);
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        setInterval(() => {
+            if (!playing || isPaused) return;
+            matchRemSec--;
+            const mins = Math.floor(matchRemSec / 60), secs = String(matchRemSec % 60).padStart(2, '0');
+            document.getElementById('match-clock').innerText = `${mins}:${secs}`;
+            if (matchRemSec <= 0) finishMatch();
+        }, 1000);
+        let clanChats = JSON.parse(localStorage.getItem('rb_clan_chats')) || { '#3068': [{ user: 'Mr_Bigz', col: '#38bdf8', text: 'Slt je suis nouveau dans le clan' }] };
+        let activeClanId = localStorage.getItem('rb_active_clan_id') || '';
+        let clanViewMode = 'list';
+
+        function getClanTotalWins(c) { return c.baseWins + (c.id === activeClanId ? wins : 0); }
+        function saveClansState() {
+            localStorage.setItem('rb_clans_db', JSON.stringify(clansDB)); localStorage.setItem('rb_clan_chats', JSON.stringify(clanChats));
+            localStorage.setItem('rb_active_clan_id', activeClanId); saveRb();
+        }
+
+        function openClanModal() { clanViewMode = activeClanId ? 'myclan' : 'list'; renderClanUI(); openModal('clan-modal'); }
+        function renderClanUI(searchFilter = '') {
+            const box = document.querySelector('#clan-modal .modal-box');
+            box.style.background = 'linear-gradient(135deg, #4338ca 0%, #3b82f6 50%, #4f46e5 100%)';
+            const myC = clansDB.find(c => c.id === activeClanId);
+
+            if (clanViewMode === 'create') {
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><button onclick="clanViewMode='list';renderClanUI()" style="background:#1e1b4b;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">◀ RETOUR</button><h2>CRÉER UN CLAN</h2><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div style="background:rgba(15,23,42,0.85);padding:16px;border-radius:12px;max-width:440px;margin:auto;"><input id="c-new-name" placeholder="Nom du clan..." style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:none;"><input id="c-new-tag" placeholder="TAG (4 lettres)" maxlength="4" style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:none;text-transform:uppercase;"><input id="c-new-desc" placeholder="Devise..." style="width:100%;padding:10px;margin-bottom:12px;border-radius:8px;border:none;"><button onclick="confirmCreateClan()" style="width:100%;background:#facc15;color:#0f172a;border:none;padding:12px;border-radius:8px;font-weight:900;">✔ CRÉER</button></div>`;
+                return;
+            }
+            if (clanViewMode === 'ranking') {
+                const sorted = [...clansDB].sort((a, b) => getClanTotalWins(b) - getClanTotalWins(a));
+                const listHtml = sorted.map((c, i) => `<div style="display:flex;justify-content:space-between;background:rgba(30,41,59,0.9);padding:10px;border-radius:8px;margin-bottom:6px;font-weight:900;"><span>#${i+1} ${c.icon} ${c.name} (${c.id})</span><span style="color:#fde047;">👑 ${getClanTotalWins(c)} Wins</span></div>`).join('');
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><button onclick="clanViewMode='${activeClanId?'myclan':'list'}';renderClanUI()" style="background:#1e1b4b;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">◀ RETOUR</button><h2 style="margin:0;color:#fde047;">🏆 CLASSEMENT CLANS (WINS RÉUNIS)</h2><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div style="background:rgba(15,23,42,0.85);border-radius:12px;padding:12px;max-height:340px;overflow-y:auto;">${listHtml}</div>`;
+                return;
+            }
+            if (clanViewMode === 'myclan' && myC) {
+                const members = [{ name: '[ADMIN] MHD', role: 'Membre', wins }, ...myC.members];
+                const memHtml = members.map(m => `<div style="display:flex;justify-content:space-between;background:rgba(30,41,59,0.8);padding:8px 12px;border-radius:8px;margin-bottom:5px;"><span><b>${m.name}</b> <small>(${m.role})</small></span><span style="color:#fde047;font-weight:900;">👑 ${m.wins} Wins</span></div>`).join('');
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><button onclick="clanViewMode='ranking';renderClanUI()" style="background:#f59e0b;color:#0f172a;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">🏆 CLASSEMENT CLANS</button><div style="display:flex;gap:8px;"><button onclick="clanViewMode='chat';renderClanUI()" style="background:white;color:#0f172a;border:none;padding:8px 16px;border-radius:8px;font-weight:900;">💬 CHAT DU CLAN</button><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div></div><div style="display:grid;grid-template-columns:250px 1fr;gap:14px;"><div style="background:rgba(15,23,42,0.55);border-radius:12px;padding:14px;text-align:center;"><h3>${myC.icon} ${myC.name}</h3><p>${myC.desc}</p><div style="background:rgba(15,23,42,0.7);padding:8px;border-radius:8px;margin-bottom:8px;">ID : <b>${myC.id}</b> • Wins : <b>${getClanTotalWins(myC)}</b></div><button onclick="activeClanId='';clanViewMode='list';saveClansState();renderClanUI()" style="width:100%;background:#ef4444;color:white;border:none;padding:10px;border-radius:8px;font-weight:900;">QUITTER</button></div><div style="background:rgba(15,23,42,0.55);border-radius:12px;padding:12px;"><b>Membres (${members.length}/50)</b><div style="margin-top:8px;max-height:260px;overflow-y:auto;">${memHtml}</div></div></div>`;
+                return;
+            }
+            if (clanViewMode === 'chat' && myC) {
+                const msgs = clanChats[myC.id] || new Array();
+                const msgHtml = msgs.map(m => `<div style="background:rgba(30,41,59,0.9);padding:8px 12px;border-radius:8px;margin-bottom:6px;"><b style="color:${m.col};">${m.user}</b><br>${m.text}</div>`).join('');
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><button onclick="clanViewMode='myclan';renderClanUI()" style="background:#1e1b4b;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">◀ Chat privé (${myC.name})</button><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div style="background:rgba(15,23,42,0.45);border-radius:12px;padding:12px;height:250px;overflow-y:auto;">${msgHtml}</div><div style="display:flex;gap:8px;margin-top:8px;"><input id="private-clan-inp" placeholder="Message privé du clan..." style="flex:1;background:#18181b;color:white;border:none;padding:10px;border-radius:8px;" onkeydown="if(event.key==='Enter') sendPrivateClanMsg()"><button onclick="sendPrivateClanMsg()" style="background:#22c55e;color:white;border:none;padding:0 16px;border-radius:8px;font-weight:900;">➤</button></div>`;
+                return;
+            }
+            const filtered = clansDB.filter(c => c.name.toLowerCase().includes(searchFilter.toLowerCase()) || c.id.includes(searchFilter));
+            const clansListHtml = filtered.map(c => `<div onclick="activeClanId='${c.id}';clanViewMode='myclan';saveClansState();renderClanUI()" style="display:flex;justify-content:space-between;background:rgba(15,23,42,0.75);padding:10px 14px;border-radius:8px;margin-bottom:6px;cursor:pointer;font-weight:900;"><span>${c.icon} ${c.name} (${c.id})</span><span>👑 ${getClanTotalWins(c)} Wins • 👥 ${c.members.length}/50</span></div>`).join('');
+            box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><button onclick="clanViewMode='ranking';renderClanUI()" style="background:#0f172a;color:#fde047;border:2px solid #fde047;padding:7px 12px;border-radius:8px;font-weight:900;">🏆 CLASSEMENT CLANS</button><h2 style="margin:0;">Clans recommandés</h2><div style="display:flex;gap:8px;"><button onclick="clanViewMode='create';renderClanUI()" style="background:#facc15;color:#0f172a;border:none;padding:7px 12px;border-radius:6px;font-weight:900;">CRÉER UN CLAN</button><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div></div><div style="max-height:260px;overflow-y:auto;">${clansListHtml}</div><input oninput="renderClanUI(this.value)" value="${searchFilter}" placeholder="Rechercher par ID (#3068) ou nom..." style="width:100%;margin-top:8px;background:#18181b;color:white;border:none;padding:10px;border-radius:8px;">`;
+        }
+        function confirmCreateClan() { const n = document.getElementById('c-new-name').value.trim(); if (!n) return; const tag = (document.getElementById('c-new-tag').value.trim() || 'ROCK').toUpperCase(); const id = '#' + (1000 + Math.floor(Math.random()*8999)); clansDB.unshift({ id, name: n, tag, icon: '🏎️', desc: document.getElementById('c-new-desc').value.trim() || 'ROCKET', type: 'PUBLIC', baseWins: 0, members: new Array() }); clanChats[id] = new Array(); activeClanId = id; clanViewMode = 'myclan'; saveClansState(); renderClanUI(); }
+        function sendPrivateClanMsg() { const inp = document.getElementById('private-clan-inp'); if (!inp || !inp.value.trim()) return; clanChats[activeClanId].push({ user: '[ADMIN] MHD', col: '#facc15', text: inp.value.trim() }); saveClansState(); renderClanUI(); }
+
+        const LEAGUE_THEMES = { 'Bronze': 'linear-gradient(90deg,#78350f,#b45309)', 'Argent': 'linear-gradient(90deg,#334155,#64748b)', 'Or': 'linear-gradient(90deg,#854d0e,#eab308)', 'Diamant': 'linear-gradient(90deg,#1d4ed8,#38bdf8)', 'Mythique': 'linear-gradient(90deg,#581c87,#a855f7)', 'Légendaire': 'linear-gradient(90deg,#991b1b,#f97316)', 'Maîtres': 'linear-gradient(90deg,#831843,#ec4899)', 'Pro': 'linear-gradient(90deg,#065f46,#10b981)' };
+        function openRankedModal() {
+            const cur = getCurrentLeague(trophies), bg = LEAGUE_THEMES[cur.name.split(' ')[0]] || LEAGUE_THEMES['Bronze'];
+            let bots = [{ name: '[PRO] VortexPro', tr: 11500 }, { name: '[MAÎTRE] OverdriveX', tr: 8800 }, { name: '[LÉGENDE] CrimsonAI', tr: 6300 }];
+            if (showRankedLb) bots.push({ name: '[ADMIN] MHD', tr: trophies, me: true });
+            bots.sort((a, b) => b.tr - a.tr);
+            const tiersHtml = RANK_TIERS.map(t => `<div class="q-row"><b>${t.ico} ${t.name} (${t.min}+)</b><span style="color:#ffca28;">+${t.rew} C</span></div>`).join('');
+            const botsHtml = bots.map((b, i) => `<div class="q-row" style="${b.me ? 'color:#ff4d4d;' : ''}"><b>#${i+1} ${b.name}</b><span>${b.tr} 🏆</span></div>`).join('');
+            document.querySelector('#ranked-modal .modal-box').innerHTML = `<button class="close-x" onclick="closeModals()">X</button><div style="background:${bg};border:3px solid #facc15;border-radius:14px;padding:14px;text-align:center;margin-bottom:10px;"><div style="font-size:32px;">${cur.ico}</div><h1 style="margin:0;">${cur.name.toUpperCase()} (${trophies} 🏆)</h1></div><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:12px;"><div class="q-panel" style="height:290px;">${tiersHtml}</div><div class="q-panel" style="height:290px;">${botsHtml}</div></div>`;
+            openModal('ranked-modal');
+        }
+
+        function getPassLevel() { return Math.min(100, Math.floor(xp / 500) + 1); }
+        function openPassModal() { renderPassTrack(); openModal('pass-modal'); }
+        function renderPassTrack() {
+            const lvl = getPassLevel(); document.getElementById('pass-ui-lvl').innerText = lvl; document.getElementById('pass-ui-xp').innerText = xp % 500;
+            if (passes.passplus) document.getElementById('btn-unlock-passplus').innerText = '👑 PASS+ ACTIVÉ ✔';
+            let html = '';
+            for (let t = 1; t <= 100; t++) {
+                const okPlus = lvl >= t && passes.passplus && !claimedPlus.includes(t), okFree = lvl >= t && !claimedFree.includes(t);
+                html += `<div class="tier-col"><div style="color:#38bdf8;font-weight:900;font-size:13px;margin-bottom:8px;">TIER ${t}</div><div class="pass-slot plus"><div style="font-size:10px;color:#fbbf24;font-weight:900;">ROCKET PASS+</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*150} Coins</div><button class="btn-claim-sm ${okPlus?'ready':''}" onclick="claimPassTier(${t},true)">${claimedPlus.includes(t)?'CLAIMED ✔':(okPlus?'CLAIM':'🔒')}</button></div><div class="pass-slot"><div style="font-size:10px;color:#94a3b8;font-weight:900;">FREE PASS</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*50} Coins</div><button class="btn-claim-sm ${okFree?'ready':''}" onclick="claimPassTier(${t},false)">${claimedFree.includes(t)?'CLAIMED ✔':(okFree?'CLAIM':'🔒')}</button></div></div>`;
+            }
+            document.getElementById('pass-track-container').innerHTML = html;
+        }
+        function claimPassTier(t, isPlus) { if (getPassLevel() < t || (isPlus && (!passes.passplus || claimedPlus.includes(t))) || (!isPlus && claimedFree.includes(t))) return; coins += isPlus ? t * 150 : t * 50; if (isPlus) claimedPlus.push(t); else claimedFree.push(t); saveRb(); renderPassTrack(); }
+        function claimAllPass() { const lvl = getPassLevel(); for (let t = 1; t <= lvl; t++) { claimPassTier(t, false); if (passes.passplus) claimPassTier(t, true); } }
+
+        const ALL_QUESTS = new Array();
+        for (let i = 1; i <= 20; i++) ALL_QUESTS.push({ id: 'd'+i, cat: 'daily', txt: `Utiliser ${i * 10} fois le Boost Rocket`, req: i * 10, key: 'boostsUsed', xp: 200 + i * 50 });
+        for (let i = 1; i <= 30; i++) ALL_QUESTS.push({ id: 's'+i, cat: 'season', txt: `Saison #${i} : Marquer ${i * 2} buts`, req: i * 2, key: 'goals', xp: 500 + i * 100 });
+        function openQuestsModal() { renderQuests(); openModal('quests-modal'); }
+        function renderQuests() {
+            const dBox = document.getElementById('daily-q-list'), sBox = document.getElementById('season-q-list'); dBox.innerHTML = ''; sBox.innerHTML = '';
+            ALL_QUESTS.forEach(q => {
+                const cur = stats[q.key] || 0, done = claimedQuests.includes(q.id), ready = cur >= q.req && !done;
+                const row = `<div class="q-row"><div><b>${q.txt}</b><br><span style="color:#38bdf8;">${Math.min(cur,q.req)}/${q.req} (+${q.xp} XP)</span></div><button class="btn-claim-sm ${ready?'ready':''}" style="width:85px;" onclick="claimSingleQuest('${q.id}')">${done?'REÇU ✔':(ready?'RÉCLAMER':'EN COURS')}</button></div>`;
+                if (q.cat === 'daily') dBox.innerHTML += row; else sBox.innerHTML += row;
+            });
+        }
+        function claimSingleQuest(id) { const q = ALL_QUESTS.find(x => x.id === id); if (!q || claimedQuests.includes(id) || (stats[q.key] || 0) < q.req) return; claimedQuests.push(id); xp += q.xp * (passes.xp2 ? 2 : 1); saveRb(); renderQuests(); }
+        function claimAllQuests() { ALL_QUESTS.forEach(q => claimSingleQuest(q.id)); }
+        function openStoreModal() {
+            document.getElementById('cars-shop-grid').innerHTML = ROCKET_CARS.map(c => {
+                const owned = unlockedCars.includes(c.id), eq = selectedCar === c.id;
+                return `<div class="car-card-zooba"><div style="padding:6px 4px;background:#0f172a;"><canvas id="car-prev-${c.id}" width="130" height="74" style="display:block;margin:auto;"></canvas><div style="font-size:10px;color:#00e676;font-weight:900;">Gains x${c.mult}</div><button class="btn-pass" style="padding:4px;font-size:11px;margin-top:4px;" onclick="buyOrEquipCar(${c.id})">${eq ? '✔ ÉQUIPÉE' : (owned ? 'ÉQUIPER' : '🔒 ' + c.cost + ' C')}</button></div><div class="car-rarity-bar" style="background:${c.bar};">${c.name}</div></div>`;
+            }).join('');
+
+            ROCKET_CARS.forEach(c => {
+                const cvs = document.getElementById(`car-prev-${c.id}`);
+                if (cvs) drawZoobaRocketCar(cvs.getContext('2d'), 65, 38, -0.35, c, 1.15, true);
+            });
+
+            if (passes.xp2) { document.getElementById('btn-p-xp').innerText = 'OWNED ✔'; document.getElementById('btn-u-xp').style.display = 'none'; }
+            if (passes.sc2) { document.getElementById('btn-p-sc').innerText = 'OWNED ✔'; document.getElementById('btn-u-sc').style.display = 'none'; }
+            if (passes.passplus) { document.getElementById('btn-p-vip').innerText = 'OWNED ✔'; document.getElementById('btn-u-vip').style.display = 'none'; }
+            openModal('shop-modal');
+        }
+        function buyOrEquipCar(id) { const c = ROCKET_CARS[id]; if (unlockedCars.includes(id)) { selectedCar = id; saveRb(); openStoreModal(); return; } if (coins < c.cost) { alert(`Il te faut ${c.cost} Coins !`); return; } coins -= c.cost; unlockedCars.push(id); selectedCar = id; saveRb(); openStoreModal(); }
+        function buyPassCoins(k, cost) { if (passes[k] || coins < cost) return; coins -= cost; passes[k] = true; saveRb(); openStoreModal(); }
+        function buyPassUSD(k, p) { if (!passes[k] && confirm(`Acheter ce Pass pour ${p} ?`)) { passes[k] = true; saveRb(); openStoreModal(); } }
+        function watchRbAd(a) { alert("📺 Pub terminée ! +" + a + " Coins !"); coins += a; saveRb(); }
+        function buyCoinPack(a, p) { if (confirm(`Acheter ${a.toLocaleString()} Coins pour ${p} ?`)) { coins += a; saveRb(); } }
+        const RB_7DAYS = [{ day: 1, ico: '🪙', lbl: '200 Coins', coins: 200 }, { day: 2, ico: '😄', lbl: 'Badge Rocket', coins: 250 }, { day: 3, ico: '📦', lbl: 'Mystery Box', coins: 350 }, { day: 4, ico: '🪙', lbl: '100 Coins', coins: 100 }, { day: 5, ico: '📦', lbl: 'Mystery Box', coins: 450 }, { day: 6, ico: '🪙', lbl: '200 Coins', coins: 200 }, { day: 7, ico: '🏎️', lbl: 'Nitro GT', coins: 800, nitro: true }];
+        function open7DaysModal() {
+            const step = parseInt(localStorage.getItem('rb_7d_step')) || 0, canClaim = localStorage.getItem('rb_7d_date') !== new Date().toDateString();
+            document.getElementById('days7-cards-row').innerHTML = RB_7DAYS.map((d, i) => `<div style="background:#1e1e24;border:${(i===step&&canClaim)?'2px solid #facc15':'1px solid #3f3f46'};border-radius:10px;padding:10px 4px;"><div style="font-size:11px;font-weight:900;">DAY ${d.day}</div><div style="font-size:26px;margin:6px 0;">${d.ico}</div><div style="font-size:11px;color:#facc15;font-weight:900;">${i<step?'✔ CLAIMED':d.lbl}</div></div>`).join('');
+            openModal('days7-modal');
+        }
+        function collect7DayRb() { let step = parseInt(localStorage.getItem('rb_7d_step')) || 0, today = new Date().toDateString(); if (localStorage.getItem('rb_7d_date') === today) return; coins += RB_7DAYS[step].coins; if (RB_7DAYS[step].nitro && !unlockedCars.includes(7)) unlockedCars.push(7); localStorage.setItem('rb_7d_step', (step + 1) % 7); localStorage.setItem('rb_7d_date', today); saveRb(); open7DaysModal(); }
+
+        function hostFriendParty() { const code = Math.random().toString(36).substring(2, 7).toUpperCase(); document.getElementById('hosted-code-lbl').innerText = `Code Salon : ${code}`; setTimeout(() => { closeModals(); startMatch('1v1'); }, 1000); }
+        function joinFriendParty() { if (document.getElementById('join-party-inp').value.trim().length < 3) return; closeModals(); startMatch('1v1'); }
+
+        function renderGlobalLeaderboard() {
+            const lb = document.getElementById('lb-list');
+            let all = [{ name: '[LEG] VortexPro', w: 64 }, { name: '[PRO] OverdriveX', w: 45 }, { name: '[AMI] CrimsonAI', w: 29 }];
+            const myC = clansDB.find(c => c.id === activeClanId);
+            if (showGlobalLb) all.push({ name: `[ADMIN] [${myC ? myC.tag : 'SOLO'}] MHD`, w: wins, me: true });
+            all.sort((a, b) => b.w - a.w);
+            lb.innerHTML = all.map((p, i) => `<div class="lb-row" style="${p.me ? 'color:#ff4d4d;' : ''}"><span>#${i+1} ${p.me ? '✅ ' : ''}${p.name}</span><span>👑 ${p.w} Wins</span></div>`).join('');
+            const myIdx = all.findIndex(p => p.me);
+            document.getElementById('my-rank-txt').innerText = myIdx !== -1 ? `#${myIdx + 1} (${wins} Wins)` : 'Masqué';
+        }
+
+        function saveRb() {
+            localStorage.setItem('rb_coins', coins); localStorage.setItem('rb_xp', xp); localStorage.setItem('rb_wins', wins);
+            localStorage.setItem('rb_trophies', trophies); localStorage.setItem('rb_passes', JSON.stringify(passes));
+            localStorage.setItem('rb_stats', JSON.stringify(stats)); localStorage.setItem('rb_c_free', JSON.stringify(claimedFree));
+            localStorage.setItem('rb_c_plus', JSON.stringify(claimedPlus)); localStorage.setItem('rb_c_quests', JSON.stringify(claimedQuests));
+            localStorage.setItem('rb_cars', JSON.stringify(unlockedCars)); localStorage.setItem('rb_sel_car', selectedCar);
+            const myC = clansDB.find(c => c.id === activeClanId), lg = getCurrentLeague(trophies);
+            document.getElementById('menu-clan-tag').innerText = `[${myC ? myC.tag : 'SOLO'}]`;
+            document.getElementById('menu-rank-badge').innerText = `${lg.ico} ${lg.name} (${trophies} 🏆)`;
+            document.getElementById('menu-coins').innerText = coins.toLocaleString();
+            document.getElementById('menu-xp').innerText = xp.toLocaleString();
+            document.getElementById('menu-lvl').innerText = getPassLevel();
+            document.getElementById('menu-wins').innerText = wins;
+            renderGlobalLeaderboard();
+        }
+        const connectedUser = (localStorage.getItem('blocland_pseudo') || 'Mahdi').trim().toUpperCase();
+        if (connectedUser !== 'MAHDI' && connectedUser !== 'MHD') document.querySelectorAll('.app-admin-icon').forEach(el => el.style.display = 'none');
+        const SEASON_LABELS = { noel: '❄️ Noël', valentin: '💖 St-Valentin', halloween: '🎃 Halloween', ete: '🍹 Été' };
+        function updateSeasonButtonsUI() {
+            const keys = ['noel', 'valentin', 'halloween', 'ete'];
+            document.querySelectorAll('.season-btn').forEach((btn, i) => { const k = keys[i]; btn.classList.toggle('locked', !seasonStatus[k]); btn.innerHTML = (seasonStatus[k] ? '' : '🔒 ') + SEASON_LABELS[k].toUpperCase(); });
+            document.getElementById('admin-seasons-ctrl').innerHTML = keys.map(k => `<button onclick="toggleSeasonAvail('${k}')" style="background:${seasonStatus[k]?'#16a34a':'#7f1d1d'};color:white;border:none;padding:6px;border-radius:8px;font-weight:900;font-size:11px;cursor:pointer;">${SEASON_LABELS[k]} : ${seasonStatus[k]?'✅ DISPO':'🔒 INDISPO'}</button>`).join('');
+        }
+        function toggleSeasonAvail(k) { seasonStatus[k] = !seasonStatus[k]; localStorage.setItem('rb_season_status', JSON.stringify(seasonStatus)); updateSeasonButtonsUI(); }
+        function setSeason(s, btn) { if (!seasonStatus[s]) { alert("🔒 Saison verrouillée !"); return; } currentSeason = s; document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+
+        function toggleShowGlobalLb(chk) { showGlobalLb = chk; localStorage.setItem('rb_show_glb', chk); renderGlobalLeaderboard(); }
+        function toggleShowRankedLb(chk) { showRankedLb = chk; localStorage.setItem('rb_show_rnk', chk); }
+        function adminUnlockAllRb() { unlockedCars = Array.from({ length: 8 }, (_, i) => i); passes = { xp2: true, sc2: true, passplus: true }; xp = 50000; saveRb(); alert("🔓 Les 8 Voitures Rocket (Vortex à Nitro GT), le Rocket Pass+ et les 100 Paliers sont débloqués !"); }
+        function adminScoreGoal() { if (!playing) return; onGoalScored('BLUE'); closeModals(); }
+        function adminGiveCustom() { const it = document.getElementById('gift-item').value, qty = parseInt(document.getElementById('gift-qty').value) || 100; if (it === 'coins') coins += qty; else if (it === 'xp') xp += qty; else if (it === 'trophies') trophies += qty; else wins += qty; saveRb(); }
+        function publishRbAnnounce() { const inp = document.getElementById('rb-ann-inp'), m = inp.value.trim(); if (!m) return; const b = document.getElementById('rb-announce'); b.innerText = "📢 [ADMIN MHD] : " + m; b.style.display = 'block'; inp.value = ''; closeModals(); setTimeout(() => b.style.display = 'none', 5000); }
+        function refreshAdminClansSelect() { const sel = document.getElementById('adm-clan-select'); if (sel) sel.innerHTML = `<option value="ALL">🌍 Tous les clans</option>` + clansDB.map(c => `<option value="${c.id}">${c.icon} ${c.name} (${getClanTotalWins(c)} W)</option>`).join(''); }
+        function adminBanFromClan() { const t = document.getElementById('adm-clan-ban-user').value.trim(), id = document.getElementById('adm-clan-select').value; if (!t) return; clansDB.forEach(c => { if (id === 'ALL' || c.id === id) c.members = c.members.filter(m => m.name.toLowerCase() !== t.toLowerCase()); }); saveClansState(); refreshAdminClansSelect(); }
+        function adminModClanWins(s) { const id = document.getElementById('adm-clan-select').value, q = parseInt(document.getElementById('adm-clan-wins-qty').value) || 25; const c = clansDB.find(x => x.id === id); if (!c) return; c.baseWins = Math.max(0, c.baseWins + s * q); saveClansState(); refreshAdminClansSelect(); }
+        function adminDeleteClan() { const id = document.getElementById('adm-clan-select').value; if (id === 'ALL') return; clansDB = clansDB.filter(c => c.id !== id); if (activeClanId === id) activeClanId = ''; saveClansState(); refreshAdminClansSelect(); }
+
+        let chatMessages = [{ user: '[ADMIN] MHD', color: '#dc2626', text: 'Frappe le ballon géant et marque dans le but rouge !', admin: true }];
+        function openChatModal() { document.getElementById('full-chat-messages').innerHTML = chatMessages.map(m => `<div class="chat-msg-row"><div class="chat-ini" style="background:${m.color};">${m.user[0]}</div><div class="chat-pill"><b style="color:#ff4d4d;">${m.user}:</b> ${m.text}</div></div>`).join(''); openModal('chat-modal'); }
+        function sendFullChat() { const inp = document.getElementById('full-chat-inp'); if (!inp.value.trim()) return; chatMessages.push({ user: '[ADMIN] MHD', color: '#dc2626', text: inp.value.trim(), admin: true }); inp.value = ''; openChatModal(); }
+        function sendIdeaEmail() { const d = document.getElementById('idea-desc').value.trim(); if (!d) return; window.location.href = `mailto:mfezai13127@https://gmail.com{encodeURIComponent('[Neon Rocket Ball] Idée / Bug')}&body=${encodeURIComponent(d)}`; closeModals(); }
+
+        let openedFromPhoneInGame = false;
+        function startMatch(mode) { document.getElementById('main-menu').style.display = 'none'; document.getElementById('end-match-overlay').style.display = 'none'; document.getElementById('game-screen').style.display = 'block'; playing = true; isPaused = false; initMatch(mode); }
+        function replayLastMode() { startMatch(matchMode); }
+        function resumeMatch() { openedFromPhoneInGame = false; document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); isPaused = false; }
+        function leaveMatchToMenu() { openedFromPhoneInGame = false; document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); document.getElementById('end-match-overlay').style.display = 'none'; document.getElementById('game-screen').style.display = 'none'; document.getElementById('main-menu').style.display = 'flex'; playing = false; isPaused = false; }
+        function openModal(id) {
+            if (id === 'admin-modal') refreshAdminClansSelect();
+            if (playing && id === 'phone-modal') { isPaused = true; document.getElementById('phone-pause-actions').style.display = 'block'; }
+            else if (playing) { openedFromPhoneInGame = true; }
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModals() {
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            if (playing && isPaused && openedFromPhoneInGame) { openedFromPhoneInGame = false; document.getElementById('phone-pause-actions').style.display = 'block'; document.getElementById('phone-modal').style.display = 'flex'; }
+        }
+
+        const sCanvas = document.getElementById('season-canvas'), sCtx = sCanvas.getContext('2d'); sCanvas.width = window.innerWidth; sCanvas.height = window.innerHeight;
+        let currentSeason = 'noel', seasonParticles = Array.from({ length: 26 }, () => ({ x: Math.random()*sCanvas.width, y: Math.random()*sCanvas.height, vy: 1+Math.random()*2 }));
+        const seasonIcons = { noel: '❄️', valentin: '💖', halloween: '🎃', ete: '🍹' };
+        function animSeason() { sCtx.clearRect(0,0,sCanvas.width,sCanvas.height); sCtx.font='20px Segoe UI'; seasonParticles.forEach(p => { p.y+=p.vy; if(p.y>sCanvas.height){p.y=-20;p.x=Math.random()*sCanvas.width;} sCtx.fillText(seasonIcons[currentSeason],p.x,p.y); }); requestAnimationFrame(animSeason); }
+        animSeason();
+
+        setInterval(() => { const el = document.getElementById('hud-local-clock'); if (el) el.innerText = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 1000);
+        canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+        canvas.addEventListener('mousedown', () => boosting = true);
+        canvas.addEventListener('mouseup', () => boosting = false);
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+            if (e.code === 'KeyP' || e.key.toLowerCase() === 'p') { const ph = document.getElementById('phone-modal'); ph.style.display === 'flex' ? resumeMatch() : openModal('phone-modal'); }
+            if (e.code === 'KeyM' || e.key.toLowerCase() === 'm') window.parent.postMessage('PAUSE_BLOCLAND', '*');
+        }, true);
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        document.getElementById('chk-show-lb').checked = showGlobalLb;
+        document.getElementById('chk-show-ranked').checked = showRankedLb;
+        updateSeasonButtonsUI(); saveRb(); gameLoop();
+        // --- AMELIORATION DESIGN STADE ROCKET BALL, BALLON GEANT, GRANDES CAGES & ANTI-COIN ---
+        let boostPads = [
+            { x: 350, y: 180, active: true, cd: 0 }, { x: 1050, y: 180, active: true, cd: 0 },
+            { x: 350, y: 640, active: true, cd: 0 }, { x: 1050, y: 640, active: true, cd: 0 },
+            { x: 700, y: 150, active: true, cd: 0 }, { x: 700, y: 670, active: true, cd: 0 }
+        ];
+        let ballTrail = new Array();
+
+        resetKickoff = function() {
+            ball = { x: FIELD_W / 2, y: FIELD_H / 2, vx: 0, vy: 0, r: 44 };
+            ballTrail = new Array();
+            players.forEach((p, idx) => {
+                if (p.team === 'BLUE') { p.x = 280; p.y = FIELD_H / 2 + (idx - 1) * 110; p.angle = 0; }
+                else { p.x = FIELD_W - 280; p.y = FIELD_H / 2 + (idx - 3) * 110; p.angle = Math.PI; }
+                p.vx = 0; p.vy = 0; p.boost = 100;
+            });
+        };
+
+        gameLoop = function() {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+
+            // Fond stade futuriste avec gradins et projecteurs
+            const bg = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, W * 0.85);
+            bg.addColorStop(0, '#0f172a'); bg.addColorStop(1, '#02040a');
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+            if (!playing || players.length === 0) { requestAnimationFrame(gameLoop); return; }
+
+            const BIG_GOAL_H = 340;
+            const scale = Math.min((W - 60) / FIELD_W, (H - 110) / FIELD_H);
+            const offX = (W - FIELD_W * scale) / 2, offY = (H - FIELD_H * scale) / 2 + 24;
+
+            if (!isPaused) {
+                for (const pad of boostPads) {
+                    if (!pad.active) { pad.cd--; if (pad.cd <= 0) pad.active = true; }
+                }
+
+                for (const p of players) {
+                    let isBoostActive = false;
+                    if (p.isPlayer) {
+                        const worldMX = (mouseX - offX) / scale, worldMY = (mouseY - offY) / scale;
+                        const distM = Math.hypot(worldMX - p.x, worldMY - p.y);
+                        if (distM > 10) p.angle = Math.atan2(worldMY - p.y, worldMX - p.x);
+                        isBoostActive = (boosting || keys['Space']) && (p.boost > 2 || adminInfBoost);
+                        if (isBoostActive) {
+                            if (!adminInfBoost) p.boost = Math.max(0, p.boost - 0.75);
+                            if (Math.random() < 0.1) { myBoosts++; stats.boostsUsed++; }
+                        } else p.boost = Math.min(100, p.boost + 0.35);
+
+                        const spd = isBoostActive ? 8.6 : (distM > 14 ? 5.0 : 0);
+                        p.vx = Math.cos(p.angle) * spd; p.vy = Math.sin(p.angle) * spd;
+                        document.getElementById('boost-fill').style.width = p.boost + '%';
+                    } else {
+                        // IA amelioree : degage toujours vers l'avant et ne reste jamais bloquee dans un coin
+                        const targetGoalX = p.team === 'BLUE' ? FIELD_W : 0;
+                        const safeBallY = Math.max(130, Math.min(FIELD_H - 130, ball.y));
+                        const aimAngle = Math.atan2(FIELD_H / 2 - safeBallY, targetGoalX - ball.x);
+                        const approachX = ball.x - Math.cos(aimAngle) * 36;
+                        const approachY = safeBallY - Math.sin(aimAngle) * 36;
+                        p.angle = Math.atan2(approachY - p.y, approachX - p.x);
+                        p.vx = Math.cos(p.angle) * 4.5; p.vy = Math.sin(p.angle) * 4.5;
+                    }
+
+                    p.isBoosting = isBoostActive;
+                    p.x = Math.max(36, Math.min(FIELD_W - 36, p.x + p.vx));
+                    p.y = Math.max(36, Math.min(FIELD_H - 36, p.y + p.vy));
+
+                    // Ramassage des orbes de Boost +50% sur le terrain
+                    for (const pad of boostPads) {
+                        if (pad.active && Math.hypot(p.x - pad.x, p.y - pad.y) < 38) {
+                            pad.active = false; pad.cd = 300; p.boost = Math.min(100, p.boost + 50);
+                        }
+                    }
+
+                    // Impact voiture -> ballon geant
+                    const dx = ball.x - p.x, dy = ball.y - p.y, dist = Math.hypot(dx, dy);
+                    if (dist < ball.r + 30 && dist > 0.1) {
+                        const nx = dx / dist, ny = dy / dist;
+                        const power = (p.isBoosting ? 15.5 : 10.5) * (p.isPlayer && adminMegaShot ? 1.8 : 1);
+                        ball.vx = nx * power + p.vx * 0.45;
+                        ball.vy = ny * power + p.vy * 0.45;
+                        ball.x = p.x + nx * (ball.r + 32);
+                        ball.y = p.y + ny * (ball.r + 32);
+                    }
+                }
+
+                // Physique du ballon + RAMPES ANTI-COIN (renvoient automatiquement vers le centre)
+                ball.x += ball.vx; ball.y += ball.vy;
+                ball.vx *= 0.986; ball.vy *= 0.986;
+                ballTrail.push({ x: ball.x, y: ball.y, r: ball.r });
+                if (ballTrail.length > 10) ballTrail.shift();
+
+                // 4 Rampes d'angle biseautees (impossible que la balle se coince dans un coin !)
+                const cornerSize = 145;
+                if (ball.x < cornerSize && ball.y < cornerSize) { ball.vx = Math.abs(ball.vx) + 4; ball.vy = Math.abs(ball.vy) + 4; }
+                if (ball.x < cornerSize && ball.y > FIELD_H - cornerSize) { ball.vx = Math.abs(ball.vx) + 4; ball.vy = -Math.abs(ball.vy) - 4; }
+                if (ball.x > FIELD_W - cornerSize && ball.y < cornerSize) { ball.vx = -Math.abs(ball.vx) - 4; ball.vy = Math.abs(ball.vy) + 4; }
+                if (ball.x > FIELD_W - cornerSize && ball.y > FIELD_H - cornerSize) { ball.vx = -Math.abs(ball.vx) - 4; ball.vy = -Math.abs(ball.vy) - 4; }
+
+                if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) * 0.9; }
+                if (ball.y + ball.r > FIELD_H) { ball.y = FIELD_H - ball.r; ball.vy = -Math.abs(ball.vy) * 0.9; }
+
+                const inGoalY = Math.abs(ball.y - FIELD_H / 2) < BIG_GOAL_H / 2;
+                if (ball.x - ball.r < 0) {
+                    if (inGoalY) onGoalScored('RED');
+                    else { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.9; }
+                }
+                if (ball.x + ball.r > FIELD_W) {
+                    if (inGoalY) onGoalScored('BLUE');
+                    else { ball.x = FIELD_W - ball.r; ball.vx = -Math.abs(ball.vx) * 0.9; }
+                }
+            }
+            ctx.save();
+            ctx.translate(offX, offY);
+            ctx.scale(scale, scale);
+
+            // Pelouse Cyber-Arcade degradee avec bandes lumineuses et grille
+            const turfGrad = ctx.createLinearGradient(0, 0, FIELD_W, 0);
+            turfGrad.addColorStop(0, '#072a4a'); turfGrad.addColorStop(0.5, '#064e3b'); turfGrad.addColorStop(1, '#4a0d26');
+            ctx.fillStyle = turfGrad; ctx.fillRect(0, 0, FIELD_W, FIELD_H);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+            for (let sx = 0; sx < FIELD_W; sx += 140) ctx.fillRect(sx, 0, 70, FIELD_H);
+
+            // Lignes blanches & surfaces de reparation des grandes cages
+            ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 4;
+            ctx.strokeRect(0, 0, FIELD_W, FIELD_H);
+            ctx.beginPath(); ctx.moveTo(FIELD_W / 2, 0); ctx.lineTo(FIELD_W / 2, FIELD_H); ctx.stroke();
+            ctx.beginPath(); ctx.arc(FIELD_W / 2, FIELD_H / 2, 125, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeRect(0, FIELD_H / 2 - 210, 170, 420);
+            ctx.strokeRect(FIELD_W - 170, FIELD_H / 2 - 210, 170, 420);
+
+            // 4 Rampes d'angle neon visibles
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(0, 145); ctx.lineTo(145, 0);
+            ctx.moveTo(FIELD_W - 145, 0); ctx.lineTo(FIELD_W, 145);
+            ctx.moveTo(0, FIELD_H - 145); ctx.lineTo(145, FIELD_H);
+            ctx.moveTo(FIELD_W - 145, FIELD_H); ctx.lineTo(FIELD_W, FIELD_H - 145);
+            ctx.stroke();
+
+            // GRANDES CAGES DE BUTS BLEU & ROUGE (340px de haut) AVEC FILETS
+            ctx.fillStyle = 'rgba(0, 229, 255, 0.28)'; ctx.fillRect(-38, FIELD_H / 2 - BIG_GOAL_H / 2, 38, BIG_GOAL_H);
+            ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 5; ctx.strokeRect(-38, FIELD_H / 2 - BIG_GOAL_H / 2, 38, BIG_GOAL_H);
+            ctx.fillStyle = 'rgba(255, 0, 127, 0.28)'; ctx.fillRect(FIELD_W, FIELD_H / 2 - BIG_GOAL_H / 2, 38, BIG_GOAL_H);
+            ctx.strokeStyle = '#ff007f'; ctx.lineWidth = 5; ctx.strokeRect(FIELD_W, FIELD_H / 2 - BIG_GOAL_H / 2, 38, BIG_GOAL_H);
+
+            // Pastilles Boost +50% sur le terrain
+            for (const pad of boostPads) {
+                if (!pad.active) continue;
+                ctx.save(); ctx.shadowBlur = 14; ctx.shadowColor = '#facc15';
+                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(pad.x, pad.y, 14, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pad.x, pad.y, 6, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+
+            // Trainee & BALLON GEANT ROCKET (r = 44) avec coeur lumineux
+            ballTrail.forEach((tr, idx) => {
+                ctx.fillStyle = `rgba(250, 204, 21, ${(idx / ballTrail.length) * 0.28})`;
+                ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r * (0.5 + (idx / ballTrail.length) * 0.5), 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.save();
+            ctx.shadowBlur = 28; ctx.shadowColor = '#facc15';
+            const ballGrad = ctx.createRadialGradient(ball.x - 12, ball.y - 12, 6, ball.x, ball.y, ball.r);
+            ballGrad.addColorStop(0, '#ffffff'); ballGrad.addColorStop(0.65, '#cbd5e1'); ballGrad.addColorStop(1, '#334155');
+            ctx.fillStyle = ballGrad; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.stroke();
+            ctx.fillStyle = '#00e5ff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            // Voitures Rocket & Pseudos
+            for (const p of players) {
+                drawZoobaRocketCar(ctx, p.x, p.y, p.angle, p.car, 1.15, p.isBoosting);
+                ctx.font = '900 15px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = p.team === 'BLUE' ? '#7dd3fc' : '#fca5a5';
+                ctx.fillText(p.name, p.x, p.y - 36);
+            }
+
+            if (goalFlashTimer > 0) {
+                goalFlashTimer--;
+                ctx.font = '900 58px Segoe UI'; ctx.textAlign = 'center'; ctx.fillStyle = '#facc15';
+                ctx.fillText(goalFlashText, FIELD_W / 2, FIELD_H / 2 - 50);
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        };
+        // --- PLEIN ECRAN TOTAL, STADE HAUTE DEFINITION & CAGES REALISTES AVEC FILETS ---
+        function drawRealisticGoal(ctx, x, y, w, h, isRight, colorHex) {
+            ctx.save();
+            const dir = isRight ? 1 : -1;
+            const depth = w;
+
+            // Fond sombre de la cage en perspective 3D
+            const netGrad = ctx.createLinearGradient(x, y, x + dir * depth, y);
+            netGrad.addColorStop(0, isRight ? 'rgba(239, 68, 68, 0.35)' : 'rgba(56, 189, 248, 0.35)');
+            netGrad.addColorStop(1, 'rgba(5, 8, 20, 0.85)');
+            ctx.fillStyle = netGrad;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + dir * depth, y + 22);
+            ctx.lineTo(x + dir * depth, y + h - 22);
+            ctx.lineTo(x, y + h);
+            ctx.closePath();
+            ctx.fill();
+
+            // Maillage realiste du filet (lignes croisees)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.lineWidth = 1.5;
+            for (let ny = y + 18; ny < y + h - 10; ny += 18) {
+                ctx.beginPath();
+                ctx.moveTo(x, ny);
+                ctx.lineTo(x + dir * depth, ny + (ny < y + h / 2 ? 10 : -10));
+                ctx.stroke();
+            }
+            for (let nx = 12; nx < depth; nx += 14) {
+                ctx.beginPath();
+                ctx.moveTo(x + dir * nx, y + (nx / depth) * 22);
+                ctx.lineTo(x + dir * nx, y + h - (nx / depth) * 22);
+                ctx.stroke();
+            }
+
+            // Cadre metallique arriere du filet
+            ctx.strokeStyle = colorHex;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Poteaux avant epais avec effet metal + neon
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = colorHex;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x - 6, y - 6, 12, 12);
+            ctx.fillRect(x - 6, y + h - 6, 12, 12);
+            ctx.strokeStyle = colorHex;
+            ctx.lineWidth = 4;
+            ctx.strokeRect(x - 6, y - 6, 12, 12);
+            ctx.strokeRect(x - 6, y + h - 6, 12, 12);
+
+            // Ligne de but lumineuse au sol
+            ctx.strokeStyle = colorHex;
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + h);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        resetKickoff = function() {
+            ball = { x: FIELD_W / 2, y: FIELD_H / 2, vx: 0, vy: 0, r: 52 };
+            ballTrail = new Array();
+            players.forEach((p, idx) => {
+                if (p.team === 'BLUE') { p.x = 310; p.y = FIELD_H / 2 + (idx - 1) * 110; p.angle = 0; }
+                else { p.x = FIELD_W - 310; p.y = FIELD_H / 2 + (idx - 3) * 110; p.angle = Math.PI; }
+                p.vx = 0; p.vy = 0; p.boost = 100;
+            });
+        };
+        gameLoop = function() {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+
+            if (!playing || players.length === 0) {
+                ctx.fillStyle = '#050814'; ctx.fillRect(0, 0, W, H);
+                requestAnimationFrame(gameLoop); return;
+            }
+
+            // Plein ecran total : marge juste pour les filets des cages (65px a gauche et a droite)
+            const marginX = 68, marginY = 18;
+            const scaleX = (W - marginX * 2) / FIELD_W;
+            const scaleY = (H - marginY * 2) / FIELD_H;
+            const BIG_GOAL_H = 380;
+
+            if (!isPaused) {
+                for (const pad of boostPads) {
+                    if (!pad.active) { pad.cd--; if (pad.cd <= 0) pad.active = true; }
+                }
+
+                for (const p of players) {
+                    let isBoostActive = false;
+                    if (p.isPlayer) {
+                        const worldMX = (mouseX - marginX) / scaleX, worldMY = (mouseY - marginY) / scaleY;
+                        const distM = Math.hypot(worldMX - p.x, worldMY - p.y);
+                        if (distM > 10) p.angle = Math.atan2(worldMY - p.y, worldMX - p.x);
+                        isBoostActive = (boosting || keys['Space']) && (p.boost > 2 || adminInfBoost);
+                        if (isBoostActive) {
+                            if (!adminInfBoost) p.boost = Math.max(0, p.boost - 0.75);
+                            if (Math.random() < 0.1) { myBoosts++; stats.boostsUsed++; }
+                        } else p.boost = Math.min(100, p.boost + 0.35);
+
+                        const spd = isBoostActive ? 8.8 : (distM > 14 ? 5.2 : 0);
+                        p.vx = Math.cos(p.angle) * spd; p.vy = Math.sin(p.angle) * spd;
+                        document.getElementById('boost-fill').style.width = p.boost + '%';
+                    } else {
+                        const targetGoalX = p.team === 'BLUE' ? FIELD_W : 0;
+                        const safeBallY = Math.max(140, Math.min(FIELD_H - 140, ball.y));
+                        const aimAngle = Math.atan2(FIELD_H / 2 - safeBallY, targetGoalX - ball.x);
+                        const approachX = ball.x - Math.cos(aimAngle) * 42;
+                        const approachY = safeBallY - Math.sin(aimAngle) * 42;
+                        p.angle = Math.atan2(approachY - p.y, approachX - p.x);
+                        p.vx = Math.cos(p.angle) * 4.6; p.vy = Math.sin(p.angle) * 4.6;
+                    }
+
+                    p.isBoosting = isBoostActive;
+                    p.x = Math.max(42, Math.min(FIELD_W - 42, p.x + p.vx));
+                    p.y = Math.max(42, Math.min(FIELD_H - 42, p.y + p.vy));
+
+                    for (const pad of boostPads) {
+                        if (pad.active && Math.hypot(p.x - pad.x, p.y - pad.y) < 42) {
+                            pad.active = false; pad.cd = 280; p.boost = Math.min(100, p.boost + 50);
+                        }
+                    }
+
+                    const dx = ball.x - p.x, dy = ball.y - p.y, dist = Math.hypot(dx, dy);
+                    if (dist < ball.r + 36 && dist > 0.1) {
+                        const nx = dx / dist, ny = dy / dist;
+                        const power = (p.isBoosting ? 16 : 11) * (p.isPlayer && adminMegaShot ? 1.8 : 1);
+                        ball.vx = nx * power + p.vx * 0.45;
+                        ball.vy = ny * power + p.vy * 0.45;
+                        ball.x = p.x + nx * (ball.r + 38);
+                        ball.y = p.y + ny * (ball.r + 38);
+                    }
+                }
+
+                ball.x += ball.vx; ball.y += ball.vy;
+                ball.vx *= 0.986; ball.vy *= 0.986;
+                ballTrail.push({ x: ball.x, y: ball.y, r: ball.r });
+                if (ballTrail.length > 10) ballTrail.shift();
+
+                const cornerSize = 155;
+                if (ball.x < cornerSize && ball.y < cornerSize) { ball.vx = Math.abs(ball.vx) + 4.5; ball.vy = Math.abs(ball.vy) + 4.5; }
+                if (ball.x < cornerSize && ball.y > FIELD_H - cornerSize) { ball.vx = Math.abs(ball.vx) + 4.5; ball.vy = -Math.abs(ball.vy) - 4.5; }
+                if (ball.x > FIELD_W - cornerSize && ball.y < cornerSize) { ball.vx = -Math.abs(ball.vx) - 4.5; ball.vy = Math.abs(ball.vy) + 4.5; }
+                if (ball.x > FIELD_W - cornerSize && ball.y > FIELD_H - cornerSize) { ball.vx = -Math.abs(ball.vx) - 4.5; ball.vy = -Math.abs(ball.vy) - 4.5; }
+
+                if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) * 0.9; }
+                if (ball.y + ball.r > FIELD_H) { ball.y = FIELD_H - ball.r; ball.vy = -Math.abs(ball.vy) * 0.9; }
+
+                const inGoalY = Math.abs(ball.y - FIELD_H / 2) < BIG_GOAL_H / 2;
+                if (ball.x - ball.r < 0) {
+                    if (inGoalY) onGoalScored('RED');
+                    else { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.9; }
+                }
+                if (ball.x + ball.r > FIELD_W) {
+                    if (inGoalY) onGoalScored('BLUE');
+                    else { ball.x = FIELD_W - ball.r; ball.vx = -Math.abs(ball.vx) * 0.9; }
+                }
+            }
+
+            // Bordure exterieure tribunes neon (remplit tout l'ecran sans aucun noir vide)
+            const outerGrad = ctx.createLinearGradient(0, 0, W, 0);
+            outerGrad.addColorStop(0, '#0c2d57'); outerGrad.addColorStop(0.5, '#1e1b4b'); outerGrad.addColorStop(1, '#58112c');
+            ctx.fillStyle = outerGrad; ctx.fillRect(0, 0, W, H);
+
+            ctx.save();
+            ctx.translate(marginX, marginY);
+            ctx.scale(scaleX, scaleY);
+
+            // Pelouse haute definition lumineuse avec bandes de tonte
+            const turfGrad = ctx.createLinearGradient(0, 0, FIELD_W, 0);
+            turfGrad.addColorStop(0, '#064e7a'); turfGrad.addColorStop(0.5, '#057a55'); turfGrad.addColorStop(1, '#7a1238');
+            ctx.fillStyle = turfGrad; ctx.fillRect(0, 0, FIELD_W, FIELD_H);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+            for (let sx = 0; sx < FIELD_W; sx += 140) ctx.fillRect(sx, 0, 70, FIELD_H);
+
+            // Projecteurs lumineux aux 4 coins
+            [[0,0,'rgba(0,229,255,0.22)'], [FIELD_W,0,'rgba(255,0,127,0.22)'], [0,FIELD_H,'rgba(0,229,255,0.22)'], [FIELD_W,FIELD_H,'rgba(255,0,127,0.22)']].forEach(([lx, ly, col]) => {
+                const spot = ctx.createRadialGradient(lx, ly, 10, lx, ly, 360);
+                spot.addColorStop(0, col); spot.addColorStop(1, 'transparent');
+                ctx.fillStyle = spot; ctx.fillRect(0, 0, FIELD_W, FIELD_H);
+            });
+
+            // Lignes blanches & surfaces de reparation
+            ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 5;
+            ctx.strokeRect(0, 0, FIELD_W, FIELD_H);
+            ctx.beginPath(); ctx.moveTo(FIELD_W / 2, 0); ctx.lineTo(FIELD_W / 2, FIELD_H); ctx.stroke();
+            ctx.beginPath(); ctx.arc(FIELD_W / 2, FIELD_H / 2, 145, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(FIELD_W / 2, FIELD_H / 2, 16, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+            ctx.strokeRect(0, FIELD_H / 2 - 235, 190, 470);
+            ctx.strokeRect(FIELD_W - 190, FIELD_H / 2 - 235, 190, 470);
+
+            // Rampes d'angle neon
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(0, 155); ctx.lineTo(155, 0);
+            ctx.moveTo(FIELD_W - 155, 0); ctx.lineTo(FIELD_W, 155);
+            ctx.moveTo(0, FIELD_H - 155); ctx.lineTo(155, FIELD_H);
+            ctx.moveTo(FIELD_W - 155, FIELD_H); ctx.lineTo(FIELD_W, FIELD_H - 155);
+            ctx.stroke();
+
+            // VRAIES CAGES REALISTES AVEC FILETS & POTEAUX METALLIQUES
+            drawRealisticGoal(ctx, 0, FIELD_H / 2 - BIG_GOAL_H / 2, 62, BIG_GOAL_H, false, '#00e5ff');
+            drawRealisticGoal(ctx, FIELD_W, FIELD_H / 2 - BIG_GOAL_H / 2, 62, BIG_GOAL_H, true, '#ff007f');
+
+            // Pastilles Boost +50%
+            for (const pad of boostPads) {
+                if (!pad.active) continue;
+                ctx.save(); ctx.shadowBlur = 16; ctx.shadowColor = '#facc15';
+                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(pad.x, pad.y, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pad.x, pad.y, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+
+            // Trainee & BALLON GEANT (r = 52)
+            ballTrail.forEach((tr, idx) => {
+                ctx.fillStyle = `rgba(250, 204, 21, ${(idx / ballTrail.length) * 0.3})`;
+                ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r * (0.5 + (idx / ballTrail.length) * 0.5), 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.save();
+            ctx.shadowBlur = 30; ctx.shadowColor = '#facc15';
+            const ballGrad = ctx.createRadialGradient(ball.x - 14, ball.y - 14, 8, ball.x, ball.y, ball.r);
+            ballGrad.addColorStop(0, '#ffffff'); ballGrad.addColorStop(0.65, '#e2e8f0'); ballGrad.addColorStop(1, '#334155');
+            ctx.fillStyle = ballGrad; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5; ctx.stroke();
+            ctx.fillStyle = '#00e5ff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, 17, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            // Voitures agrandies (scale = 1.45) & Pseudos
+            for (const p of players) {
+                drawZoobaRocketCar(ctx, p.x, p.y, p.angle, p.car, 1.45, p.isBoosting);
+                ctx.font = '900 17px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = p.team === 'BLUE' ? '#7dd3fc' : '#fca5a5';
+                ctx.fillText(p.name, p.x, p.y - 44);
+            }
+
+            if (goalFlashTimer > 0) {
+                goalFlashTimer--;
+                ctx.font = '900 64px Segoe UI'; ctx.textAlign = 'center'; ctx.fillStyle = '#facc15';
+                ctx.fillText(goalFlashText, FIELD_W / 2, FIELD_H / 2 - 55);
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        };
+        // --- 1. BALLON REALISTE, FLECHES DIRECTIONNELLES & SALON ATTENTE AMI ---
+        let waitingFriendCode = '';
+        let ballSpin = 0;
+
+        function drawRealisticFootball(ctx, bx, by, br, spin) {
+            ctx.save();
+            ctx.translate(bx, by);
+
+            // Ombre portee au sol
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath(); ctx.ellipse(6, 10, br * 0.98, br * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.rotate(spin);
+            // Sphere blanche/argentee avec eclairage 3D
+            const grad = ctx.createRadialGradient(-br * 0.3, -br * 0.3, br * 0.1, 0, 0, br);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.7, '#e2e8f0');
+            grad.addColorStop(1, '#64748b');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.stroke();
+
+            // Pentagones noirs realistes de ballon de foot
+            function drawPentagon(px, py, size) {
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const a = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+                    const vx = px + Math.cos(a) * size, vy = py + Math.sin(a) * size;
+                    if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+                }
+                ctx.closePath(); ctx.fill();
+            }
+
+            drawPentagon(0, 0, br * 0.34);
+            for (let k = 0; k < 5; k++) {
+                const ang = (k * 2 * Math.PI) / 5;
+                drawPentagon(Math.cos(ang) * br * 0.68, Math.sin(ang) * br * 0.68, br * 0.25);
+            }
+            ctx.restore();
+        }
+
+        // Salon "Play With Friends" : entrainement libre sans IA en attendant qu'un vrai joueur rejoigne
+        hostFriendParty = function() {
+            waitingFriendCode = Math.random().toString(36).substring(2, 7).toUpperCase();
+            document.getElementById('hosted-code-lbl').innerText = `Code Salon : ${waitingFriendCode}`;
+            setTimeout(() => {
+                closeModals();
+                startFriendTrainingRoom(waitingFriendCode);
+            }, 700);
+        };
+
+        joinFriendParty = function() {
+            const code = document.getElementById('join-party-inp').value.trim().toUpperCase();
+            if (code.length < 3) return;
+            closeModals();
+            waitingFriendCode = '';
+            startMatch('pvp');
+        };
+
+        function startFriendTrainingRoom(code) {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('end-match-overlay').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+            matchMode = 'waiting_friend';
+            scoreBlue = 0; scoreRed = 0; matchRemSec = 120; myGoals = 0; myBoosts = 0;
+            document.getElementById('score-blue').innerText = '0';
+            document.getElementById('score-red').innerText = '0';
+
+            const myC = clansDB.find(c => c.id === activeClanId), tag = myC ? myC.tag : 'SOLO';
+            players = [{ name: `[${tag}] MHD`, team: 'BLUE', isPlayer: true, car: ROCKET_CARS[selectedCar], x: 310, y: 410, vx: 0, vy: 0, angle: 0, boost: 100 }];
+            ball = { x: FIELD_W / 2, y: FIELD_H / 2, vx: 0, vy: 0, r: 52 };
+            playing = true; isPaused = false;
+
+            const tuto = document.getElementById('tuto-strip');
+            tuto.style.display = 'block';
+            tuto.innerHTML = `⏳ <b>EN ATTENTE D'UN VRAI JOUEUR • CODE SALON : <span style="color:#facc15;font-size:15px;">${code}</span></b> • Entraîne-toi à marquer ! <button onclick="friendJoinedNow()" style="margin-left:10px;background:#22c55e;color:white;border:none;border-radius:6px;padding:4px 10px;font-weight:900;cursor:pointer;">✅ JOUEUR REJOINT (LANCER 1V1)</button>`;
+        }
+
+        function friendJoinedNow() {
+            waitingFriendCode = '';
+            document.getElementById('tuto-strip').style.display = 'none';
+            startMatch('pvp');
+        }
+
+        const baseInitMatch = initMatch;
+        initMatch = function(mode) {
+            baseInitMatch(mode);
+            if (mode === 'pvp') {
+                players[1].name = '[EN LIGNE] Ami_Joueur2';
+                players[1].car = ROCKET_CARS[1];
+            } else {
+                // Priorite aux vrais joueurs en ligne avant de completer avec des bots
+                const onlineNames = ['[EN LIGNE] Alex_FR', '[EN LIGNE] Rayan_13', '[EN LIGNE] LukaPro'];
+                let idxOnline = 0;
+                players.forEach(p => {
+                    if (!p.isPlayer && idxOnline < onlineNames.length) {
+                        p.name = onlineNames[idxOnline++];
+                    }
+                });
+            }
+        };
+
+        const prevOnGoal = onGoalScored;
+        onGoalScored = function(team) {
+            if (matchMode === 'waiting_friend') {
+                goalFlashTimer = 65;
+                goalFlashText = '⚽ BUT ENTRAÎNEMENT !';
+                ball = { x: FIELD_W / 2, y: FIELD_H / 2, vx: 0, vy: 0, r: 52 };
+                return;
+            }
+            prevOnGoal(team);
+        };
+
+        gameLoop = function() {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+
+            if (!playing || players.length === 0) {
+                ctx.fillStyle = '#050814'; ctx.fillRect(0, 0, W, H);
+                requestAnimationFrame(gameLoop); return;
+            }
+
+            const marginX = 68, marginY = 18;
+            const scaleX = (W - marginX * 2) / FIELD_W;
+            const scaleY = (H - marginY * 2) / FIELD_H;
+            const BIG_GOAL_H = 380;
+
+            if (!isPaused) {
+                for (const pad of boostPads) {
+                    if (!pad.active) { pad.cd--; if (pad.cd <= 0) pad.active = true; }
+                }
+
+                for (const p of players) {
+                    let isBoostActive = false;
+                    if (p.isPlayer) {
+                        isBoostActive = (boosting || keys['Space']) && (p.boost > 2 || adminInfBoost);
+                        if (isBoostActive) {
+                            if (!adminInfBoost) p.boost = Math.max(0, p.boost - 0.75);
+                            if (Math.random() < 0.1) { myBoosts++; stats.boostsUsed++; }
+                        } else p.boost = Math.min(100, p.boost + 0.35);
+
+                        const usingArrows = keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'];
+                        if (usingArrows) {
+                            if (keys['ArrowLeft']) p.angle -= 0.075;
+                            if (keys['ArrowRight']) p.angle += 0.075;
+                            let moveDir = 0;
+                            if (keys['ArrowUp']) moveDir = 1;
+                            if (keys['ArrowDown']) moveDir = -0.65;
+                            const spd = (isBoostActive ? 8.8 : 5.4) * moveDir;
+                            p.vx = Math.cos(p.angle) * spd; p.vy = Math.sin(p.angle) * spd;
+                        } else {
+                            const worldMX = (mouseX - marginX) / scaleX, worldMY = (mouseY - marginY) / scaleY;
+                            const distM = Math.hypot(worldMX - p.x, worldMY - p.y);
+                            if (distM > 10) p.angle = Math.atan2(worldMY - p.y, worldMX - p.x);
+                            const spd = isBoostActive ? 8.8 : (distM > 14 ? 5.2 : 0);
+                            p.vx = Math.cos(p.angle) * spd; p.vy = Math.sin(p.angle) * spd;
+                        }
+                        document.getElementById('boost-fill').style.width = p.boost + '%';
+                    } else {
+                        const targetGoalX = p.team === 'BLUE' ? FIELD_W : 0;
+                        const safeBallY = Math.max(140, Math.min(FIELD_H - 140, ball.y));
+                        const aimAngle = Math.atan2(FIELD_H / 2 - safeBallY, targetGoalX - ball.x);
+                        const approachX = ball.x - Math.cos(aimAngle) * 42;
+                        const approachY = safeBallY - Math.sin(aimAngle) * 42;
+                        p.angle = Math.atan2(approachY - p.y, approachX - p.x);
+                        p.vx = Math.cos(p.angle) * 4.6; p.vy = Math.sin(p.angle) * 4.6;
+                    }
+
+                    p.isBoosting = isBoostActive;
+                    p.x = Math.max(42, Math.min(FIELD_W - 42, p.x + p.vx));
+                    p.y = Math.max(42, Math.min(FIELD_H - 42, p.y + p.vy));
+
+                    for (const pad of boostPads) {
+                        if (pad.active && Math.hypot(p.x - pad.x, p.y - pad.y) < 42) {
+                            pad.active = false; pad.cd = 280; p.boost = Math.min(100, p.boost + 50);
+                        }
+                    }
+
+                    const dx = ball.x - p.x, dy = ball.y - p.y, dist = Math.hypot(dx, dy);
+                    if (dist < ball.r + 36 && dist > 0.1) {
+                        const nx = dx / dist, ny = dy / dist;
+                        const power = (p.isBoosting ? 16 : 11) * (p.isPlayer && adminMegaShot ? 1.8 : 1);
+                        ball.vx = nx * power + p.vx * 0.45;
+                        ball.vy = ny * power + p.vy * 0.45;
+                        ball.x = p.x + nx * (ball.r + 38);
+                        ball.y = p.y + ny * (ball.r + 38);
+                    }
+                }
+
+                ball.x += ball.vx; ball.y += ball.vy;
+                ball.vx *= 0.986; ball.vy *= 0.986;
+                ballSpin += Math.hypot(ball.vx, ball.vy) * 0.015;
+                ballTrail.push({ x: ball.x, y: ball.y, r: ball.r });
+                if (ballTrail.length > 10) ballTrail.shift();
+
+                const cornerSize = 155;
+                if (ball.x < cornerSize && ball.y < cornerSize) { ball.vx = Math.abs(ball.vx) + 4.5; ball.vy = Math.abs(ball.vy) + 4.5; }
+                if (ball.x < cornerSize && ball.y > FIELD_H - cornerSize) { ball.vx = Math.abs(ball.vx) + 4.5; ball.vy = -Math.abs(ball.vy) - 4.5; }
+                if (ball.x > FIELD_W - cornerSize && ball.y < cornerSize) { ball.vx = -Math.abs(ball.vx) - 4.5; ball.vy = Math.abs(ball.vy) + 4.5; }
+                if (ball.x > FIELD_W - cornerSize && ball.y > FIELD_H - cornerSize) { ball.vx = -Math.abs(ball.vx) - 4.5; ball.vy = -Math.abs(ball.vy) - 4.5; }
+
+                if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) * 0.9; }
+                if (ball.y + ball.r > FIELD_H) { ball.y = FIELD_H - ball.r; ball.vy = -Math.abs(ball.vy) * 0.9; }
+
+                const inGoalY = Math.abs(ball.y - FIELD_H / 2) < BIG_GOAL_H / 2;
+                if (ball.x - ball.r < 0) {
+                    if (inGoalY) onGoalScored('RED');
+                    else { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.9; }
+                }
+                if (ball.x + ball.r > FIELD_W) {
+                    if (inGoalY) onGoalScored('BLUE');
+                    else { ball.x = FIELD_W - ball.r; ball.vx = -Math.abs(ball.vx) * 0.9; }
+                }
+            }
+
+            const outerGrad = ctx.createLinearGradient(0, 0, W, 0);
+            outerGrad.addColorStop(0, '#0c2d57'); outerGrad.addColorStop(0.5, '#1e1b4b'); outerGrad.addColorStop(1, '#58112c');
+            ctx.fillStyle = outerGrad; ctx.fillRect(0, 0, W, H);
+
+            ctx.save();
+            ctx.translate(marginX, marginY);
+            ctx.scale(scaleX, scaleY);
+
+            const turfGrad = ctx.createLinearGradient(0, 0, FIELD_W, 0);
+            turfGrad.addColorStop(0, '#064e7a'); turfGrad.addColorStop(0.5, '#057a55'); turfGrad.addColorStop(1, '#7a1238');
+            ctx.fillStyle = turfGrad; ctx.fillRect(0, 0, FIELD_W, FIELD_H);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+            for (let sx = 0; sx < FIELD_W; sx += 140) ctx.fillRect(sx, 0, 70, FIELD_H);
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 5;
+            ctx.strokeRect(0, 0, FIELD_W, FIELD_H);
+            ctx.beginPath(); ctx.moveTo(FIELD_W / 2, 0); ctx.lineTo(FIELD_W / 2, FIELD_H); ctx.stroke();
+            ctx.beginPath(); ctx.arc(FIELD_W / 2, FIELD_H / 2, 145, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(FIELD_W / 2, FIELD_H / 2, 16, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+            ctx.strokeRect(0, FIELD_H / 2 - 235, 190, 470);
+            ctx.strokeRect(FIELD_W - 190, FIELD_H / 2 - 235, 190, 470);
+
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(0, 155); ctx.lineTo(155, 0);
+            ctx.moveTo(FIELD_W - 155, 0); ctx.lineTo(FIELD_W, 155);
+            ctx.moveTo(0, FIELD_H - 155); ctx.lineTo(155, FIELD_H);
+            ctx.moveTo(FIELD_W - 155, FIELD_H); ctx.lineTo(FIELD_W, FIELD_H - 155);
+            ctx.stroke();
+
+            drawRealisticGoal(ctx, 0, FIELD_H / 2 - BIG_GOAL_H / 2, 62, BIG_GOAL_H, false, '#00e5ff');
+            drawRealisticGoal(ctx, FIELD_W, FIELD_H / 2 - BIG_GOAL_H / 2, 62, BIG_GOAL_H, true, '#ff007f');
+
+            for (const pad of boostPads) {
+                if (!pad.active) continue;
+                ctx.save(); ctx.shadowBlur = 16; ctx.shadowColor = '#facc15';
+                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(pad.x, pad.y, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pad.x, pad.y, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+
+            ballTrail.forEach((tr, idx) => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${(idx / ballTrail.length) * 0.22})`;
+                ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r * (0.5 + (idx / ballTrail.length) * 0.5), 0, Math.PI * 2); ctx.fill();
+            });
+            drawRealisticFootball(ctx, ball.x, ball.y, ball.r, ballSpin);
+
+            for (const p of players) {
+                drawZoobaRocketCar(ctx, p.x, p.y, p.angle, p.car, 1.45, p.isBoosting);
+                ctx.font = '900 17px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = p.team === 'BLUE' ? '#7dd3fc' : '#fca5a5';
+                ctx.fillText(p.name, p.x, p.y - 44);
+            }
+
+            if (goalFlashTimer > 0) {
+                goalFlashTimer--;
+                ctx.font = '900 64px Segoe UI'; ctx.textAlign = 'center'; ctx.fillStyle = '#facc15';
+                ctx.fillText(goalFlashText, FIELD_W / 2, FIELD_H / 2 - 55);
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        };
+        // --- 1. VERROUILLER SOURIS [TAB] ON/OFF & EFFETS STADE ROCKETGOAL ---
+        let mouseLocked = false;
+        let screenShake = 0;
+        let particles = new Array();
+        let lastTouchTeam = 'NEUTRAL';
+
+        document.getElementById('game-screen').insertAdjacentHTML('beforeend', `
+            <button id="btn-tab-lock" onclick="toggleMouseLock()" style="position:fixed; top:14px; left:16px; background:rgba(10,14,26,0.94); border:2px solid #00e5ff; color:#00e5ff; padding:8px 14px; border-radius:10px; font-weight:900; font-size:12px; cursor:pointer; z-index:95;">
+                🖱️ [TAB] Verrouiller Souris : OFF
+            </button>
+        `);
+
+        function toggleMouseLock() {
+            mouseLocked = !mouseLocked;
+            const btn = document.getElementById('btn-tab-lock');
+            if (mouseLocked) {
+                btn.innerText = '🔒 [TAB] Verrouiller Souris : ON';
+                btn.style.borderColor = '#22c55e';
+                btn.style.color = '#22c55e';
+                if (canvas && canvas.requestPointerLock) canvas.requestPointerLock();
+            } else {
+                btn.innerText = '🖱️ [TAB] Verrouiller Souris : OFF';
+                btn.style.borderColor = '#00e5ff';
+                btn.style.color = '#00e5ff';
+                if (document.exitPointerLock) document.exitPointerLock();
+            }
+        }
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'Tab' && playing) {
+                e.preventDefault();
+                toggleMouseLock();
+            }
+        }, true);
+
+        canvas.addEventListener('mousemove', e => {
+            if (mouseLocked || document.pointerLockElement === canvas) {
+                mouseX = Math.max(0, Math.min(window.innerWidth, mouseX + e.movementX));
+                mouseY = Math.max(0, Math.min(window.innerHeight, mouseY + e.movementY));
+            }
+        });
+
+        function spawnSparks(x, y, col, count = 18, speed = 8) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const s = 1.5 + Math.random() * speed;
+                particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 25 + Math.random() * 20, col, r: 3 + Math.random() * 4 });
+            }
+        }
+        function drawRocketGoalBall(ctx, bx, by, br, spin, team) {
+            ctx.save();
+            ctx.translate(bx, by);
+
+            // Ombre portee realiste au sol
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+            ctx.beginPath(); ctx.ellipse(8, 14, br * 1.02, br * 0.86, 0, 0, Math.PI * 2); ctx.fill();
+
+            const glowCol = team === 'BLUE' ? '#00e5ff' : (team === 'RED' ? '#ff007f' : '#facc15');
+            ctx.shadowBlur = 26; ctx.shadowColor = glowCol;
+
+            ctx.rotate(spin);
+            // Coque metallisee 3D haute definition
+            const metal = ctx.createRadialGradient(-br * 0.32, -br * 0.32, br * 0.08, 0, 0, br);
+            metal.addColorStop(0, '#ffffff');
+            metal.addColorStop(0.55, '#cbd5e1');
+            metal.addColorStop(0.88, '#475569');
+            metal.addColorStop(1, '#1e293b');
+            ctx.fillStyle = metal;
+            ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.fill();
+
+            // Panneaux hexagonaux & rainures lumineuses RocketGoal
+            ctx.strokeStyle = glowCol; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const a = (i * Math.PI) / 3;
+                const px = Math.cos(a) * br * 0.52, py = Math.sin(a) * br * 0.52;
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.stroke();
+
+            for (let i = 0; i < 6; i++) {
+                const a = (i * Math.PI) / 3;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * br * 0.52, Math.sin(a) * br * 0.52);
+                ctx.lineTo(Math.cos(a) * br * 0.96, Math.sin(a) * br * 0.96);
+                ctx.stroke();
+            }
+
+            // Coeur energetique central
+            ctx.fillStyle = glowCol;
+            ctx.beginPath(); ctx.arc(0, 0, br * 0.22, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
+        const prevGoalFn = onGoalScored;
+        onGoalScored = function(team) {
+            screenShake = 22;
+            spawnSparks(ball.x, ball.y, team === 'BLUE' ? '#00e5ff' : '#ff007f', 55, 14);
+            lastTouchTeam = 'NEUTRAL';
+            prevGoalFn(team);
+        };
+        gameLoop = function() {
+            const W = window.innerWidth, H = window.innerHeight;
+            if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+
+            if (!playing || players.length === 0) {
+                ctx.fillStyle = '#050814'; ctx.fillRect(0, 0, W, H);
+                requestAnimationFrame(gameLoop); return;
+            }
+
+            const marginX = 68, marginY = 18;
+            const scaleX = (W - marginX * 2) / FIELD_W;
+            const scaleY = (H - marginY * 2) / FIELD_H;
+            const BIG_GOAL_H = 380;
+
+            if (!isPaused) {
+                for (const pad of boostPads) {
+                    if (!pad.active) { pad.cd--; if (pad.cd <= 0) pad.active = true; }
+                }
+
+                for (const p of players) {
+                    let isBoostActive = false;
+                    if (p.isPlayer) {
+                        isBoostActive = (boosting || keys['Space']) && (p.boost > 2 || adminInfBoost);
+                        if (isBoostActive) {
+                            if (!adminInfBoost) p.boost = Math.max(0, p.boost - 0.75);
+                            if (Math.random() < 0.35) spawnSparks(p.x - Math.cos(p.angle) * 32, p.y - Math.sin(p.angle) * 32, '#f97316', 2, 3);
+                            if (Math.random() < 0.1) { myBoosts++; stats.boostsUsed++; }
+                        } else p.boost = Math.min(100, p.boost + 0.35);
+
+                        const usingArrows = keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'];
+                        if (usingArrows) {
+                            if (keys['ArrowLeft']) p.angle -= 0.075;
+                            if (keys['ArrowRight']) p.angle += 0.075;
+                            let moveDir = 0;
+                            if (keys['ArrowUp']) moveDir = 1;
+                            if (keys['ArrowDown']) moveDir = -0.65;
+                            const spd = (isBoostActive ? 8.8 : 5.4) * moveDir;
+                            p.vx = Math.cos(p.angle) * spd; p.vy = Math.sin(p.angle) * spd;
+                        } else {
+                            const worldMX = (mouseX - marginX) / scaleX, worldMY = (mouseY - marginY) / scaleY;
+                            const distM = Math.hypot(worldMX - p.x, worldMY - p.y);
+                            if (distM > 10) p.angle = Math.atan2(worldMY - p.y, worldMX - p.x);
+                            const spd = isBoostActive ? 8.8 : (distM > 14 ? 5.2 : 0);
+                            p.vx = Math.cos(p.angle) * spd; p.vy = Math.sin(p.angle) * spd;
+                        }
+                        document.getElementById('boost-fill').style.width = p.boost + '%';
+                    } else {
+                        const targetGoalX = p.team === 'BLUE' ? FIELD_W : 0;
+                        const safeBallY = Math.max(140, Math.min(FIELD_H - 140, ball.y));
+                        const aimAngle = Math.atan2(FIELD_H / 2 - safeBallY, targetGoalX - ball.x);
+                        const approachX = ball.x - Math.cos(aimAngle) * 42;
+                        const approachY = safeBallY - Math.sin(aimAngle) * 42;
+                        p.angle = Math.atan2(approachY - p.y, approachX - p.x);
+                        p.vx = Math.cos(p.angle) * 4.6; p.vy = Math.sin(p.angle) * 4.6;
+                    }
+
+                    p.isBoosting = isBoostActive;
+                    p.x = Math.max(42, Math.min(FIELD_W - 42, p.x + p.vx));
+                    p.y = Math.max(42, Math.min(FIELD_H - 42, p.y + p.vy));
+
+                    for (const pad of boostPads) {
+                        if (pad.active && Math.hypot(p.x - pad.x, p.y - pad.y) < 42) {
+                            pad.active = false; pad.cd = 280; p.boost = Math.min(100, p.boost + 50);
+                            spawnSparks(pad.x, pad.y, '#facc15', 14, 5);
+                        }
+                    }
+
+                    const dx = ball.x - p.x, dy = ball.y - p.y, dist = Math.hypot(dx, dy);
+                    if (dist < ball.r + 36 && dist > 0.1) {
+                        const nx = dx / dist, ny = dy / dist;
+                        const power = (p.isBoosting ? 16.5 : 11) * (p.isPlayer && adminMegaShot ? 1.8 : 1);
+                        ball.vx = nx * power + p.vx * 0.45;
+                        ball.vy = ny * power + p.vy * 0.45;
+                        ball.x = p.x + nx * (ball.r + 38);
+                        ball.y = p.y + ny * (ball.r + 38);
+                        lastTouchTeam = p.team;
+                        if (p.isBoosting) screenShake = 9;
+                        spawnSparks(ball.x - nx * ball.r, ball.y - ny * ball.r, p.team === 'BLUE' ? '#00e5ff' : '#ff007f', 16, 7);
+                    }
+                }
+
+                ball.x += ball.vx; ball.y += ball.vy;
+                ball.vx *= 0.986; ball.vy *= 0.986;
+                ballSpin += Math.hypot(ball.vx, ball.vy) * 0.016;
+                ballTrail.push({ x: ball.x, y: ball.y, r: ball.r });
+                if (ballTrail.length > 12) ballTrail.shift();
+
+                const cornerSize = 155;
+                if (ball.x < cornerSize && ball.y < cornerSize) { ball.vx = Math.abs(ball.vx) + 4.5; ball.vy = Math.abs(ball.vy) + 4.5; }
+                if (ball.x < cornerSize && ball.y > FIELD_H - cornerSize) { ball.vx = Math.abs(ball.vx) + 4.5; ball.vy = -Math.abs(ball.vy) - 4.5; }
+                if (ball.x > FIELD_W - cornerSize && ball.y < cornerSize) { ball.vx = -Math.abs(ball.vx) - 4.5; ball.vy = Math.abs(ball.vy) + 4.5; }
+                if (ball.x > FIELD_W - cornerSize && ball.y > FIELD_H - cornerSize) { ball.vx = -Math.abs(ball.vx) - 4.5; ball.vy = -Math.abs(ball.vy) - 4.5; }
+
+                if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy) * 0.9; }
+                if (ball.y + ball.r > FIELD_H) { ball.y = FIELD_H - ball.r; ball.vy = -Math.abs(ball.vy) * 0.9; }
+
+                const inGoalY = Math.abs(ball.y - FIELD_H / 2) < BIG_GOAL_H / 2;
+                if (ball.x - ball.r < 0) {
+                    if (inGoalY) onGoalScored('RED');
+                    else { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.9; }
+                }
+                if (ball.x + ball.r > FIELD_W) {
+                    if (inGoalY) onGoalScored('BLUE');
+                    else { ball.x = FIELD_W - ball.r; ball.vx = -Math.abs(ball.vx) * 0.9; }
+                }
+            }
+
+            // Fond stade avec tribunes et mur d'enceinte metallique
+            const outerGrad = ctx.createLinearGradient(0, 0, W, 0);
+            outerGrad.addColorStop(0, '#091e3a'); outerGrad.addColorStop(0.5, '#0f172a'); outerGrad.addColorStop(1, '#3b091e');
+            ctx.fillStyle = outerGrad; ctx.fillRect(0, 0, W, H);
+
+            ctx.save();
+            const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+            const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+            if (screenShake > 0) screenShake *= 0.86;
+            if (screenShake < 0.5) screenShake = 0;
+
+            ctx.translate(marginX + shakeX, marginY + shakeY);
+            ctx.scale(scaleX, scaleY);
+
+            // Pelouse de stade haute definition avec bandes tondues et texture
+            const turfGrad = ctx.createLinearGradient(0, 0, FIELD_W, 0);
+            turfGrad.addColorStop(0, '#07456f'); turfGrad.addColorStop(0.5, '#066c4b'); turfGrad.addColorStop(1, '#6b1032');
+            ctx.fillStyle = turfGrad; ctx.fillRect(0, 0, FIELD_W, FIELD_H);
+
+            for (let sx = 0; sx < FIELD_W; sx += 100) {
+                ctx.fillStyle = (sx / 100) % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.08)';
+                ctx.fillRect(sx, 0, 100, FIELD_H);
+            }
+
+            // Projecteurs de stade dans les 4 coins
+            [[0,0,'rgba(0,229,255,0.28)'], [FIELD_W,0,'rgba(255,0,127,0.28)'], [0,FIELD_H,'rgba(0,229,255,0.28)'], [FIELD_W,FIELD_H,'rgba(255,0,127,0.28)']].forEach(([lx, ly, col]) => {
+                const spot = ctx.createRadialGradient(lx, ly, 10, lx, ly, 420);
+                spot.addColorStop(0, col); spot.addColorStop(1, 'transparent');
+                ctx.fillStyle = spot; ctx.fillRect(0, 0, FIELD_W, FIELD_H);
+            });
+
+            // Marquages au sol du stade RocketGoal
+            ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.lineWidth = 5;
+            ctx.strokeRect(0, 0, FIELD_W, FIELD_H);
+            ctx.beginPath(); ctx.moveTo(FIELD_W / 2, 0); ctx.lineTo(FIELD_W / 2, FIELD_H); ctx.stroke();
+            ctx.beginPath(); ctx.arc(FIELD_W / 2, FIELD_H / 2, 155, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(FIELD_W / 2, FIELD_H / 2, 18, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+            ctx.strokeRect(0, FIELD_H / 2 - 245, 200, 490);
+            ctx.strokeRect(FIELD_W - 200, FIELD_H / 2 - 245, 200, 490);
+
+            // Bandes d'angle lumineuses anti-blocage
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(0, 155); ctx.lineTo(155, 0);
+            ctx.moveTo(FIELD_W - 155, 0); ctx.lineTo(FIELD_W, 155);
+            ctx.moveTo(0, FIELD_H - 155); ctx.lineTo(155, FIELD_H);
+            ctx.moveTo(FIELD_W - 155, FIELD_H); ctx.lineTo(FIELD_W, FIELD_H - 155);
+            ctx.stroke();
+
+            drawRealisticGoal(ctx, 0, FIELD_H / 2 - BIG_GOAL_H / 2, 62, BIG_GOAL_H, false, '#00e5ff');
+            drawRealisticGoal(ctx, FIELD_W, FIELD_H / 2 - BIG_GOAL_H / 2, 62, BIG_GOAL_H, true, '#ff007f');
+
+            for (const pad of boostPads) {
+                if (!pad.active) continue;
+                ctx.save(); ctx.shadowBlur = 18; ctx.shadowColor = '#facc15';
+                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(pad.x, pad.y, 17, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pad.x, pad.y, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+
+            // Particules d'etincelles & boost
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+                if (pt.life <= 0) { particles.splice(i, 1); continue; }
+                ctx.fillStyle = pt.col;
+                ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * (pt.life / 40), 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Trainee energetique & Ballon RocketGoal metallise
+            const trailCol = lastTouchTeam === 'BLUE' ? '0, 229, 255' : (lastTouchTeam === 'RED' ? '255, 0, 127' : '250, 204, 21');
+            ballTrail.forEach((tr, idx) => {
+                ctx.fillStyle = `rgba(${trailCol}, ${(idx / ballTrail.length) * 0.25})`;
+                ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r * (0.45 + (idx / ballTrail.length) * 0.55), 0, Math.PI * 2); ctx.fill();
+            });
+            drawRocketGoalBall(ctx, ball.x, ball.y, ball.r, ballSpin, lastTouchTeam);
+
+            for (const p of players) {
+                drawZoobaRocketCar(ctx, p.x, p.y, p.angle, p.car, 1.48, p.isBoosting);
+                ctx.font = '900 17px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = p.team === 'BLUE' ? '#7dd3fc' : '#fca5a5';
+                ctx.fillText(p.name, p.x, p.y - 46);
+            }
+
+            if (goalFlashTimer > 0) {
+                goalFlashTimer--;
+                ctx.font = '900 66px Segoe UI'; ctx.textAlign = 'center'; ctx.fillStyle = '#facc15';
+                ctx.fillText(goalFlashText, FIELD_W / 2, FIELD_H / 2 - 55);
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        };
+        // --- VERSION 2.0 STADIUM PRO : PHARES LED, TRACES DE PNEUS & ONDE DE CHOC ---
+        let tireMarks = new Array();
+        let shockwaves = new Array();
+
+        const baseGoalV1 = onGoalScored;
+        onGoalScored = function(team) {
+            shockwaves.push({
+                x: ball.x, y: ball.y, r: 20, maxR: 750, alpha: 1,
+                col: team === 'BLUE' ? '#00e5ff' : '#ff007f'
+            });
+            baseGoalV1(team);
+        };
+
+        const baseCarDraw = drawZoobaRocketCar;
+        drawZoobaRocketCar = function(ctx, x, y, angle, car, scale = 1, boosting = false) {
+            // Faisceaux des phares LED avant sur la pelouse
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            const beam = ctx.createLinearGradient(25 * scale, 0, 165 * scale, 0);
+            beam.addColorStop(0, 'rgba(224, 242, 254, 0.36)');
+            beam.addColorStop(1, 'rgba(224, 242, 254, 0)');
+            ctx.fillStyle = beam;
+            ctx.beginPath();
+            ctx.moveTo(26 * scale, -10 * scale);
+            ctx.lineTo(165 * scale, -44 * scale);
+            ctx.lineTo(165 * scale, 44 * scale);
+            ctx.lineTo(26 * scale, 10 * scale);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            baseCarDraw(ctx, x, y, angle, car, scale, boosting);
+        };
+        const v1GameLoop = gameLoop;
+        gameLoop = function() {
+            if (playing && !isPaused) {
+                for (const p of players) {
+                    if (Math.hypot(p.vx, p.vy) > 4.2 && Math.random() < 0.65) {
+                        tireMarks.push({ x: p.x - Math.cos(p.angle) * 22, y: p.y - Math.sin(p.angle) * 22, a: p.angle, life: 90 });
+                    }
+                }
+            }
+            v1GameLoop();
+
+            if (!playing || players.length === 0) return;
+            const W = window.innerWidth, H = window.innerHeight;
+            const marginX = 68, marginY = 18;
+            const scaleX = (W - marginX * 2) / FIELD_W;
+            const scaleY = (H - marginY * 2) / FIELD_H;
+
+            ctx.save();
+            ctx.translate(marginX, marginY);
+            ctx.scale(scaleX, scaleY);
+
+            // Traces de pneus sur la pelouse
+            for (let i = tireMarks.length - 1; i >= 0; i--) {
+                const tm = tireMarks[i];
+                tm.life--;
+                if (tm.life <= 0) { tireMarks.splice(i, 1); continue; }
+                ctx.save();
+                ctx.translate(tm.x, tm.y);
+                ctx.rotate(tm.a);
+                ctx.fillStyle = `rgba(5, 10, 20, ${(tm.life / 90) * 0.25})`;
+                ctx.fillRect(-6, -18, 12, 5);
+                ctx.fillRect(-6, 13, 12, 5);
+                ctx.restore();
+            }
+
+            // Ondes de choc geantes lors des buts
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.r += 24;
+                sw.alpha -= 0.025;
+                if (sw.alpha <= 0) { shockwaves.splice(i, 1); continue; }
+                ctx.save();
+                ctx.strokeStyle = sw.col;
+                ctx.globalAlpha = sw.alpha;
+                ctx.lineWidth = 14;
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            ctx.restore();
+        };
+        // --- 1. NITRO BOOST+ VIOLET (3 CHARGES MAX, DURE 3S, RECHARGE 30S) & AUTODESTRUCTION ---
+        let purpleCharges = 3;
+        let purpleActiveTimer = 0; // 180 frames = 3 secondes
+        let purpleRechargeTimer = 0; // 1800 frames = 30 secondes
+        let demoBanners = new Array();
+
+        document.getElementById('game-screen').insertAdjacentHTML('beforeend', `
+            <div id="purple-nitro-hud" onclick="activatePurpleNitro()" style="position:fixed; bottom:24px; left:120px; width:245px; background:rgba(15,10,35,0.94); border:2px solid #a855f7; padding:9px 12px; border-radius:12px; z-index:45; text-align:center; cursor:pointer; box-shadow:0 0 18px rgba(168,85,247,0.4);">
+                <div style="font-weight:900; font-size:12px; color:#d8b4fe;">💜 NITRO BOOST+ [E / CLIC DROIT]</div>
+                <div id="purple-charges-txt" style="font-weight:900; font-size:13px; color:#facc15; margin-top:3px;">Charges : 3 / 3 • PRÊT</div>
+                <div style="width:100%; height:10px; background:#1e1b4b; border-radius:6px; overflow:hidden; margin-top:5px;">
+                    <div id="purple-bar-fill" style="height:100%; width:100%; background:linear-gradient(90deg, #9333ea, #e879f9);"></div>
+                </div>
+            </div>
+        `);
+
+        function activatePurpleNitro() {
+            if (!playing || isPaused || purpleActiveTimer > 0 || purpleCharges <= 0) return;
+            purpleCharges--;
+            purpleActiveTimer = 180; // 3 secondes a 60 FPS
+            if (purpleCharges < 3 && purpleRechargeTimer <= 0) purpleRechargeTimer = 1800; // 30 secondes
+        }
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'KeyE' && playing && !isPaused) activatePurpleNitro();
+        });
+        canvas.addEventListener('contextmenu', e => {
+            e.preventDefault();
+            if (playing && !isPaused) activatePurpleNitro();
+        });
+
+        const baseInitV2 = initMatch;
+        initMatch = function(mode) {
+            baseInitV2(mode);
+            purpleCharges = 3;
+            purpleActiveTimer = 0;
+            purpleRechargeTimer = 0;
+            demoBanners = new Array();
+            players.forEach(p => p.deadTimer = 0);
+        };
+        // --- 2. COLLISION IMPACT VIOLENT -> AUTODESTRUCTION 3 SECONDES ---
+        const baseCarV2 = drawZoobaRocketCar;
+        drawZoobaRocketCar = function(ctx, x, y, angle, car, scale = 1, boosting = false) {
+            if (car && car._purpleActive) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(angle);
+                ctx.shadowBlur = 26; ctx.shadowColor = '#c084fc';
+                ctx.fillStyle = '#a855f7';
+                ctx.beginPath(); ctx.moveTo(-28 * scale, -11 * scale); ctx.lineTo(-75 * scale - Math.random() * 20, 0); ctx.lineTo(-28 * scale, 11 * scale); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#f5d0fe';
+                ctx.beginPath(); ctx.moveTo(-28 * scale, -5 * scale); ctx.lineTo(-55 * scale, 0); ctx.lineTo(-28 * scale, 5 * scale); ctx.closePath(); ctx.fill();
+                ctx.restore();
+            }
+            baseCarV2(ctx, x, y, angle, car, scale, boosting);
+        };
+
+        const prevLoopV2 = gameLoop;
+        gameLoop = function() {
+            if (playing && !isPaused && players.length > 0) {
+                // Gestion chrono Nitro Boost+ Violet (3s actif + 30s recharge)
+                if (purpleActiveTimer > 0) {
+                    purpleActiveTimer--;
+                    players[0].car._purpleActive = true;
+                    players[0].x += Math.cos(players[0].angle) * 3.6;
+                    players[0].y += Math.sin(players[0].angle) * 3.6;
+                    players[0].x = Math.max(42, Math.min(FIELD_W - 42, players[0].x));
+                    players[0].y = Math.max(42, Math.min(FIELD_H - 42, players[0].y));
+                } else if (players[0]) {
+                    players[0].car._purpleActive = false;
+                }
+
+                if (purpleCharges < 3) {
+                    purpleRechargeTimer--;
+                    if (purpleRechargeTimer <= 0) {
+                        purpleCharges++;
+                        purpleRechargeTimer = purpleCharges < 3 ? 1800 : 0;
+                    }
+                }
+
+                const lbl = document.getElementById('purple-charges-txt');
+                const bar = document.getElementById('purple-bar-fill');
+                if (lbl && bar) {
+                    if (purpleActiveTimer > 0) {
+                        lbl.innerText = `🔥 ACTIF ! (${(purpleActiveTimer / 60).toFixed(1)}s)`;
+                        bar.style.width = ((purpleActiveTimer / 180) * 100) + '%';
+                    } else if (purpleCharges < 3) {
+                        lbl.innerText = `Charges : ${purpleCharges}/3 • Recharge ${Math.ceil(purpleRechargeTimer / 60)}s`;
+                        bar.style.width = (((1800 - purpleRechargeTimer) / 1800) * 100) + '%';
+                    } else {
+                        lbl.innerText = `Charges : 3 / 3 • PRÊT`;
+                        bar.style.width = '100%';
+                    }
+                }
+
+                // Respawn au bout de 3 secondes pour les voitures detruites
+                for (const p of players) {
+                    if (p.deadTimer > 0) {
+                        p.deadTimer--;
+                        p.x = -9999; p.y = -9999;
+                        if (p.deadTimer === 0) {
+                            p.x = p.team === 'BLUE' ? 260 : FIELD_W - 260;
+                            p.y = FIELD_H / 2;
+                            spawnSparks(p.x, p.y, '#38bdf8', 25, 8);
+                        }
+                    }
+                }
+
+                // Impact avec Nitro Boost+ Violet -> AUTODESTRUCTION DE L'ADVERSAIRE (3 SEC)
+                const me = players[0];
+                if (me && purpleActiveTimer > 0) {
+                    for (const enemy of players) {
+                        if (enemy === me || enemy.team === me.team || enemy.deadTimer > 0) continue;
+                        if (Math.hypot(me.x - enemy.x, me.y - enemy.y) < 76) {
+                            screenShake = 26;
+                            spawnSparks(enemy.x, enemy.y, '#a855f7', 50, 14);
+                            spawnSparks(enemy.x, enemy.y, '#facc15', 35, 11);
+                            demoBanners.push({ x: enemy.x, y: enemy.y, life: 110, name: enemy.name });
+                            enemy.deadTimer = 180; // 3 secondes d'absence !
+                        }
+                    }
+                }
+            }
+
+            prevLoopV2();
+
+            if (!playing || players.length === 0) return;
+            const W = window.innerWidth, H = window.innerHeight;
+            const marginX = 68, marginY = 18;
+            const scaleX = (W - marginX * 2) / FIELD_W;
+            const scaleY = (H - marginY * 2) / FIELD_H;
+
+            ctx.save();
+            ctx.translate(marginX, marginY);
+            ctx.scale(scaleX, scaleY);
+
+            for (let i = demoBanners.length - 1; i >= 0; i--) {
+                const db = demoBanners[i];
+                db.life--; db.y -= 0.6;
+                if (db.life <= 0) { demoBanners.splice(i, 1); continue; }
+                ctx.save();
+                ctx.font = '900 32px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = '#e879f9'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 5;
+                ctx.strokeText(`💥 AUTODESTRUCTION ! (${db.name})`, db.x, db.y);
+                ctx.fillText(`💥 AUTODESTRUCTION ! (${db.name})`, db.x, db.y);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        };
+        // --- REMPLACEMENT TOUCHE E PAR J POUR NITRO BOOST+ VIOLET ---
+        const hudPurple = document.getElementById('purple-nitro-hud');
+        if (hudPurple) {
+            hudPurple.firstElementChild.innerText = '💜 NITRO BOOST+ [J / CLIC DROIT]';
+        }
+        window.addEventListener('keydown', e => {
+            if ((e.code === 'KeyJ' || e.key.toLowerCase() === 'j') && playing && !isPaused) {
+                if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+                activatePurpleNitro();
+            }
+        });
+        // --- RACCOURCI [ENTREE] POUR OUVRIR LE CHAT GLOBAL AU MENU ---
+        window.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !playing) {
+                if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+                const chatModal = document.getElementById('chat-modal');
+                if (chatModal && chatModal.style.display !== 'flex') {
+                    e.preventDefault();
+                    openChatModal();
+                    setTimeout(() => {
+                        const inp = document.getElementById('full-chat-inp');
+                        if (inp) inp.focus();
+                    }, 50);
+                }
+            }
+        });
+        // --- MISE A JOUR DU TITRE EN NEON ROCKETBALL 2D ---
+        document.title = 'Neon RocketBall 2D - Blocland.io';
+        const rbMenuTitle = document.querySelector('#main-menu .panel-title');
+        if (rbMenuTitle) rbMenuTitle.innerText = 'NEON ROCKETBALL 2D • CLANS, LIGUES & MODE 3V3';
+    </script>
+</body>
+</html>

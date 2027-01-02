@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Neon Hole.io - Blocland.io</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #070514; color: white; height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+        .arcade-bg { position: fixed; inset: 0; z-index: -2; background: radial-gradient(circle at 50% 15%, #1e1b4b 0%, #070514 75%); overflow: hidden; }
+        .neon-grid {
+            position: absolute; bottom: -20%; left: -50%; width: 200%; height: 75%;
+            background-image: linear-gradient(to right, rgba(0, 229, 255, 0.28) 2px, transparent 2px), linear-gradient(to bottom, rgba(255, 0, 128, 0.28) 2px, transparent 2px);
+            background-size: 60px 60px; transform: perspective(450px) rotateX(65deg); animation: gridMove 3s linear infinite;
+        }
+        @keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+        #season-canvas { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+        #hole-announce { display: none; position: fixed; top: 0; left: 0; right: 0; background: linear-gradient(90deg, #dc2626, #ff007f, #dc2626); color: white; text-align: center; padding: 10px; font-weight: 900; font-size: 15px; z-index: 999; }
+
+        #main-menu { display: flex; gap: 20px; width: 1080px; max-width: 96vw; z-index: 10; }
+        .panel { background: rgba(12, 18, 38, 0.93); border: 2px solid #00a8ff; border-radius: 18px; padding: 16px; flex: 1; box-shadow: 0 0 25px rgba(0, 168, 255, 0.25); }
+        .panel-title { text-align: center; color: #ffca28; font-weight: 900; font-size: 15px; margin-bottom: 10px; }
+
+        .seasons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+        .season-btn { background: #1e293b; border: 2px solid #334155; color: #cbd5e1; padding: 6px; border-radius: 10px; font-weight: 900; font-size: 11px; cursor: pointer; }
+        .season-btn.active { border-color: #00e5ff; background: #0f294a; color: white; }
+        .season-btn.locked { opacity: 0.45; cursor: not-allowed; border-color: #ef4444 !important; }
+
+        .worlds-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+        .w-btn { background: #091124; border: 2px solid #0284c7; color: white; padding: 7px 4px; border-radius: 10px; font-weight: 900; font-size: 11px; cursor: pointer; text-align: center; }
+        .w-btn.active { border-color: #22c55e; background: #064e3b; }
+        .w-btn.locked { opacity: 0.5; border-color: #ef4444; }
+
+        .btn-gold-play { width: 100%; background: linear-gradient(180deg, #b59410, #8a6d08); color: white; border: 3px solid #facc15; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 19px; cursor: pointer; text-shadow: 0 2px 4px #000; }
+        .modes-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+        .btn-3v3 { background: linear-gradient(90deg, #dc2626 0%, #7c3aed 50%, #2563eb 100%); color: white; border: 2px solid #93c5fd; padding: 8px 4px; border-radius: 9px; font-weight: 900; font-size: 11px; cursor: pointer; }
+        .btn-friends { background: #ca8a04; color: white; border: 2px solid #fde047; padding: 8px 4px; border-radius: 9px; font-weight: 900; font-size: 11px; cursor: pointer; }
+        .btn-ranked-play { width: 100%; background: linear-gradient(90deg, #9333ea, #ec4899); color: white; border: 2px solid #f472b6; padding: 8px; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; margin-bottom: 8px; }
+
+        .mid-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 8px; }
+        .btn-sub { padding: 8px 2px; border: none; border-radius: 9px; font-weight: 900; font-size: 11px; cursor: pointer; color: white; }
+        .btn-pass { width: 100%; background: linear-gradient(90deg, #ff8f00, #ffca28); color: #1a0b00; border: none; padding: 9px; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; }
+        .btn-usd { width: 100%; background: linear-gradient(180deg, #22c55e, #15803d); color: white; border: none; padding: 7px; border-radius: 10px; font-weight: 900; font-size: 12px; cursor: pointer; margin-top: 5px; }
+        .lb-list { height: 245px; overflow-y: auto; background: #070d1f; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+        .lb-row { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; font-weight: 800; }
+        .mini-chat-bar { background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .chat-bubble-ico { width: 32px; height: 28px; background: white; color: #0f172a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; position: relative; flex-shrink: 0; }
+        .chat-bubble-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; background: #ff007f; border-radius: 50%; }
+
+        #game-screen { display: none; position: fixed; inset: 0; background: #1e293b; cursor: crosshair; }
+        canvas#holeCanvas { width: 100%; height: 100%; display: block; }
+        .ingame-lb { position: fixed; top: 14px; right: 16px; width: 255px; background: rgba(10, 14, 26, 0.88); border: 2px solid #00e5ff; border-radius: 10px; padding: 8px; z-index: 40; }
+        .ingame-lb-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 900; padding: 3px 6px; margin-bottom: 2px; border-radius: 4px; background: rgba(255,255,255,0.05); }
+        .ingame-timer-box { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(10, 14, 26, 0.92); border: 2px solid #ffca28; padding: 8px 20px; border-radius: 12px; font-weight: 900; font-size: 14px; color: #ffca28; z-index: 40; text-align: center; }
+
+        /* BANNIERE TELEPORTATION MONDE SUIVANT (VERT A GAUCHE / ROUGE A DROITE) */
+        #world-tp-banner { display: none; position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.96); border: 3px solid #facc15; border-radius: 14px; padding: 12px 18px; z-index: 80; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.8); min-width: 390px; }
+        .tp-btns-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+        .btn-tp-green { background: #16a34a; color: white; border: 2px solid #86efac; padding: 9px; border-radius: 8px; font-weight: 900; font-size: 14px; cursor: pointer; }
+        .btn-tp-red { background: #dc2626; color: white; border: 2px solid #fca5a5; padding: 9px; border-radius: 8px; font-weight: 900; font-size: 14px; cursor: pointer; }
+
+        #end-match-overlay { display: none; position: fixed; inset: 0; background: rgba(7, 10, 20, 0.92); z-index: 150; align-items: center; justify-content: center; }
+        .end-card { width: 780px; max-width: 95vw; background: #0f172a; border: 3px solid #00e5ff; border-radius: 18px; padding: 24px; text-align: center; }
+        .end-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+        .end-stat-pill { background: #1e293b; border: 2px solid #0284c7; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 14px; }
+
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; z-index: 250; }
+        .modal-box { background: #0f172a; border: 2px solid #00a8ff; border-radius: 20px; padding: 20px; width: 880px; max-width: 96vw; position: relative; max-height: 92vh; overflow-y: auto; }
+        .close-x { position: absolute; top: 12px; right: 12px; background: #ef4444; color: white; border: none; width: 32px; height: 32px; border-radius: 8px; font-weight: 900; cursor: pointer; }
+        .claim-all-btn { background: linear-gradient(180deg, #22c55e, #16a34a); color: white; border: none; padding: 8px 18px; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 13px; }
+
+        .pass-track { display: flex; gap: 10px; overflow-x: auto; padding: 12px 4px; }
+        .tier-col { min-width: 138px; border: 2px solid #0284c7; border-radius: 14px; padding: 8px; background: #091124; text-align: center; flex-shrink: 0; }
+        .pass-slot { border-radius: 10px; padding: 8px 6px; margin-bottom: 8px; border: 1px solid #334155; background: #1e293b; }
+        .pass-slot.plus { border-color: #d97706; background: #291d12; }
+        .btn-claim-sm { width: 100%; padding: 5px; border: none; border-radius: 6px; font-weight: 900; font-size: 11px; margin-top: 6px; cursor: pointer; background: #334155; color: #94a3b8; }
+        .btn-claim-sm.ready { background: #22c55e; color: white; }
+
+        .quests-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+        .q-panel { background: #091124; border: 1px solid #1e3a8a; border-radius: 14px; padding: 10px; height: 350px; overflow-y: auto; }
+        .q-row { display: flex; justify-content: space-between; align-items: center; background: #131f3a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+
+        .store-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+        .store-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+        .store-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .s-card { background: #091124; border: 2px solid #0284c7; border-radius: 14px; padding: 10px 6px; text-align: center; }
+        .s-card.green { border-color: #22c55e; }
+        .s-card.gold { border-color: #f59e0b; }
+
+        .full-chat-box { background: rgba(15, 23, 42, 0.96); border: 2px solid #38bdf8; border-radius: 18px; width: 640px; max-width: 95vw; padding: 14px; }
+        .chat-msg-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+        .chat-ini { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; color: white; flex-shrink: 0; }
+        .chat-pill { background: rgba(30, 41, 59, 0.9); padding: 5px 10px; border-radius: 10px; flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="arcade-bg"><div class="neon-grid"></div></div>
+    <canvas id="season-canvas"></canvas>
+    <div id="hole-announce"></div>
+
+    <div id="main-menu">
+        <div class="panel">
+            <div class="panel-title">NEON HOLE.IO • 3 MONDES, CLANS & LIGUES</div>
+            <div style="background:#070d1f; border:2px solid #1e3a8a; border-radius:10px; padding:7px; text-align:center; font-weight:900; font-size:15px; margin-bottom:8px;">
+                <span id="menu-clan-tag" style="color:#00e5ff;">[SOLO]</span> <span id="menu-pseudo">MHD</span> • <span id="menu-rank-badge" style="color:#ffca28;">🥉 Bronze I (0 🏆)</span>
+            </div>
+
+            <div class="seasons-grid">
+                <button class="season-btn active" onclick="setSeason('noel', this)">❄️ NOËL (FLOCONS)</button>
+                <button class="season-btn" onclick="setSeason('valentin', this)">💖 ST-VALENTIN</button>
+                <button class="season-btn" onclick="setSeason('halloween', this)">🎃 HALLOWEEN</button>
+                <button class="season-btn" onclick="setSeason('ete', this)">🍹 ÉTÉ (COCKTAILS)</button>
+            </div>
+
+            <div class="worlds-3" id="worlds-selector">
+                <button class="w-btn active" id="w-btn-0" onclick="selectWorld(0)">🏙️ MONDE 1<br><small style="color:#22c55e;">Niv. 1 • x1 Gains</small></button>
+                <button class="w-btn locked" id="w-btn-1" onclick="selectWorld(1)">🌆 MONDE 2<br><small style="color:#38bdf8;">Niv. 10 • x2 Gains</small></button>
+                <button class="w-btn locked" id="w-btn-2" onclick="selectWorld(2)">🌃 MONDE 3<br><small style="color:#facc15;">Niv. 25 • x3 Gains</small></button>
+            </div>
+
+            <button class="btn-gold-play" onclick="startMatch('casual')">🕳️ PLAY (VILLE 2.5D)</button>
+            <div class="modes-2">
+                <button class="btn-3v3" onclick="startMatch('3v3')">⚔️ ÉQUIPE 3V3 (ROUGE VS BLEU)</button>
+                <button class="btn-friends" onclick="openModal('friends-party-modal')">👥 PLAY WITH FRIENDS</button>
+            </div>
+            <button class="btn-ranked-play" onclick="startMatch('ranked')">🏆 MODE CLASSÉ (RANKED • SANS RESPAWN)</button>
+
+            <div class="mid-row">
+                <button class="btn-sub" style="background:#d97706;" onclick="openRankedModal()">🏅 RANG CLASSÉ</button>
+                <button class="btn-sub" style="background:#7c3aed;" onclick="openClanModal()">🛡️ CLANS</button>
+                <button class="btn-sub" style="background:#0284c7;" onclick="openQuestsModal()">📜 QUÊTES</button>
+                <button class="btn-sub" style="background:#16a34a;" onclick="openStoreModal()">🛒 SHOP</button>
+                <button class="btn-sub" style="background:#2563eb;" onclick="openModal('phone-modal')">📱 TEL</button>
+            </div>
+
+            <button class="btn-pass" onclick="openPassModal()">🎟️ GRAVITY PASS & GRAVITY PASS+ (LVL <span id="menu-lvl">1</span>/100)</button>
+            <div style="text-align:center; margin-top:7px; font-weight:900; color:#ffca28; font-size:13px;">
+                💰 Coins : <span id="menu-coins">300</span> | ⭐ XP : <span id="menu-xp">0</span> | 👑 Wins : <span id="menu-wins">0</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">🌐 GLOBAL TOP 100 ONLINE LEADERBOARD (WINS)</div>
+            <div class="lb-list" id="lb-list"></div>
+            <div style="background:#070d1f; border:1px solid #00e5ff; border-radius:8px; padding:5px; text-align:center; font-weight:900; font-size:12px; color:#00e5ff; margin-bottom:8px;">
+                TON RANG WINS : <span id="my-rank-txt">#1 (0 Wins)</span> • EN LIGNE
+            </div>
+            <div style="text-align:center; font-size:11px; font-weight:900; color:#cbd5e1; margin-bottom:4px;">Appuyez sur <span style="color:#ff4d4d;">[Entrée]</span> pour discuter</div>
+            <div class="mini-chat-bar" onclick="openChatModal()">
+                <div class="chat-bubble-ico">•••<div class="chat-bubble-dot"></div></div>
+                <div id="mini-chat-preview" style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <span style="color:#ff4d4d;">[ADMIN] MHD:</span> Avale la ville et atteins 50% pendant 2 min !
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <canvas id="holeCanvas"></canvas>
+        <div class="ingame-timer-box" id="ingame-timer-box">🕳️ Monde 1 (x1) • Souris pour déplacer le trou noir</div>
+
+        <!-- BANNIERE TELEPORTATION MONDE SUIVANT (VERT A GAUCHE / ROUGE A DROITE) -->
+        <div id="world-tp-banner">
+            <div id="tp-banner-title" style="font-weight:900; font-size:16px; color:#facc15;">🎉 Tu as atteint le niveau du Monde 2 !</div>
+            <div class="tp-btns-row">
+                <button class="btn-tp-green" onclick="acceptWorldTeleport()">🚀 TÉLÉPORTER</button>
+                <button class="btn-tp-red" onclick="dismissWorldTeleport()">✖ RESTER</button>
+            </div>
+        </div>
+
+        <div class="ingame-lb">
+            <div style="display:flex; justify-content:space-between; font-weight:900; font-size:12px; color:#00e5ff; border-bottom:1px solid #334155; padding-bottom:4px; margin-bottom:5px;">
+                <span id="ingame-lb-title">LEADERBOARD (%)</span><span id="ingame-players-cnt">10 players</span>
+            </div>
+            <div id="ingame-lb-rows"></div>
+        </div>
+
+        <div onclick="openModal('phone-modal')" style="position:fixed; bottom:18px; left:24px; display:flex; flex-direction:column; align-items:center; cursor:pointer; z-index:90;" title="Ouvrir le téléphone [P]">
+            <div style="width:74px; height:74px; border-radius:50%; background:rgba(255,255,255,0.16); border:3px solid #ffffff; display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.6);">
+                <div style="width:44px; height:68px; background:#0ea5e9; border:3px solid #0f172a; border-radius:11px; transform:rotate(12deg) translateY(8px); display:flex; flex-direction:column; align-items:center;">
+                    <div style="width:20px; height:4px; background:#0f172a; border-radius:0 0 4px 4px; margin-bottom:4px;"></div>
+                    <div id="hud-local-clock" style="font-size:11px; font-weight:900; color:#ffffff;">19:12</div>
+                </div>
+            </div>
+            <div style="color:#ffffff; font-weight:900; font-size:17px; margin-top:-6px; text-shadow:-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;">[P]</div>
+        </div>
+    </div>
+
+    <div id="end-match-overlay">
+        <div class="end-card">
+            <h1 id="end-title" style="margin:0; color:#ffca28; font-size:32px;">FIN DE PARTIE</h1>
+            <div class="end-stats-grid">
+                <div class="end-stat-pill">⏱️ Playtime : <span id="end-time">0:00</span></div>
+                <div class="end-stat-pill" style="color:#ffca28;">🪙 Coins : +<span id="end-coins">0</span></div>
+                <div class="end-stat-pill" style="color:#00e5ff;">⭐ XP Pass : +<span id="end-xp">0</span></div>
+                <div class="end-stat-pill">🕳️ Ville Avalée : <span id="end-pct">0%</span></div>
+                <div class="end-stat-pill">🏢 Objets / Kills : <span id="end-eaten">0</span></div>
+                <div class="end-stat-pill" id="end-rank-pill" style="color:#f472b6;">🏆 Trophées : +0</div>
+            </div>
+            <div style="display:flex; gap:14px; justify-content:center; margin-top:16px;">
+                <button class="btn-gold-play" style="width:220px;" onclick="replayLastMode()">🔄 REPLAY</button>
+                <button onclick="leaveMatchToMenu()" style="width:220px; background:#334155; color:white; border:2px solid #94a3b8; border-radius:10px; font-weight:900; font-size:18px; cursor:pointer;">🏠 LEAVE GAME</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-bg" id="phone-modal">
+        <div style="background:#1e3a8a; border:4px solid #60a5fa; border-radius:32px; padding:22px 18px; width:340px;">
+            <div style="width:60px;height:8px;background:#0f172a;border-radius:10px;margin:0 auto 12px auto;"></div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:12px;">
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openStoreModal()"><div style="width:52px;height:52px;border-radius:14px;background:#16a34a;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🛒</div>Boutique</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openRankedModal()"><div style="width:52px;height:52px;border-radius:14px;background:#d97706;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🏅</div>Classé</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openClanModal()"><div style="width:52px;height:52px;border-radius:14px;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🛡️</div>Clans</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openQuestsModal()"><div style="width:52px;height:52px;border-radius:14px;background:#06b6d4;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">📋</div>Quêtes XP</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openPassModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🎟️</div>Gravity Pass</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="open7DaysModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;margin:auto;">7D</div>Daily Reward</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openChatModal()"><div style="width:52px;height:52px;border-radius:14px;background:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💬</div>Chat Global</div>
+                <div class="app-admin-icon" style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('admin-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">👑</div>Admin</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('idea-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#eab308;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💡</div>Idée / Bug</div>
+            </div>
+            <div id="phone-pause-actions" style="display:none; margin-bottom:8px; border-top:2px solid #3b82f6; padding-top:8px;">
+                <button class="btn-gold-play" style="font-size:13px; padding:8px; margin-bottom:6px;" onclick="resumeHole()">▶ REPRENDRE LA PARTIE</button>
+                <button onclick="leaveMatchToMenu()" style="width:100%; background:#ef4444; color:white; border:none; padding:8px; border-radius:10px; font-weight:900; font-size:12px; cursor:pointer;">🏠 QUITTER LA PARTIE</button>
+            </div>
+            <button class="btn-pass" style="font-size:13px; padding:9px;" onclick="resumeHole()">▶ FERMER LE TEL</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="friends-party-modal"><div class="modal-box" style="width:620px; text-align:center; background:#18181b; border-color:#ca8a04;"><div style="display:grid; grid-template-columns:1fr 2px 1fr; gap:18px; align-items:center; padding:14px;"><div><h3 style="margin-top:0;">Create a new party code</h3><button onclick="hostFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 22px; font-weight:900; font-size:15px; cursor:pointer;">Host a party</button><div id="hosted-code-lbl" style="margin-top:10px; font-weight:900; color:#facc15; font-size:16px;"></div></div><div style="background:#64748b; height:120px;"></div><div><h3 style="margin-top:0;">Join a friend</h3><div style="display:flex; gap:6px; justify-content:center; align-items:center;"><b>Party code</b><input type="text" id="join-party-inp" maxlength="6" style="width:95px; padding:8px; font-weight:900; text-transform:uppercase; text-align:center;"><button onclick="joinFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:8px 14px; font-weight:900; cursor:pointer;">OK</button></div></div></div><button onclick="closeModals()" style="background:#cbd5e1; color:#0f172a; border:none; padding:8px 24px; font-weight:900; margin-top:8px; cursor:pointer;">Cancel</button></div></div>
+    <div class="modal-bg" id="ranked-modal"><div class="modal-box" style="width:840px; border-color:#f59e0b;"></div></div>
+    <div class="modal-bg" id="clan-modal"><div class="modal-box" style="width:840px;"></div></div>
+    <div class="modal-bg" id="days7-modal"><div class="modal-box" style="width:760px; text-align:center; background:#121216; border-color:#ca8a04;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin:0; font-size:26px;">🎁 Daily Reward 🎁</h2><p style="color:#cbd5e1; margin:4px 0 12px 0; font-size:13px;">Play every day to earn extra rewards</p><div id="days7-cards-row" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:8px; margin-bottom:14px;"></div><button onclick="collect7DayHole()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 44px; border-radius:8px; font-weight:900; font-size:18px; cursor:pointer;">CLAIM!</button></div></div>
+    <div class="modal-bg" id="pass-modal"><div class="modal-box" style="width:920px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px; margin-bottom:10px;"><div><h2 style="margin:0; color:#ffca28;">🎟️ GRAVITY PASS & GRAVITY PASS+ (100 PALIERS)</h2><small style="color:#94a3b8; font-weight:bold;">Niveau : <b style="color:#00e5ff;" id="pass-ui-lvl">1</b> / 100 (<span id="pass-ui-xp">0</span> / 500 XP)</small></div><div style="display:flex; gap:10px;"><button class="claim-all-btn" onclick="claimAllPass()">✔ CLAIM ALL</button><button class="btn-pass" style="width:auto; padding:8px 14px; font-size:12px;" id="btn-unlock-passplus" onclick="buyPassCoins('passplus', 50000)">👑 GRAVITY PASS+ (50K COINS)</button></div></div><div class="pass-track" id="pass-track-container"></div></div></div>
+    <div class="modal-bg" id="quests-modal"><div class="modal-box" style="width:880px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px;"><h2 style="margin:0; color:#38bdf8;">📜 20 QUÊTES QUOTIDIENNES & 30 SAISONNIÈRES</h2><button class="claim-all-btn" onclick="claimAllQuests()">✔ CLAIM ALL</button></div><div class="quests-cols"><div class="q-panel"><div style="text-align:center; font-weight:900; color:#38bdf8; margin-bottom:8px;">📅 20 QUÊTES QUOTIDIENNES (24H)</div><div id="daily-q-list"></div></div><div class="q-panel"><div style="text-align:center; font-weight:900; color:#ffca28; margin-bottom:8px;">🏆 30 QUÊTES SAISONNIÈRES (MOIS)</div><div id="season-q-list"></div></div></div></div></div>
+    <div class="modal-bg" id="shop-modal"><div class="modal-box" style="width:900px;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin:0 0 10px 0; color:#ffca28; text-align:center;">🛒 BOUTIQUE TROUS NOIRS (MULTIPLICATEURS), PASS & COINS</h2><div class="store-6" id="skins-shop-grid"></div><div class="store-3"><div class="s-card"><b>📘 XP PASS (x2 XP)</b><button class="btn-pass" id="btn-p-xp" onclick="buyPassCoins('xp2', 5000)">5 000 COINS</button><button class="btn-usd" id="btn-u-xp" onclick="buyPassUSD('xp2', '$4.99')">OU $4.99</button></div><div class="s-card green"><b>⚡ 2x COINS PASS</b><button class="btn-pass" id="btn-p-sc" onclick="buyPassCoins('sc2', 10000)">10 000 COINS</button><button class="btn-usd" id="btn-u-sc" onclick="buyPassUSD('sc2', '$9.99')">OU $9.99</button></div><div class="s-card gold"><b style="color:#ffca28;">👑 GRAVITY PASS+</b><button class="btn-pass" id="btn-p-vip" onclick="buyPassCoins('passplus', 50000)">50 000 COINS</button><button class="btn-usd" id="btn-u-vip" onclick="buyPassUSD('passplus', '$14.99')">OU $14.99</button></div></div><div class="store-5"><div class="s-card green"><b>50 Coins</b><br><button class="claim-all-btn" style="width:100%;margin-top:4px;" onclick="watchHoleAd(50)">WATCH AD</button></div><div class="s-card gold"><b>1K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000, '$1.00')">$1.00</button></div><div class="s-card gold"><b>10K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(10000, '$10.00')">$10.00</button></div><div class="s-card gold"><b>100K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(100000, '$25.00')">$25.00</button></div><div class="s-card gold"><b>1M Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000000, '$50.00')">$50.00</button></div></div></div></div>
+    <div class="modal-bg" id="chat-modal">
+        <div class="full-chat-box">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <b>💬 Chat Global</b>
+                <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+            </div>
+            <div id="full-chat-messages" style="height:240px; overflow-y:auto; padding:6px;"></div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <input type="text" id="full-chat-inp" placeholder="Entrez du texte..." style="flex:1; background:#1e293b; border:1px solid #475569; color:white; padding:10px; border-radius:20px;" onkeydown="if(event.key==='Enter') sendFullChat()">
+                <button onclick="sendFullChat()" style="background:#00e5ff; color:#050814; border:none; width:42px; height:42px; border-radius:50%; font-weight:900; cursor:pointer;">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="idea-modal">
+        <div class="modal-box" style="width:500px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="margin-top:0;">Signaler un Bug / Idée</h2>
+            <textarea id="idea-desc" rows="4" style="width:100%; background:#091124; color:white; border:1px solid #475569; border-radius:10px; padding:10px;"></textarea>
+            <button class="btn-gold-play" style="margin-top:10px; font-size:15px;" onclick="sendIdeaEmail()">📧 ENVOYER À mfezai13127@gmail.com</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="admin-modal">
+        <div class="modal-box" style="width:600px; border-color:#00e676;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="color:#00e676; margin-top:0; text-align:center;">👑 Panneau Admin Complet — MHD</h2>
+            <div style="display:flex; gap:8px; background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px; flex-wrap:wrap; font-size:11px; font-weight:900;">
+                <label style="cursor:pointer;"><input type="checkbox" id="chk-show-lb" onchange="toggleShowGlobalLb(this.checked)"> 🏆 Score Global Wins</label>
+                <label style="cursor:pointer;"><input type="checkbox" id="chk-show-ranked" onchange="toggleShowRankedLb(this.checked)"> 🏅 Score Classé</label>
+                <label style="cursor:pointer; color:#ffca28;"><input type="checkbox" id="chk-god-mode" onchange="godMode = this.checked"> 🛡️ Mode Invincible</label>
+                <button class="btn-pass" style="width:auto; padding:4px 10px; font-size:11px; background:#22c55e; color:white;" onclick="adminUnlockEverythingHole()">🔓 TOUT DÉBLOQUER</button>
+                <button class="btn-pass" style="width:auto; padding:4px 10px; font-size:11px;" onclick="adminGrowHole()">🕳️ +30% Taille Trou</button>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e5ff; font-size:12px;">📢 Annonce Globale (5s) :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <input type="text" id="hole-ann-inp" placeholder="Annonce..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 10px;" onclick="publishHoleAnnounce()">PUBLIER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e676; font-size:12px;">🎁 Donner Coins / XP / Trophées / Wins :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <select id="gift-item" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                        <option value="coins">💰 Coins</option><option value="xp">⭐ XP Pass</option><option value="trophies">🏆 Trophées Classé</option><option value="wins">👑 Wins</option>
+                    </select>
+                    <input type="number" id="gift-qty" value="1000" min="1" style="width:85px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 12px;" onclick="adminGiveCustom()">ENVOYER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px; border:1px solid #a855f7;">
+                <b style="color:#c084fc; font-size:12px;">🛡️ Gestion Admin des Clans :</b>
+                <div style="display:flex; gap:6px; margin-top:5px;">
+                    <input type="text" id="adm-clan-ban-user" placeholder="Pseudo à bannir..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <select id="adm-clan-select" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"></select>
+                    <button class="btn-pass" style="width:auto; padding:5px 10px; background:#ef4444; color:white;" onclick="adminBanFromClan()">🔨 BAN</button>
+                </div>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <input type="number" id="adm-clan-wins-qty" value="25" style="width:65px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"> W
+                    <button class="btn-pass" style="width:auto; padding:5px 8px; background:#22c55e; color:white;" onclick="adminModClanWins(1)">+ WINS</button>
+                    <button class="btn-pass" style="width:auto; padding:5px 8px; background:#f59e0b; color:#0f172a;" onclick="adminModClanWins(-1)">- WINS</button>
+                    <button class="btn-pass" style="flex:1; padding:5px 8px; background:#991b1b; color:white;" onclick="adminDeleteClan()">🗑️ SUPPRIMER CLAN</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px;">
+                <b style="color:#ffca28; font-size:12px;">🌍 Saisons (Dispo / Indispo) :</b>
+                <div id="admin-seasons-ctrl" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        var clansDB = new Array(
+            { id: '#3068', name: 'LES AMI', tag: 'AMI', icon: '⚔️', desc: 'SALUT SAVA', type: 'PUBLIC', baseWins: 112, members: new Array({ name: 'EZE + HAY', role: 'Créateur', wins: 60 }, { name: 'Spectrum Twilight', role: 'Membre', wins: 52 }) },
+            { id: '#1024', name: 'les legendes', tag: 'LEG', icon: '🌿', desc: 'LES TROUS NOIRS', type: 'PUBLIC', baseWins: 245, members: new Array({ name: 'VoidKing', role: 'Créateur', wins: 135 }, { name: 'GravityX', role: 'Membre', wins: 110 }) }
+        );
+        
+let coins = parseInt(localStorage.getItem('hole_coins')) || 300;
+        let xp = parseInt(localStorage.getItem('hole_xp')) || 0;
+        let wins = parseInt(localStorage.getItem('hole_wins')) || 0;
+        let trophies = parseInt(localStorage.getItem('hole_trophies')) || 0;
+        let passes = JSON.parse(localStorage.getItem('hole_passes')) || { xp2: false, sc2: false, passplus: false };
+        let stats = JSON.parse(localStorage.getItem('hole_stats')) || { objectsEaten: 0, playersEaten: 0 };
+        let claimedFree = JSON.parse(localStorage.getItem('hole_c_free')) || new Array();
+        let claimedPlus = JSON.parse(localStorage.getItem('hole_c_plus')) || new Array();
+        let claimedQuests = JSON.parse(localStorage.getItem('hole_c_quests')) || new Array();
+        let showGlobalLb = localStorage.getItem('hole_show_glb') !== 'false';
+        let showRankedLb = localStorage.getItem('hole_show_rnk') !== 'false';
+        let seasonStatus = JSON.parse(localStorage.getItem('hole_season_status')) || { noel: true, valentin: false, halloween: false, ete: false };
+        let isPortalVIP = localStorage.getItem('blocland_vip_x2') === 'true';
+
+        // LES 3 MONDES (NIVEAU REQUIS & MULTIPLICATEUR COINS/XP)
+        const HOLE_WORLDS = [
+            { id: 0, name: 'Monde 1 : Centre-Ville', reqLvl: 1, mult: 1, roadCol: '#1e293b', parkCol: '#14532d' },
+            { id: 1, name: 'Monde 2 : Quartier Affaires', reqLvl: 10, mult: 2, roadCol: '#172554', parkCol: '#064e3b' },
+            { id: 2, name: 'Monde 3 : Mégalopole Néo', reqLvl: 25, mult: 3, roadCol: '#2e1065', parkCol: '#311042' }
+        ];
+        let selectedWorldIdx = 0;
+        let dismissedWorldPrompts = new Array();
+
+        function getPassLevel() { return Math.min(100, Math.floor(xp / 500) + 1); }
+
+        function updateWorldButtonsUI() {
+            const lvl = getPassLevel();
+            HOLE_WORLDS.forEach((w, i) => {
+                const btn = document.getElementById('w-btn-' + i);
+                if (!btn) return;
+                const unlocked = lvl >= w.reqLvl;
+                btn.classList.toggle('locked', !unlocked);
+                btn.classList.toggle('active', selectedWorldIdx === i);
+                btn.innerHTML = `${unlocked ? '🏙️' : '🔒'} MONDE ${i + 1}<br><small style="color:${unlocked ? '#22c55e' : '#f87171'};">Niv. ${w.reqLvl} • x${w.mult} Gains</small>`;
+            });
+        }
+
+        function selectWorld(idx) {
+            const w = HOLE_WORLDS[idx], lvl = getPassLevel();
+            if (lvl < w.reqLvl) { alert(`🔒 Il te faut atteindre le Niveau ${w.reqLvl} (tu es Niveau ${lvl}) pour débloquer le ${w.name} !`); return; }
+            selectedWorldIdx = idx;
+            updateWorldButtonsUI();
+        }
+
+        const HOLE_SKINS = [
+            { id: 0, name: 'Vortex Cyan', icon: '🌀', ring: '#00e5ff', core: '#020617', cost: 0, mult: 1.0 },
+            { id: 1, name: 'Éclipse Or', icon: '👑', ring: '#facc15', core: '#1c1917', cost: 400, mult: 1.2 },
+            { id: 2, name: 'Nébuleuse', icon: '🔮', ring: '#a855f7', core: '#090d16', cost: 1200, mult: 1.4 },
+            { id: 3, name: 'Supernova', icon: '🔥', ring: '#f97316', core: '#180505', cost: 3000, mult: 1.7 },
+            { id: 4, name: 'Abysse Vert', icon: '☣️', ring: '#22c55e', core: '#021208', cost: 7500, mult: 2.0 },
+            { id: 5, name: 'Singularity', icon: '🌈', ring: '#ff007f', core: '#000000', cost: 15000, mult: 2.5 }
+        ];
+        let unlockedSkins = JSON.parse(localStorage.getItem('hole_skins')) || new Array(0);
+        let selectedSkin = parseInt(localStorage.getItem('hole_sel_skin')) || 0;
+
+        const RANK_TIERS = [
+            { name: 'Bronze I', min: 0, ico: '🥉', rew: 100 }, { name: 'Bronze II', min: 250, ico: '🥉', rew: 150 }, { name: 'Bronze III', min: 500, ico: '🥉', rew: 200 },
+            { name: 'Argent I', min: 750, ico: '🥈', rew: 300 }, { name: 'Argent II', min: 1000, ico: '🥈', rew: 350 }, { name: 'Argent III', min: 1250, ico: '🥈', rew: 400 },
+            { name: 'Or I', min: 1500, ico: '🥇', rew: 500 }, { name: 'Or II', min: 2000, ico: '🥇', rew: 600 }, { name: 'Or III', min: 2500, ico: '🥇', rew: 700 },
+            { name: 'Diamant I', min: 3000, ico: '💎', rew: 900 }, { name: 'Diamant II', min: 3500, ico: '💎', rew: 1000 }, { name: 'Diamant III', min: 4000, ico: '💎', rew: 1200 },
+            { name: 'Mythique I', min: 4500, ico: '🔮', rew: 1500 }, { name: 'Mythique II', min: 5000, ico: '🔮', rew: 1700 }, { name: 'Mythique III', min: 5500, ico: '🔮', rew: 1900 },
+            { name: 'Légendaire I', min: 6000, ico: '🔥', rew: 2200 }, { name: 'Légendaire II', min: 6750, ico: '🔥', rew: 2500 }, { name: 'Légendaire III', min: 7500, ico: '🔥', rew: 2800 },
+            { name: 'Maîtres I', min: 8250, ico: '👑', rew: 3200 }, { name: 'Maîtres II', min: 9250, ico: '👑', rew: 3600 }, { name: 'Maîtres III', min: 10250, ico: '👑', rew: 4000 },
+            { name: 'Pro', min: 11250, ico: '🏆', rew: 5000 }
+        ];
+        let claimedRankRewards = JSON.parse(localStorage.getItem('hole_rank_rews')) || new Array();
+
+        function getCurrentLeague(tr) {
+            let cur = RANK_TIERS[0];
+            for (const t of RANK_TIERS) if (tr >= t.min) cur = t;
+            return cur;
+        }
+
+        function calcRankedTrophiesDelta(tr, placeIdx) {
+            const table = [
+                [49, [13,10,10,8,6,5,5,5,5,5]], [99, [13,10,9,7,5,4,3,2,1,-1]], [199, [13,10,9,7,4,3,2,1,0,-1]],
+                [299, [13,10,8,5,3,2,1,-1,-1,-1]], [499, [13,10,8,5,3,2,1,-1,-2,-2]], [599, [13,10,8,5,2,1,-1,-1,-2,-2]],
+                [799, [13,10,8,5,2,1,-2,-2,-3,-4]], [999, [13,10,8,5,2,1,-2,-3,-4,-5]], [1099, [13,10,8,5,1,-2,-3,-4,-5,-6]],
+                [1199, [13,10,8,5,1,-2,-3,-4,-5,-7]], [1299, [13,10,8,5,1,-2,-4,-5,-6,-8]], [1499, [13,10,8,5,1,-2,-4,-6,-7,-10]],
+                [1799, [13,10,8,5,0,-3,-5,-6,-8,-11]], [1999, [13,10,8,5,0,-3,-5,-7,-9,-12]], [2499, [10,8,6,4,-2,-3,-5,-7,-9,-12]],
+                [2599, [8,6,5,3,-2,-3,-5,-7,-9,-12]], [2699, [8,6,5,2,-2,-3,-5,-7,-9,-12]], [2799, [8,6,5,1,-2,-3,-5,-7,-9,-12]],
+                [2999, [5,4,3,0,-2,-3,-5,-7,-9,-12]], [3099, [4,3,2,0,-2,-3,-5,-7,-9,-12]], [3999, [3,2,1,-1,-2,-3,-5,-7,-9,-12]],
+                [999999, [2,1,0,-2,-3,-5,-8,-11,-14,-18]]
+            ];
+            for (const [maxT, deltas] of table) if (tr <= maxT) return deltas[placeIdx] || 0;
+            return 0;
+        }
+        const canvas = document.getElementById('holeCanvas'), ctx = canvas.getContext('2d');
+        const CITY_SIZE = 2800, BLOCK_STEP = 350, ROAD_W = 84;
+        let holes = new Array(), cityProps = new Array(), fallingProps = new Array();
+        let matchMode = 'casual', playing = false, isPaused = false, godMode = false;
+        let mouseX = 0, mouseY = 0, matchTimeSec = 0, hold20Sec = 120, leaderHolding20 = null, myEatenCount = 0;
+
+        const BOT_NAMES = ['VoidKing', 'BlackHole', 'GravityX', 'Abyssal', 'NovaHole', 'Vortex99', 'Titan', 'Eclipse', 'Shadow'];
+        const BOT_COLS = ['#ef4444','#22c55e','#a855f7','#f97316','#ec4899','#06b6d4','#eab308','#84cc16','#f43f5e'];
+
+        function buildRealisticCity() {
+            cityProps = new Array();
+            fallingProps = new Array();
+            // Parcourir chaque ilot urbain entre les avenues asphaltées
+            for (let gx = 0; gx < CITY_SIZE; gx += BLOCK_STEP) {
+                for (let gy = 0; gy < CITY_SIZE; gy += BLOCK_STEP) {
+                    const ix = gx + ROAD_W / 2 + 12, iy = gy + ROAD_W / 2 + 12;
+                    const iw = BLOCK_STEP - ROAD_W - 24, ih = BLOCK_STEP - ROAD_W - 24;
+                    const isPark = ((gx / BLOCK_STEP + gy / BLOCK_STEP) % 3 === 0);
+
+                    if (isPark) {
+                        // Parc urbain avec arbres, bancs et lampadaires
+                        for (let k = 0; k < 10; k++) {
+                            const px = ix + 18 + Math.random() * (iw - 36);
+                            const py = iy + 18 + Math.random() * (ih - 36);
+                            cityProps.push({ type: k % 2 === 0 ? 'tree' : 'hydrant', x: px, y: py, w: k % 2 === 0 ? 22 : 12, h: k % 2 === 0 ? 22 : 12, z: k % 2 === 0 ? 24 : 12, reqR: k % 2 === 0 ? 18 : 14, val: 2, col: k % 2 === 0 ? '#16a34a' : '#ef4444' });
+                        }
+                    } else {
+                        // Quartier residentiel & gratte-ciels 2.5D
+                        const bCount = 2 + Math.floor(Math.random() * 2);
+                        for (let b = 0; b < bCount; b++) {
+                            const bw = 55 + Math.random() * 45, bh = 55 + Math.random() * 45;
+                            const bx = ix + 15 + (b % 2) * 115 + Math.random() * 15;
+                            const by = iy + 15 + Math.floor(b / 2) * 115 + Math.random() * 15;
+                            const isSkyscraper = Math.random() < 0.42;
+                            cityProps.push({
+                                type: isSkyscraper ? 'skyscraper' : 'house',
+                                x: bx, y: by, w: bw, h: bh,
+                                z: isSkyscraper ? (65 + Math.random() * 45) : (28 + Math.random() * 14),
+                                reqR: isSkyscraper ? 52 : 34,
+                                val: isSkyscraper ? 18 : 8,
+                                col: isSkyscraper ? '#334155' : '#9a3412',
+                                roofCol: isSkyscraper ? '#0ea5e9' : '#ea580c'
+                            });
+                        }
+                    }
+
+                    // Voitures & Taxis sur les avenues
+                    for (let v = 0; v < 2; v++) {
+                        const horiz = v === 0;
+                        const vx = horiz ? (gx + 90 + Math.random() * 180) : (gx + (Math.random() > 0.5 ? -16 : 16));
+                        const vy = horiz ? (gy + (Math.random() > 0.5 ? -16 : 16)) : (gy + 90 + Math.random() * 180);
+                        if (vx > 20 && vx < CITY_SIZE - 20 && vy > 20 && vy < CITY_SIZE - 20) {
+                            const isTaxi = Math.random() < 0.4;
+                            cityProps.push({
+                                type: 'car', x: vx, y: vy,
+                                w: horiz ? 30 : 16, h: horiz ? 16 : 30, z: 12,
+                                reqR: 22, val: 4, col: isTaxi ? '#facc15' : '#38bdf8', horiz
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        function createHole(id, name, ringCol, coreCol, isPlayer, team = null) {
+            return {
+                id, name, ringCol, coreCol, isPlayer, team,
+                x: 250 + Math.random() * (CITY_SIZE - 500),
+                y: 250 + Math.random() * (CITY_SIZE - 500),
+                r: 22, mass: 100, pct: 0, aiTimer: 0, aiAngle: Math.random() * Math.PI * 2
+            };
+        }
+
+        function initMatch(mode) {
+            matchMode = mode; matchTimeSec = 0; hold20Sec = 120; leaderHolding20 = null; myEatenCount = 0;
+            buildRealisticCity();
+            holes = new Array();
+            const myC = clansDB.find(c => c.id === activeClanId);
+            const tag = myC ? myC.tag : 'SOLO';
+            const sk = HOLE_SKINS[selectedSkin];
+
+            if (mode === '3v3') {
+                holes.push(createHole(0, `[ROUGE] [${tag}] MHD`, '#ef4444', '#180505', true, 'RED'));
+                holes.push(createHole(1, '[ROUGE] Nova', '#f87171', '#180505', false, 'RED'));
+                holes.push(createHole(2, '[ROUGE] Blaze', '#fb923c', '#180505', false, 'RED'));
+                holes.push(createHole(3, '[BLEU] Vortex', '#38bdf8', '#020617', false, 'BLUE'));
+                holes.push(createHole(4, '[BLEU] Titan', '#60a5fa', '#020617', false, 'BLUE'));
+                holes.push(createHole(5, '[BLEU] Cyber', '#22d3ee', '#020617', false, 'BLUE'));
+                document.getElementById('ingame-lb-title').innerText = '⚔️ ÉQUIPE 3V3 (%)';
+                document.getElementById('ingame-players-cnt').innerText = '3v3';
+            } else {
+                holes.push(createHole(0, `[${tag}] MHD`, sk.ring, sk.core, true, null));
+                BOT_NAMES.forEach((bn, i) => holes.push(createHole(i + 1, bn, BOT_COLS[i], '#050814', false, null)));
+                document.getElementById('ingame-lb-title').innerText = 'LEADERBOARD (%)';
+                document.getElementById('ingame-players-cnt').innerText = '10 players';
+            }
+            updateHolePercentages();
+        }
+
+        function updateHolePercentages() {
+            const totalMass = holes.reduce((acc, h) => acc + h.mass, 0) || 1;
+            holes.forEach(h => {
+                h.r = Math.min(135, 22 + Math.sqrt(h.mass - 100) * 1.45);
+                h.pct = parseFloat(((h.mass / totalMass) * 100).toFixed(1));
+            });
+
+            if (matchMode === '3v3') {
+                const redPct = parseFloat(holes.filter(h => h.team === 'RED').reduce((a, b) => a + b.pct, 0).toFixed(1));
+                const bluePct = parseFloat(holes.filter(h => h.team === 'BLUE').reduce((a, b) => a + b.pct, 0).toFixed(1));
+                document.getElementById('ingame-lb-rows').innerHTML = `
+                    <div class="ingame-lb-row" style="color:#f87171;border:1px solid #ef4444;"><span>🔴 ÉQUIPE ROUGE</span><span>${redPct}%</span></div>
+                    <div class="ingame-lb-row" style="color:#38bdf8;border:1px solid #3b82f6;"><span>🔵 ÉQUIPE BLEUE</span><span>${bluePct}%</span></div>
+                `;
+            } else {
+                const sorted = [...holes].sort((a, b) => b.pct - a.pct);
+                document.getElementById('ingame-lb-rows').innerHTML = sorted.slice(0, 6).map((h, idx) => `
+                    <div class="ingame-lb-row" style="${h.isPlayer ? 'color:#ffca28;border:1px solid #ffca28;' : ''}">
+                        <span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${h.ringCol};margin-right:5px;"></i>${idx+1}. ${h.name}</span>
+                        <span>${h.pct}%</span>
+                    </div>
+                `).join('');
+            }
+        }
+        let pendingNextWorldIdx = -1;
+
+        function checkNextWorldUnlockInGame() {
+            if (!playing) return;
+            const curLvl = getPassLevel();
+            const nextIdx = selectedWorldIdx + 1;
+            if (nextIdx < HOLE_WORLDS.length && curLvl >= HOLE_WORLDS[nextIdx].reqLvl && !dismissedWorldPrompts.includes(nextIdx)) {
+                pendingNextWorldIdx = nextIdx;
+                document.getElementById('tp-banner-title').innerText = `🎉 Tu as atteint le niveau du Monde ${nextIdx + 1} (Gains x${HOLE_WORLDS[nextIdx].mult}) !`;
+                document.getElementById('world-tp-banner').style.display = 'block';
+            }
+        }
+
+        function acceptWorldTeleport() {
+            if (pendingNextWorldIdx < 0) return;
+            selectedWorldIdx = pendingNextWorldIdx;
+            document.getElementById('world-tp-banner').style.display = 'none';
+            updateWorldButtonsUI();
+            buildRealisticCity();
+            holes[0].x = CITY_SIZE / 2;
+            holes[0].y = CITY_SIZE / 2;
+        }
+
+        function dismissWorldTeleport() {
+            if (pendingNextWorldIdx >= 0) dismissedWorldPrompts.push(pendingNextWorldIdx);
+            document.getElementById('world-tp-banner').style.display = 'none';
+        }
+
+        function finishMatch(wonByTimer) {
+            playing = false;
+            document.getElementById('world-tp-banner').style.display = 'none';
+            const sorted = [...holes].sort((a, b) => b.pct - a.pct);
+            const myPlace = sorted.findIndex(h => h.isPlayer);
+            const me = holes[0];
+
+            // MULTIPLICATEUR DU MONDE (x1, x2 ou x3) + SKIN + PASS
+            const worldMult = HOLE_WORLDS[selectedWorldIdx].mult;
+            const skinMult = HOLE_SKINS[selectedSkin].mult;
+            const earnedCoins = Math.round((me.pct * 15 + myEatenCount * 6 + (wonByTimer && myPlace === 0 ? 300 : 40)) * worldMult * skinMult * (passes.sc2 ? 2 : 1) * (isPortalVIP ? 2 : 1));
+            const earnedXP = Math.round((me.pct * 20 + myEatenCount * 8 + 60) * worldMult * (passes.xp2 ? 2 : 1));
+
+            coins += earnedCoins; xp += earnedXP;
+            if (wonByTimer && myPlace === 0) wins++;
+
+            let trophyMsg = matchMode === '3v3' ? "Mode Équipe 3v3" : `Monde ${selectedWorldIdx + 1} (x${worldMult})`;
+            if (matchMode === 'ranked') {
+                const delta = calcRankedTrophiesDelta(trophies, myPlace);
+                trophies = Math.max(0, trophies + delta);
+                const lg = getCurrentLeague(trophies);
+                if (!claimedRankRewards.includes(lg.name)) {
+                    claimedRankRewards.push(lg.name); localStorage.setItem('hole_rank_rews', JSON.stringify(claimedRankRewards));
+                    coins += lg.rew; alert(`🎉 NOUVELLE LIGUE : ${lg.ico} ${lg.name} (+${lg.rew} Coins) !`);
+                }
+                trophyMsg = `Rang #${myPlace + 1}/10 : ${delta >= 0 ? '+' + delta : delta} 🏆 (${lg.name})`;
+            }
+
+            saveHole();
+            const mins = Math.floor(matchTimeSec / 60), secs = String(matchTimeSec % 60).padStart(2, '0');
+            document.getElementById('end-title').innerText = (wonByTimer && myPlace === 0) ? "🏆 MAÎTRE DE LA VILLE !" : "FIN DE PARTIE";
+            document.getElementById('end-time').innerText = `${mins}:${secs}`;
+            document.getElementById('end-coins').innerText = earnedCoins.toLocaleString();
+            document.getElementById('end-xp').innerText = earnedXP.toLocaleString();
+            document.getElementById('end-pct').innerText = me.pct + '%';
+            document.getElementById('end-eaten').innerText = myEatenCount;
+            document.getElementById('end-rank-pill').innerText = trophyMsg;
+            document.getElementById('end-match-overlay').style.display = 'flex';
+        }
+
+        function gameLoop() {
+            const dpr = window.devicePixelRatio || 1;
+            const w = window.innerWidth, h = window.innerHeight;
+            if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+                canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+            }
+            ctx.save(); ctx.scale(dpr, dpr);
+            const curW = HOLE_WORLDS[selectedWorldIdx];
+            ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
+
+            if (!playing || holes.length === 0) { ctx.restore(); requestAnimationFrame(gameLoop); return; }
+
+            if (!isPaused) {
+                // Deplacement des trous noirs
+                for (const hl of holes) {
+                    const spd = Math.max(2.1, 4.3 - hl.r * 0.014);
+                    if (hl.isPlayer) {
+                        const ang = Math.atan2(mouseY - h / 2, mouseX - w / 2);
+                        const dist = Math.hypot(mouseX - w / 2, mouseY - h / 2);
+                        if (dist > 10) {
+                            hl.x += Math.cos(ang) * spd;
+                            hl.y += Math.sin(ang) * spd;
+                        }
+                    } else {
+                        hl.aiTimer--;
+                        if (hl.aiTimer <= 0 || hl.x < 100 || hl.x > CITY_SIZE - 100 || hl.y < 100 || hl.y > CITY_SIZE - 100) {
+                            hl.aiAngle = Math.atan2(CITY_SIZE / 2 - hl.y, CITY_SIZE / 2 - hl.x) + (Math.random() - 0.5) * 1.8;
+                            hl.aiTimer = 45 + Math.floor(Math.random() * 60);
+                        }
+                        hl.x += Math.cos(hl.aiAngle) * (spd * 0.85);
+                        hl.y += Math.sin(hl.aiAngle) * (spd * 0.85);
+                    }
+                    hl.x = Math.max(hl.r, Math.min(CITY_SIZE - hl.r, hl.x));
+                    hl.y = Math.max(hl.r, Math.min(CITY_SIZE - hl.r, hl.y));
+
+                    // Aspiration des objets de la ville plus petits que le trou noir
+                    for (let i = cityProps.length - 1; i >= 0; i--) {
+                        const p = cityProps[i];
+                        if (hl.r >= p.reqR && Math.hypot(hl.x - p.x, hl.y - p.y) < hl.r * 0.92) {
+                            fallingProps.push({ ...p, scale: 1, tx: hl.x, ty: hl.y });
+                            cityProps.splice(i, 1);
+                            hl.mass += p.val * 3.5;
+                            if (hl.isPlayer) {
+                                myEatenCount++; stats.objectsEaten++;
+                                xp += 12 * curW.mult * (passes.xp2 ? 2 : 1);
+                                checkNextWorldUnlockInGame();
+                            }
+                        }
+                    }
+                }
+
+                // Absorption entre joueurs (un trou noir plus gros avale un plus petit)
+                for (let i = 0; i < holes.length; i++) {
+                    for (let j = 0; j < holes.length; j++) {
+                        if (i === j) continue;
+                        const big = holes[i], small = holes[j];
+                        if (matchMode === '3v3' && big.team === small.team) continue;
+                        if (big.r > small.r * 1.18 && Math.hypot(big.x - small.x, big.y - small.y) < big.r * 0.75) {
+                            if (small.isPlayer && godMode) continue;
+                            big.mass += small.mass * 0.65;
+                            if (big.isPlayer) { myEatenCount++; stats.playersEaten++; }
+                            if (small.isPlayer) {
+                                if (matchMode === 'ranked') { finishMatch(false); ctx.restore(); return; }
+                                Object.assign(small, createHole(0, small.name, small.ringCol, small.coreCol, true, small.team));
+                            } else {
+                                Object.assign(small, createHole(small.id, small.name, small.ringCol, small.coreCol, false, small.team));
+                            }
+                        }
+                    }
+                }
+                updateHolePercentages();
+            }
+
+            // Camera centree sur le joueur avec dezoom progressif quand le trou grossit
+            const me = holes[0];
+            const zoom = Math.max(0.55, 1.05 - (me.r - 22) * 0.004);
+            ctx.save();
+            ctx.translate(w / 2, h / 2);
+            ctx.scale(zoom, zoom);
+            ctx.translate(-me.x, -me.y);
+
+            // 1. Routes asphaltees, trottoirs, parcs & passages pietons
+            ctx.fillStyle = curW.roadCol;
+            ctx.fillRect(0, 0, CITY_SIZE, CITY_SIZE);
+            for (let gx = 0; gx < CITY_SIZE; gx += BLOCK_STEP) {
+                for (let gy = 0; gy < CITY_SIZE; gy += BLOCK_STEP) {
+                    const isPark = ((gx / BLOCK_STEP + gy / BLOCK_STEP) % 3 === 0);
+                    ctx.fillStyle = isPark ? curW.parkCol : '#334155';
+                    ctx.fillRect(gx + ROAD_W / 2, gy + ROAD_W / 2, BLOCK_STEP - ROAD_W, BLOCK_STEP - ROAD_W);
+                    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+                    ctx.strokeRect(gx + ROAD_W / 2, gy + ROAD_W / 2, BLOCK_STEP - ROAD_W, BLOCK_STEP - ROAD_W);
+                    // Passages pietons blancs
+                    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                    for (let s = 0; s < 4; s++) ctx.fillRect(gx + ROAD_W / 2 + 12 + s * 14, gy - 12, 8, 24);
+                }
+            }
+
+            // 2. Trous noirs au sol (avant les batiments 2.5D pour effet de profondeur)
+            for (const hl of holes) {
+                ctx.save(); ctx.shadowBlur = 22; ctx.shadowColor = hl.ringCol;
+                ctx.fillStyle = hl.ringCol; ctx.beginPath(); ctx.arc(hl.x, hl.y, hl.r + 5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = hl.coreCol; ctx.beginPath(); ctx.arc(hl.x, hl.y, hl.r, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+
+            // 3. Animation des objets en train de tomber dans le trou noir
+            for (let i = fallingProps.length - 1; i >= 0; i--) {
+                const fp = fallingProps[i];
+                fp.scale -= 0.08; fp.x += (fp.tx - fp.x) * 0.25; fp.y += (fp.ty - fp.y) * 0.25;
+                if (fp.scale <= 0.1) { fallingProps.splice(i, 1); continue; }
+                ctx.save(); ctx.translate(fp.x, fp.y); ctx.scale(fp.scale, fp.scale);
+                ctx.fillStyle = fp.col; ctx.fillRect(-fp.w / 2, -fp.h / 2, fp.w, fp.h);
+                ctx.restore();
+            }
+
+            // 4. Batiments 2.5D, voitures, arbres & fenetres illuminees
+            for (const p of cityProps) {
+                if (Math.abs(p.x - me.x) > w / zoom * 0.75 || Math.abs(p.y - me.y) > h / zoom * 0.75) continue;
+                if (p.type === 'skyscraper' || p.type === 'house') {
+                    ctx.fillStyle = p.col;
+                    ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+                    ctx.fillStyle = p.roofCol;
+                    ctx.fillRect(p.x - p.w / 2 - 4, p.y - p.h / 2 - p.z * 0.35, p.w, p.h);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1.5;
+                    ctx.strokeRect(p.x - p.w / 2 - 4, p.y - p.h / 2 - p.z * 0.35, p.w, p.h);
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillRect(p.x - p.w / 4, p.y - p.h / 4 - p.z * 0.35, 8, 8);
+                    ctx.fillRect(p.x + p.w / 8, p.y - p.h / 4 - p.z * 0.35, 8, 8);
+                } else if (p.type === 'car') {
+                    ctx.fillStyle = p.col;
+                    ctx.beginPath(); ctx.roundRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, 4); ctx.fill();
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(p.x - p.w * 0.25, p.y - p.h * 0.25, p.w * 0.5, p.h * 0.5);
+                } else if (p.type === 'tree') {
+                    ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(p.x, p.y, p.w * 0.65, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(p.x - 3, p.y - 3, p.w * 0.45, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            // 5. Pseudos au-dessus des trous noirs
+            for (const hl of holes) {
+                ctx.font = '900 14px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = hl.isPlayer ? '#ffca28' : '#ffffff';
+                ctx.fillText(`${hl.name} (${hl.pct}%)`, hl.x, hl.y - hl.r - 10);
+            }
+
+            ctx.restore(); ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        setInterval(() => {
+            if (!playing || isPaused) return;
+            matchTimeSec++;
+            const box = document.getElementById('ingame-timer-box'), curW = HOLE_WORLDS[selectedWorldIdx];
+            if (matchMode === '3v3') {
+                const redPct = parseFloat(holes.filter(h => h.team === 'RED').reduce((a, b) => a + b.pct, 0).toFixed(1));
+                const bluePct = parseFloat(holes.filter(h => h.team === 'BLUE').reduce((a, b) => a + b.pct, 0).toFixed(1));
+                const rem = Math.max(0, 120 - matchTimeSec);
+                box.innerText = `⚔️ 3V3 : ROUGE ${redPct}% vs BLEU ${bluePct}% • Temps : ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`;
+                if (rem <= 0) finishMatch(redPct >= bluePct);
+            } else {
+                const top = [...holes].sort((a, b) => b.pct - a.pct)[0];
+                if (top && top.pct >= 20) {
+                    if (leaderHolding20 !== top.id) { leaderHolding20 = top.id; hold20Sec = 120; }
+                    hold20Sec--;
+                    box.innerText = `👑 ${top.name} (${top.pct}%) tient la ville ! Fin dans ${Math.floor(hold20Sec/60)}:${String(hold20Sec%60).padStart(2,'0')}`;
+                    if (hold20Sec <= 0) finishMatch(true);
+                } else {
+                    leaderHolding20 = null; hold20Sec = 120;
+                    box.innerText = `🕳️ Monde ${selectedWorldIdx + 1} (Gains x${curW.mult}) • Atteins 50% pour lancer le chrono 2:00 !`;
+                }
+            }
+        }, 1000);
+        const LEAGUE_THEMES = { 'Bronze': 'linear-gradient(90deg,#78350f,#b45309)', 'Argent': 'linear-gradient(90deg,#334155,#64748b)', 'Or': 'linear-gradient(90deg,#854d0e,#eab308)', 'Diamant': 'linear-gradient(90deg,#1d4ed8,#38bdf8)', 'Mythique': 'linear-gradient(90deg,#581c87,#a855f7)', 'Légendaire': 'linear-gradient(90deg,#991b1b,#f97316)', 'Maîtres': 'linear-gradient(90deg,#831843,#ec4899)', 'Pro': 'linear-gradient(90deg,#065f46,#10b981)' };
+        function openRankedModal() {
+            const cur = getCurrentLeague(trophies), bg = LEAGUE_THEMES[cur.name.split(' ')[0]] || LEAGUE_THEMES['Bronze'];
+            let bots = [{ name: '[PRO] VoidKing', tr: 11500 }, { name: '[MAÎTRE] GravityX', tr: 8800 }, { name: '[LÉGENDE] NovaHole', tr: 6300 }];
+            if (showRankedLb) bots.push({ name: '[ADMIN] MHD', tr: trophies, me: true });
+            bots.sort((a, b) => b.tr - a.tr);
+            const tiersHtml = RANK_TIERS.map(t => `<div class="q-row"><b>${t.ico} ${t.name} (${t.min}+)</b><span style="color:#ffca28;">+${t.rew} C</span></div>`).join('');
+            const botsHtml = bots.map((b, i) => `<div class="q-row" style="${b.me ? 'color:#ff4d4d;' : ''}"><b>#${i+1} ${b.name}</b><span>${b.tr} 🏆</span></div>`).join('');
+            document.querySelector('#ranked-modal .modal-box').innerHTML = `<button class="close-x" onclick="closeModals()">X</button><div style="background:${bg};border:3px solid #facc15;border-radius:14px;padding:14px;text-align:center;margin-bottom:10px;"><div style="font-size:32px;">${cur.ico}</div><h1 style="margin:0;">${cur.name.toUpperCase()} (${trophies} 🏆)</h1></div><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:12px;"><div class="q-panel" style="height:290px;">${tiersHtml}</div><div class="q-panel" style="height:290px;">${botsHtml}</div></div>`;
+            openModal('ranked-modal');
+        }
+
+        function openPassModal() { renderPassTrack(); openModal('pass-modal'); }
+        function renderPassTrack() {
+            const lvl = getPassLevel(); document.getElementById('pass-ui-lvl').innerText = lvl; document.getElementById('pass-ui-xp').innerText = xp % 500;
+            if (passes.passplus) document.getElementById('btn-unlock-passplus').innerText = '👑 PASS+ ACTIVÉ ✔';
+            let html = '';
+            for (let t = 1; t <= 100; t++) {
+                const okPlus = lvl >= t && passes.passplus && !claimedPlus.includes(t), okFree = lvl >= t && !claimedFree.includes(t);
+                html += `<div class="tier-col"><div style="color:#38bdf8;font-weight:900;font-size:13px;margin-bottom:8px;">TIER ${t}</div><div class="pass-slot plus"><div style="font-size:10px;color:#fbbf24;font-weight:900;">GRAVITY PASS+</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*150} Coins</div><button class="btn-claim-sm ${okPlus?'ready':''}" onclick="claimPassTier(${t},true)">${claimedPlus.includes(t)?'CLAIMED ✔':(okPlus?'CLAIM':'🔒')}</button></div><div class="pass-slot"><div style="font-size:10px;color:#94a3b8;font-weight:900;">FREE PASS</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*50} Coins</div><button class="btn-claim-sm ${okFree?'ready':''}" onclick="claimPassTier(${t},false)">${claimedFree.includes(t)?'CLAIMED ✔':(okFree?'CLAIM':'🔒')}</button></div></div>`;
+            }
+            document.getElementById('pass-track-container').innerHTML = html;
+        }
+        function claimPassTier(t, isPlus) { if (getPassLevel() < t || (isPlus && (!passes.passplus || claimedPlus.includes(t))) || (!isPlus && claimedFree.includes(t))) return; coins += isPlus ? t * 150 : t * 50; if (isPlus) claimedPlus.push(t); else claimedFree.push(t); saveHole(); renderPassTrack(); }
+        function claimAllPass() { const lvl = getPassLevel(); for (let t = 1; t <= lvl; t++) { claimPassTier(t, false); if (passes.passplus) claimPassTier(t, true); } }
+        const ALL_QUESTS = new Array();
+        for (let i = 1; i <= 20; i++) ALL_QUESTS.push({ id: 'd'+i, cat: 'daily', txt: `Avaler ${i * 15} objets aujourd'hui`, req: i * 15, key: 'objectsEaten', xp: 200 + i * 50 });
+        for (let i = 1; i <= 30; i++) ALL_QUESTS.push({ id: 's'+i, cat: 'season', txt: `Saison #${i} : Absorber ${i * 2} joueurs`, req: i * 2, key: 'playersEaten', xp: 500 + i * 100 });
+        function openQuestsModal() { renderQuests(); openModal('quests-modal'); }
+        function renderQuests() {
+            const dBox = document.getElementById('daily-q-list'), sBox = document.getElementById('season-q-list'); dBox.innerHTML = ''; sBox.innerHTML = '';
+            ALL_QUESTS.forEach(q => {
+                const cur = stats[q.key] || 0, done = claimedQuests.includes(q.id), ready = cur >= q.req && !done;
+                const row = `<div class="q-row"><div><b>${q.txt}</b><br><span style="color:#38bdf8;">${Math.min(cur,q.req)}/${q.req} (+${q.xp} XP)</span></div><button class="btn-claim-sm ${ready?'ready':''}" style="width:85px;" onclick="claimSingleQuest('${q.id}')">${done?'REÇU ✔':(ready?'RÉCLAMER':'EN COURS')}</button></div>`;
+                if (q.cat === 'daily') dBox.innerHTML += row; else sBox.innerHTML += row;
+            });
+        }
+        function claimSingleQuest(id) { const q = ALL_QUESTS.find(x => x.id === id); if (!q || claimedQuests.includes(id) || (stats[q.key] || 0) < q.req) return; claimedQuests.push(id); xp += q.xp * (passes.xp2 ? 2 : 1); saveHole(); renderQuests(); }
+        function claimAllQuests() { ALL_QUESTS.forEach(q => claimSingleQuest(q.id)); }
+
+        function openStoreModal() {
+            document.getElementById('skins-shop-grid').innerHTML = HOLE_SKINS.map(s => {
+                const owned = unlockedSkins.includes(s.id), eq = selectedSkin === s.id;
+                return `<div class="s-card" style="border-color:${s.ring};"><div style="font-size:24px;">${s.icon}</div><b style="color:${s.ring};font-size:11px;">${s.name}</b><div style="font-size:10px;color:#00e676;font-weight:900;margin:3px 0;">Gains x${s.mult}</div><button class="btn-pass" style="padding:5px;font-size:11px;" onclick="buyOrEquipSkin(${s.id})">${eq ? '✔ ÉQUIPÉ' : (owned ? 'ÉQUIPER' : s.cost + ' C')}</button></div>`;
+            }).join('');
+            if (passes.xp2) { document.getElementById('btn-p-xp').innerText = 'OWNED ✔'; document.getElementById('btn-u-xp').style.display = 'none'; }
+            if (passes.sc2) { document.getElementById('btn-p-sc').innerText = 'OWNED ✔'; document.getElementById('btn-u-sc').style.display = 'none'; }
+            if (passes.passplus) { document.getElementById('btn-p-vip').innerText = 'OWNED ✔'; document.getElementById('btn-u-vip').style.display = 'none'; }
+            openModal('shop-modal');
+        }
+        function buyOrEquipSkin(id) { const s = HOLE_SKINS[id]; if (unlockedSkins.includes(id)) { selectedSkin = id; saveHole(); openStoreModal(); return; } if (coins < s.cost) { alert(`Il te faut ${s.cost} Coins !`); return; } coins -= s.cost; unlockedSkins.push(id); selectedSkin = id; saveHole(); openStoreModal(); }
+        function buyPassCoins(k, cost) { if (passes[k] || coins < cost) return; coins -= cost; passes[k] = true; saveHole(); openStoreModal(); }
+        function buyPassUSD(k, p) { if (!passes[k] && confirm(`Acheter ce Pass pour ${p} ?`)) { passes[k] = true; saveHole(); openStoreModal(); } }
+        function watchHoleAd(a) { alert("📺 Pub terminée ! +" + a + " Coins !"); coins += a; saveHole(); }
+        function buyCoinPack(a, p) { if (confirm(`Acheter ${a.toLocaleString()} Coins pour ${p} ?`)) { coins += a; saveHole(); } }
+        const HOLE_7DAYS = [{ day: 1, ico: '🪙', lbl: '200 Coins', coins: 200 }, { day: 2, ico: '😄', lbl: 'Badge Vortex', coins: 250 }, { day: 3, ico: '📦', lbl: 'Mystery Box', coins: 350 }, { day: 4, ico: '🪙', lbl: '100 Coins', coins: 100 }, { day: 5, ico: '📦', lbl: 'Mystery Box', coins: 450 }, { day: 6, ico: '🪙', lbl: '200 Coins', coins: 200 }, { day: 7, ico: '🌈', lbl: 'Singularity', coins: 800, sing: true }];
+        function open7DaysModal() {
+            const step = parseInt(localStorage.getItem('hole_7d_step')) || 0, canClaim = localStorage.getItem('hole_7d_date') !== new Date().toDateString();
+            document.getElementById('days7-cards-row').innerHTML = HOLE_7DAYS.map((d, i) => `<div style="background:#1e1e24;border:${(i===step&&canClaim)?'2px solid #facc15':'1px solid #3f3f46'};border-radius:10px;padding:10px 4px;"><div style="font-size:11px;font-weight:900;">DAY ${d.day}</div><div style="font-size:26px;margin:6px 0;">${d.ico}</div><div style="font-size:11px;color:#facc15;font-weight:900;">${i<step?'✔ CLAIMED':d.lbl}</div></div>`).join('');
+            openModal('days7-modal');
+        }
+        function collect7DayHole() { let step = parseInt(localStorage.getItem('hole_7d_step')) || 0, today = new Date().toDateString(); if (localStorage.getItem('hole_7d_date') === today) return; coins += HOLE_7DAYS[step].coins; if (HOLE_7DAYS[step].sing && !unlockedSkins.includes(5)) unlockedSkins.push(5); localStorage.setItem('hole_7d_step', (step + 1) % 7); localStorage.setItem('hole_7d_date', today); saveHole(); open7DaysModal(); }
+
+        function hostFriendParty() { const code = Math.random().toString(36).substring(2, 7).toUpperCase(); document.getElementById('hosted-code-lbl').innerText = `Code Salon : ${code}`; setTimeout(() => { closeModals(); startMatch('casual'); }, 1000); }
+        function joinFriendParty() { if (document.getElementById('join-party-inp').value.trim().length < 3) return; closeModals(); startMatch('casual'); }
+
+        function renderGlobalLeaderboard() {
+            const lb = document.getElementById('lb-list');
+            let all = [{ name: '[LEG] VoidKing', w: 48 }, { name: '[PRO] GravityX', w: 34 }, { name: '[AMI] BlackHole', w: 21 }];
+            const myC = clansDB.find(c => c.id === activeClanId);
+            if (showGlobalLb) all.push({ name: `[ADMIN] [${myC ? myC.tag : 'SOLO'}] MHD`, w: wins, me: true });
+            all.sort((a, b) => b.w - a.w);
+            lb.innerHTML = all.map((p, i) => `<div class="lb-row" style="${p.me ? 'color:#ff4d4d;' : ''}"><span>#${i+1} ${p.me ? '✅ ' : ''}${p.name}</span><span>👑 ${p.w} Wins</span></div>`).join('');
+            const myIdx = all.findIndex(p => p.me);
+            document.getElementById('my-rank-txt').innerText = myIdx !== -1 ? `#${myIdx + 1} (${wins} Wins)` : 'Masqué';
+        }
+        function saveHole() {
+            localStorage.setItem('hole_coins', coins); localStorage.setItem('hole_xp', xp); localStorage.setItem('hole_wins', wins);
+            localStorage.setItem('hole_trophies', trophies); localStorage.setItem('hole_passes', JSON.stringify(passes));
+            localStorage.setItem('hole_stats', JSON.stringify(stats)); localStorage.setItem('hole_c_free', JSON.stringify(claimedFree));
+            localStorage.setItem('hole_c_plus', JSON.stringify(claimedPlus)); localStorage.setItem('hole_c_quests', JSON.stringify(claimedQuests));
+            localStorage.setItem('hole_skins', JSON.stringify(unlockedSkins)); localStorage.setItem('hole_sel_skin', selectedSkin);
+            const myC = clansDB.find(c => c.id === activeClanId), lg = getCurrentLeague(trophies);
+            document.getElementById('menu-clan-tag').innerText = `[${myC ? myC.tag : 'SOLO'}]`;
+            document.getElementById('menu-rank-badge').innerText = `${lg.ico} ${lg.name} (${trophies} 🏆)`;
+            document.getElementById('menu-coins').innerText = coins.toLocaleString();
+            document.getElementById('menu-xp').innerText = xp.toLocaleString();
+            document.getElementById('menu-lvl').innerText = getPassLevel();
+            document.getElementById('menu-wins').innerText = wins;
+            updateWorldButtonsUI(); renderGlobalLeaderboard();
+        }
+
+        const connectedUser = (localStorage.getItem('blocland_pseudo') || 'Mahdi').trim().toUpperCase();
+        if (connectedUser !== 'MAHDI' && connectedUser !== 'MHD') document.querySelectorAll('.app-admin-icon').forEach(el => el.style.display = 'none');
+        const SEASON_LABELS = { noel: '❄️ Noël', valentin: '💖 St-Valentin', halloween: '🎃 Halloween', ete: '🍹 Été' };
+        function updateSeasonButtonsUI() {
+            const keys = ['noel', 'valentin', 'halloween', 'ete'];
+            document.querySelectorAll('.season-btn').forEach((btn, i) => { const k = keys[i]; btn.classList.toggle('locked', !seasonStatus[k]); btn.innerHTML = (seasonStatus[k] ? '' : '🔒 ') + SEASON_LABELS[k].toUpperCase(); });
+            document.getElementById('admin-seasons-ctrl').innerHTML = keys.map(k => `<button onclick="toggleSeasonAvail('${k}')" style="background:${seasonStatus[k]?'#16a34a':'#7f1d1d'};color:white;border:none;padding:6px;border-radius:8px;font-weight:900;font-size:11px;cursor:pointer;">${SEASON_LABELS[k]} : ${seasonStatus[k]?'✅ DISPO':'🔒 INDISPO'}</button>`).join('');
+        }
+        function toggleSeasonAvail(k) { seasonStatus[k] = !seasonStatus[k]; localStorage.setItem('hole_season_status', JSON.stringify(seasonStatus)); updateSeasonButtonsUI(); }
+        function setSeason(s, btn) { if (!seasonStatus[s]) { alert("🔒 Saison verrouillée !"); return; } currentSeason = s; document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+
+        function toggleShowGlobalLb(chk) { showGlobalLb = chk; localStorage.setItem('hole_show_glb', chk); renderGlobalLeaderboard(); }
+        function toggleShowRankedLb(chk) { showRankedLb = chk; localStorage.setItem('hole_show_rnk', chk); }
+        function adminUnlockEverythingHole() { unlockedSkins = Array.from({ length: 6 }, (_, i) => i); passes = { xp2: true, sc2: true, passplus: true }; xp = 50000; saveHole(); alert("🔓 Tout débloqué !"); }
+        function adminGrowHole() { if (!playing || !holes[0]) return; holes[0].mass += 600; updateHolePercentages(); closeModals(); }
+        function adminGiveCustom() { const it = document.getElementById('gift-item').value, qty = parseInt(document.getElementById('gift-qty').value) || 100; if (it === 'coins') coins += qty; else if (it === 'xp') xp += qty; else if (it === 'trophies') trophies += qty; else wins += qty; saveHole(); checkNextWorldUnlockInGame(); }
+        function publishHoleAnnounce() { const inp = document.getElementById('hole-ann-inp'), m = inp.value.trim(); if (!m) return; const b = document.getElementById('hole-announce'); b.innerText = "📢 [ADMIN MHD] : " + m; b.style.display = 'block'; inp.value = ''; closeModals(); setTimeout(() => b.style.display = 'none', 5000); }
+        function refreshAdminClansSelect() { const sel = document.getElementById('adm-clan-select'); if (sel) sel.innerHTML = `<option value="ALL">🌍 Tous les clans</option>` + clansDB.map(c => `<option value="${c.id}">${c.icon} ${c.name} (${getClanTotalWins(c)} W)</option>`).join(''); }
+        function adminBanFromClan() { const t = document.getElementById('adm-clan-ban-user').value.trim(), id = document.getElementById('adm-clan-select').value; if (!t) return; clansDB.forEach(c => { if (id === 'ALL' || c.id === id) c.members = c.members.filter(m => m.name.toLowerCase() !== t.toLowerCase()); }); saveClansState(); refreshAdminClansSelect(); }
+        function adminModClanWins(s) { const id = document.getElementById('adm-clan-select').value, q = parseInt(document.getElementById('adm-clan-wins-qty').value) || 25; const c = clansDB.find(x => x.id === id); if (!c) return; c.baseWins = Math.max(0, c.baseWins + s * q); saveClansState(); refreshAdminClansSelect(); }
+        function adminDeleteClan() { const id = document.getElementById('adm-clan-select').value; if (id === 'ALL') return; clansDB = clansDB.filter(c => c.id !== id); if (activeClanId === id) activeClanId = ''; saveClansState(); refreshAdminClansSelect(); }
+        let chatMessages = [{ user: '[ADMIN] MHD', color: '#dc2626', text: 'Avale la ville et atteins 50% pendant 2 min !', admin: true }];
+        function openChatModal() { document.getElementById('full-chat-messages').innerHTML = chatMessages.map(m => `<div class="chat-msg-row"><div class="chat-ini" style="background:${m.color};">${m.user[0]}</div><div class="chat-pill"><b style="color:#ff4d4d;">${m.user}:</b> ${m.text}</div></div>`).join(''); openModal('chat-modal'); }
+        function sendFullChat() { const inp = document.getElementById('full-chat-inp'); if (!inp.value.trim()) return; chatMessages.push({ user: '[ADMIN] MHD', color: '#dc2626', text: inp.value.trim(), admin: true }); inp.value = ''; openChatModal(); }
+        function sendIdeaEmail() { const d = document.getElementById('idea-desc').value.trim(); if (!d) return; window.location.href = `mailto:mfezai13127@https://gmail.com{encodeURIComponent('[Neon Hole.io] Idée / Bug')}&body=${encodeURIComponent(d)}`; closeModals(); }
+
+        let openedFromPhoneInGame = false;
+        function startMatch(mode) { document.getElementById('main-menu').style.display = 'none'; document.getElementById('end-match-overlay').style.display = 'none'; document.getElementById('game-screen').style.display = 'block'; playing = true; isPaused = false; initMatch(mode); }
+        function replayLastMode() { startMatch(matchMode); }
+        function resumeHole() { openedFromPhoneInGame = false; document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); isPaused = false; }
+        function leaveMatchToMenu() { openedFromPhoneInGame = false; document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); document.getElementById('end-match-overlay').style.display = 'none'; document.getElementById('world-tp-banner').style.display = 'none'; document.getElementById('game-screen').style.display = 'none'; document.getElementById('main-menu').style.display = 'flex'; playing = false; isPaused = false; }
+        function openModal(id) {
+            if (id === 'admin-modal') refreshAdminClansSelect();
+            if (playing && id === 'phone-modal') { isPaused = true; document.getElementById('phone-pause-actions').style.display = 'block'; }
+            else if (playing) { openedFromPhoneInGame = true; }
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModals() {
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            if (playing && isPaused && openedFromPhoneInGame) { openedFromPhoneInGame = false; document.getElementById('phone-pause-actions').style.display = 'block'; document.getElementById('phone-modal').style.display = 'flex'; }
+        }
+
+        const sCanvas = document.getElementById('season-canvas'), sCtx = sCanvas.getContext('2d'); sCanvas.width = window.innerWidth; sCanvas.height = window.innerHeight;
+        let currentSeason = 'noel', seasonParticles = Array.from({ length: 26 }, () => ({ x: Math.random()*sCanvas.width, y: Math.random()*sCanvas.height, vy: 1+Math.random()*2 }));
+        const seasonIcons = { noel: '❄️', valentin: '💖', halloween: '🎃', ete: '🍹' };
+        function animSeason() { sCtx.clearRect(0,0,sCanvas.width,sCanvas.height); sCtx.font='20px Segoe UI'; seasonParticles.forEach(p => { p.y+=p.vy; if(p.y>sCanvas.height){p.y=-20;p.x=Math.random()*sCanvas.width;} sCtx.fillText(seasonIcons[currentSeason],p.x,p.y); }); requestAnimationFrame(animSeason); }
+        animSeason();
+
+        setInterval(() => { const el = document.getElementById('hud-local-clock'); if (el) el.innerText = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 1000);
+        canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+        window.addEventListener('keydown', e => {
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+            if (e.code === 'KeyP' || e.key.toLowerCase() === 'p') { const ph = document.getElementById('phone-modal'); ph.style.display === 'flex' ? resumeHole() : openModal('phone-modal'); }
+            if (e.code === 'KeyM' || e.key.toLowerCase() === 'm') window.parent.postMessage('PAUSE_BLOCLAND', '*');
+        }, true);
+
+        document.getElementById('chk-show-lb').checked = showGlobalLb;
+        document.getElementById('chk-show-ranked').checked = showRankedLb;
+        updateSeasonButtonsUI(); saveHole(); gameLoop();
+        // --- CORRECTION : DEFINITION DES CLANS & CHAT PRIVE ---
+        var clansDB = JSON.parse(localStorage.getItem('hole_clans_db')) || [
+            { id: '#3068', name: 'LES AMI', tag: 'AMI', icon: '⚔️', desc: 'SALUT SAVA', type: 'PUBLIC', baseWins: 112, members: [{ name: 'EZE + HAY', role: 'Créateur', wins: 60 }, { name: 'Spectrum Twilight', role: 'Membre', wins: 52 }] },
+            { id: '#1024', name: 'les legendes', tag: 'LEG', icon: '🌿', desc: 'LES TROUS NOIRS', type: 'PUBLIC', baseWins: 245, members: [{ name: 'VoidKing', role: 'Créateur', wins: 135 }, { name: 'GravityX', role: 'Membre', wins: 110 }] }
+        ];
+        var clanChats = JSON.parse(localStorage.getItem('hole_clan_chats')) || { '#3068': [{ user: 'Mr_Bigz', col: '#38bdf8', text: 'Slt je suis nouveau dans le clan' }] };
+        var activeClanId = localStorage.getItem('hole_active_clan_id') || '';
+        var clanViewMode = 'list';
+
+        function getClanTotalWins(c) { return c.baseWins + (c.id === activeClanId ? wins : 0); }
+        function saveClansState() {
+            localStorage.setItem('hole_clans_db', JSON.stringify(clansDB)); localStorage.setItem('hole_clan_chats', JSON.stringify(clanChats));
+            localStorage.setItem('hole_active_clan_id', activeClanId); saveHole();
+        }
+        function openClanModal() { clanViewMode = activeClanId ? 'myclan' : 'list'; renderClanUI(); openModal('clan-modal'); }
+        function renderClanUI(searchFilter = '') {
+            const box = document.querySelector('#clan-modal .modal-box');
+            box.style.background = 'linear-gradient(135deg, #4338ca 0%, #3b82f6 50%, #4f46e5 100%)';
+            const myC = clansDB.find(c => c.id === activeClanId);
+            if (clanViewMode === 'create') {
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><button onclick="clanViewMode='list';renderClanUI()" style="background:#1e1b4b;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">◀ RETOUR</button><h2>CRÉER UN CLAN</h2><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div style="background:rgba(15,23,42,0.85);padding:16px;border-radius:12px;max-width:440px;margin:auto;"><input id="c-new-name" placeholder="Nom du clan..." style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:none;"><input id="c-new-tag" placeholder="TAG (4 lettres)" maxlength="4" style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:none;text-transform:uppercase;"><input id="c-new-desc" placeholder="Devise..." style="width:100%;padding:10px;margin-bottom:12px;border-radius:8px;border:none;"><button onclick="confirmCreateClan()" style="width:100%;background:#facc15;color:#0f172a;border:none;padding:12px;border-radius:8px;font-weight:900;">✔ CRÉER</button></div>`;
+                return;
+            }
+            if (clanViewMode === 'ranking') {
+                const sorted = [...clansDB].sort((a, b) => getClanTotalWins(b) - getClanTotalWins(a));
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><button onclick="clanViewMode='${activeClanId?'myclan':'list'}';renderClanUI()" style="background:#1e1b4b;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">◀ RETOUR</button><h2 style="margin:0;color:#fde047;">🏆 CLASSEMENT CLANS</h2><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div style="background:rgba(15,23,42,0.85);border-radius:12px;padding:12px;max-height:340px;overflow-y:auto;">${sorted.map((c, i) => `<div style="display:flex;justify-content:space-between;background:rgba(30,41,59,0.9);padding:10px;border-radius:8px;margin-bottom:6px;font-weight:900;"><span>#${i+1} ${c.icon} ${c.name} (${c.id})</span><span style="color:#fde047;">👑 ${getClanTotalWins(c)} Wins</span></div>`).join('')}</div>`;
+                return;
+            }
+            if (clanViewMode === 'myclan' && myC) {
+                const members = [{ name: '[ADMIN] MHD', role: 'Membre', wins }, ...myC.members];
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><button onclick="clanViewMode='ranking';renderClanUI()" style="background:#f59e0b;color:#0f172a;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">🏆 CLASSEMENT CLANS</button><div style="display:flex;gap:8px;"><button onclick="clanViewMode='chat';renderClanUI()" style="background:white;color:#0f172a;border:none;padding:8px 16px;border-radius:8px;font-weight:900;">💬 CHAT DU CLAN</button><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div></div><div style="display:grid;grid-template-columns:250px 1fr;gap:14px;"><div style="background:rgba(15,23,42,0.55);border-radius:12px;padding:14px;text-align:center;"><h3>${myC.icon} ${myC.name}</h3><p>${myC.desc}</p><div style="background:rgba(15,23,42,0.7);padding:8px;border-radius:8px;margin-bottom:8px;">ID : <b>${myC.id}</b> • Wins : <b>${getClanTotalWins(myC)}</b></div><button onclick="activeClanId='';clanViewMode='list';saveClansState();renderClanUI()" style="width:100%;background:#ef4444;color:white;border:none;padding:10px;border-radius:8px;font-weight:900;">QUITTER</button></div><div style="background:rgba(15,23,42,0.55);border-radius:12px;padding:12px;"><b>Membres (${members.length}/50)</b><div style="margin-top:8px;max-height:260px;overflow-y:auto;">${members.map(m => `<div style="display:flex;justify-content:space-between;background:rgba(30,41,59,0.8);padding:8px 12px;border-radius:8px;margin-bottom:5px;"><span><b>${m.name}</b> <small>(${m.role})</small></span><span style="color:#fde047;font-weight:900;">👑 ${m.wins} Wins</span></div>`).join('')}</div></div></div>`;
+                return;
+            }
+            if (clanViewMode === 'chat' && myC) {
+                const msgs = clanChats[myC.id] || new Array();
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><button onclick="clanViewMode='myclan';renderClanUI()" style="background:#1e1b4b;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">◀ Chat privé (${myC.name})</button><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div style="background:rgba(15,23,42,0.45);border-radius:12px;padding:12px;height:250px;overflow-y:auto;">${msgs.map(m => `<div style="background:rgba(30,41,59,0.9);padding:8px 12px;border-radius:8px;margin-bottom:6px;"><b style="color:${m.col};">${m.user}</b><br>${m.text}</div>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;"><input id="private-clan-inp" placeholder="Message privé du clan..." style="flex:1;background:#18181b;color:white;border:none;padding:10px;border-radius:8px;" onkeydown="if(event.key==='Enter') sendPrivateClanMsg()"><button onclick="sendPrivateClanMsg()" style="background:#22c55e;color:white;border:none;padding:0 16px;border-radius:8px;font-weight:900;">➤</button></div>`;
+                return;
+            }
+            const filtered = clansDB.filter(c => c.name.toLowerCase().includes(searchFilter.toLowerCase()) || c.id.includes(searchFilter));
+            box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><button onclick="clanViewMode='ranking';renderClanUI()" style="background:#0f172a;color:#fde047;border:2px solid #fde047;padding:7px 12px;border-radius:8px;font-weight:900;">🏆 CLASSEMENT CLANS</button><h2 style="margin:0;">Clans recommandés</h2><div style="display:flex;gap:8px;"><button onclick="clanViewMode='create';renderClanUI()" style="background:#facc15;color:#0f172a;border:none;padding:7px 12px;border-radius:6px;font-weight:900;">CRÉER UN CLAN</button><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div></div><div style="max-height:260px;overflow-y:auto;">${filtered.map(c => `<div onclick="activeClanId='${c.id}';clanViewMode='myclan';saveClansState();renderClanUI()" style="display:flex;justify-content:space-between;background:rgba(15,23,42,0.75);padding:10px 14px;border-radius:8px;margin-bottom:6px;cursor:pointer;font-weight:900;"><span>${c.icon} ${c.name} (${c.id})</span><span>👑 ${getClanTotalWins(c)} Wins • 👥 ${c.members.length}/50</span></div>`).join('')}</div><input oninput="renderClanUI(this.value)" value="${searchFilter}" placeholder="Rechercher par ID (#3068) ou nom..." style="width:100%;margin-top:8px;background:#18181b;color:white;border:none;padding:10px;border-radius:8px;">`;
+        }
+        function confirmCreateClan() { const n = document.getElementById('c-new-name').value.trim(); if (!n) return; const tag = (document.getElementById('c-new-tag').value.trim() || 'HOLE').toUpperCase(); const id = '#' + (1000 + Math.floor(Math.random()*8999)); clansDB.unshift({ id, name: n, tag, icon: '🕳️', desc: document.getElementById('c-new-desc').value.trim() || 'GRAVITY', type: 'PUBLIC', baseWins: 0, members: new Array() }); clanChats[id] = new Array(); activeClanId = id; clanViewMode = 'myclan'; saveClansState(); renderClanUI(); }
+        function sendPrivateClanMsg() { const inp = document.getElementById('private-clan-inp'); if (!inp || !inp.value.trim()) return; clanChats[activeClanId].push({ user: '[ADMIN] MHD', col: '#facc15', text: inp.value.trim() }); saveClansState(); renderClanUI(); }
+
+        saveHole();
+        gameLoop();
+        // --- INITIALISATION FINALE (APRES CHARGEMENT DE CLANSDB) ---
+        if (!Array.isArray(clansDB)) {
+            clansDB = [
+                { id: '#3068', name: 'LES AMI', tag: 'AMI', icon: '⚔️', desc: 'SALUT SAVA', type: 'PUBLIC', baseWins: 112, members: [{ name: 'EZE + HAY', role: 'Créateur', wins: 60 }, { name: 'Spectrum Twilight', role: 'Membre', wins: 52 }] },
+                { id: '#1024', name: 'les legendes', tag: 'LEG', icon: '🌿', desc: 'LES TROUS NOIRS', type: 'PUBLIC', baseWins: 245, members: [{ name: 'VoidKing', role: 'Créateur', wins: 135 }, { name: 'GravityX', role: 'Membre', wins: 110 }] }
+            ];
+        }
+        saveHole();
+        gameLoop();
+        // --- REPARATION IMMEDIATE DE CLANSDB ---
+        clansDB = new Array(
+            { id: '#3068', name: 'LES AMI', tag: 'AMI', icon: '⚔️', desc: 'SALUT SAVA', type: 'PUBLIC', baseWins: 112, members: new Array({ name: 'EZE + HAY', role: 'Créateur', wins: 60 }, { name: 'Spectrum Twilight', role: 'Membre', wins: 52 }) },
+            { id: '#1024', name: 'les legendes', tag: 'LEG', icon: '🌿', desc: 'LES TROUS NOIRS', type: 'PUBLIC', baseWins: 245, members: new Array({ name: 'VoidKing', role: 'Créateur', wins: 135 }, { name: 'GravityX', role: 'Membre', wins: 110 }) }
+        );
+        if (!clanChats || typeof clanChats !== 'object') clanChats = { '#3068': new Array({ user: 'Mr_Bigz', col: '#38bdf8', text: 'Slt je suis nouveau dans le clan' }) };
+        saveClansState();
+        refreshAdminClansSelect();
+        saveHole();
+        gameLoop();
+        // --- 1. DEPART EQUITABLE & VILLE 2.5D ULTRA-REALISTE ---
+        const origInitMatchHole = initMatch;
+        initMatch = function(mode) {
+            origInitMatchHole(mode);
+            // Tous les joueurs partent exactement de la meme taille au debut de la partie
+            holes.forEach(h => {
+                h.mass = 100;
+                h.r = 22;
+            });
+            updateHolePercentages();
+        };
+
+        buildRealisticCity = function() {
+            cityProps = new Array();
+            fallingProps = new Array();
+
+            for (let gx = 0; gx < CITY_SIZE; gx += BLOCK_STEP) {
+                for (let gy = 0; gy < CITY_SIZE; gy += BLOCK_STEP) {
+                    const ix = gx + ROAD_W / 2 + 10, iy = gy + ROAD_W / 2 + 10;
+                    const iw = BLOCK_STEP - ROAD_W - 20, ih = BLOCK_STEP - ROAD_W - 20;
+                    const isPark = ((gx / BLOCK_STEP + gy / BLOCK_STEP) % 3 === 0);
+
+                    // Mobilier urbain sur les trottoirs (lampadaires, feux, bouches incendie, poubelles)
+                    const corners = [[ix, iy], [ix + iw, iy], [ix, iy + ih], [ix + iw, iy + ih]];
+                    corners.forEach(([cx, cy], idx) => {
+                        cityProps.push({ type: idx % 2 === 0 ? 'lamp' : 'traffic', x: cx, y: cy, w: 8, h: 8, z: 22, reqR: 15, val: 2, col: '#fbbf24' });
+                    });
+                    for (let m = 0; m < 4; m++) {
+                        const mx = ix + 25 + Math.random() * (iw - 50);
+                        const my = m < 2 ? (iy + 4) : (iy + ih - 4);
+                        cityProps.push({ type: m % 2 === 0 ? 'hydrant' : 'bench', x: mx, y: my, w: 14, h: 8, z: 8, reqR: 12, val: 1.5, col: m % 2 === 0 ? '#ef4444' : '#b45309' });
+                    }
+
+                    if (isPark) {
+                        // Parc urbain dense : grands arbres, buissons, fontaine centrale & bancs
+                        cityProps.push({ type: 'fountain', x: ix + iw / 2, y: iy + ih / 2, w: 46, h: 46, z: 10, reqR: 32, val: 10, col: '#38bdf8' });
+                        for (let k = 0; k < 18; k++) {
+                            const px = ix + 16 + Math.random() * (iw - 32);
+                            const py = iy + 16 + Math.random() * (ih - 32);
+                            if (Math.hypot(px - (ix + iw/2), py - (iy + ih/2)) < 36) continue;
+                            cityProps.push({ type: k % 3 === 0 ? 'bush' : 'tree', x: px, y: py, w: k % 3 === 0 ? 14 : 24, h: k % 3 === 0 ? 14 : 24, z: 26, reqR: k % 3 === 0 ? 12 : 18, val: 2.5, col: '#16a34a' });
+                        }
+                    } else {
+                        // Quartier dense : maisons, commerces, immeubles vitres & gratte-ciels avec heliport
+                        for (let row = 0; row < 2; row++) {
+                            for (let col = 0; col < 2; col++) {
+                                const bw = 68 + Math.random() * 26, bh = 68 + Math.random() * 26;
+                                const bx = ix + 48 + col * 135, by = iy + 48 + row * 135;
+                                const kind = Math.random();
+                                if (kind < 0.35) {
+                                    // Gratte-ciel vitre avec heliport H
+                                    cityProps.push({ type: 'skyscraper', x: bx, y: by, w: bw, h: bh, z: 95 + Math.random() * 45, reqR: 50, val: 20, col: '#1e293b', roofCol: '#0284c7', helipad: Math.random() < 0.45 });
+                                } else if (kind < 0.7) {
+                                    // Immeuble residentiel moderne
+                                    cityProps.push({ type: 'apartment', x: bx, y: by, w: bw, h: bh, z: 55 + Math.random() * 25, reqR: 38, val: 12, col: '#475569', roofCol: '#64748b' });
+                                } else {
+                                    // Maison avec toit en tuiles rouges/orange
+                                    cityProps.push({ type: 'house', x: bx, y: by, w: bw * 0.82, h: bh * 0.82, z: 26, reqR: 28, val: 7, col: '#cbd5e1', roofCol: '#ea580c' });
+                                }
+                            }
+                        }
+                    }
+
+                    // Trafic routier dense (Voitures, Taxis, Police, Bus)
+                    for (let v = 0; v < 4; v++) {
+                        const horiz = v % 2 === 0;
+                        const vx = horiz ? (gx + 60 + Math.random() * 220) : (gx + (v === 1 ? -18 : 18));
+                        const vy = horiz ? (gy + (v === 0 ? -18 : 18)) : (gy + 60 + Math.random() * 220);
+                        if (vx > 25 && vx < CITY_SIZE - 25 && vy > 25 && vy < CITY_SIZE - 25) {
+                            const rCar = Math.random();
+                            const isBus = rCar < 0.2, isPolice = rCar >= 0.2 && rCar < 0.4, isTaxi = rCar >= 0.4 && rCar < 0.7;
+                            cityProps.push({
+                                type: isBus ? 'bus' : 'car', x: vx, y: vy,
+                                w: horiz ? (isBus ? 46 : 30) : 16, h: horiz ? 16 : (isBus ? 46 : 30), z: isBus ? 16 : 11,
+                                reqR: isBus ? 28 : 20, val: isBus ? 6 : 3.5,
+                                col: isBus ? '#f97316' : (isPolice ? '#f8fafc' : (isTaxi ? '#facc15' : '#38bdf8')),
+                                isPolice, horiz
+                            });
+                        }
+                    }
+                }
+            }
+        };
+        gameLoop = function() {
+            const dpr = window.devicePixelRatio || 1;
+            const w = window.innerWidth, h = window.innerHeight;
+            if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+                canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+            }
+            ctx.save(); ctx.scale(dpr, dpr);
+            const curW = HOLE_WORLDS[selectedWorldIdx];
+            ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
+
+            if (!playing || holes.length === 0) { ctx.restore(); requestAnimationFrame(gameLoop); return; }
+
+            if (!isPaused) {
+                for (const hl of holes) {
+                    const spd = Math.max(2.1, 4.3 - hl.r * 0.014);
+                    if (hl.isPlayer) {
+                        const ang = Math.atan2(mouseY - h / 2, mouseX - w / 2);
+                        if (Math.hypot(mouseX - w / 2, mouseY - h / 2) > 10) { hl.x += Math.cos(ang) * spd; hl.y += Math.sin(ang) * spd; }
+                    } else {
+                        hl.aiTimer--;
+                        if (hl.aiTimer <= 0 || hl.x < 100 || hl.x > CITY_SIZE - 100 || hl.y < 100 || hl.y > CITY_SIZE - 100) {
+                            hl.aiAngle = Math.atan2(CITY_SIZE / 2 - hl.y, CITY_SIZE / 2 - hl.x) + (Math.random() - 0.5) * 1.8;
+                            hl.aiTimer = 45 + Math.floor(Math.random() * 60);
+                        }
+                        hl.x += Math.cos(hl.aiAngle) * (spd * 0.85); hl.y += Math.sin(hl.aiAngle) * (spd * 0.85);
+                    }
+                    hl.x = Math.max(hl.r, Math.min(CITY_SIZE - hl.r, hl.x));
+                    hl.y = Math.max(hl.r, Math.min(CITY_SIZE - hl.r, hl.y));
+
+                    for (let i = cityProps.length - 1; i >= 0; i--) {
+                        const p = cityProps[i];
+                        if (hl.r >= p.reqR && Math.hypot(hl.x - p.x, hl.y - p.y) < hl.r * 0.92) {
+                            fallingProps.push({ ...p, scale: 1, tx: hl.x, ty: hl.y });
+                            cityProps.splice(i, 1);
+                            hl.mass += p.val * 3.2;
+                            if (hl.isPlayer) { myEatenCount++; stats.objectsEaten++; xp += 12 * curW.mult * (passes.xp2 ? 2 : 1); checkNextWorldUnlockInGame(); }
+                        }
+                    }
+                }
+
+                for (let i = 0; i < holes.length; i++) {
+                    for (let j = 0; j < holes.length; j++) {
+                        if (i === j) continue;
+                        const big = holes[i], small = holes[j];
+                        if (matchMode === '3v3' && big.team === small.team) continue;
+                        if (big.r > small.r * 1.18 && Math.hypot(big.x - small.x, big.y - small.y) < big.r * 0.75) {
+                            if (small.isPlayer && godMode) continue;
+                            big.mass += small.mass * 0.65;
+                            if (big.isPlayer) { myEatenCount++; stats.playersEaten++; }
+                            if (small.isPlayer) {
+                                if (matchMode === 'ranked') { finishMatch(false); ctx.restore(); return; }
+                                Object.assign(small, createHole(0, small.name, small.ringCol, small.coreCol, true, small.team));
+                            } else {
+                                Object.assign(small, createHole(small.id, small.name, small.ringCol, small.coreCol, false, small.team));
+                            }
+                        }
+                    }
+                }
+                updateHolePercentages();
+            }
+
+            const me = holes[0];
+            const zoom = Math.max(0.55, 1.05 - (me.r - 22) * 0.004);
+            ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(zoom, zoom); ctx.translate(-me.x, -me.y);
+
+            // 1. Routes asphaltees avec lignes discontinues jaunes, trottoirs & parcs
+            ctx.fillStyle = curW.roadCol; ctx.fillRect(0, 0, CITY_SIZE, CITY_SIZE);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)'; ctx.lineWidth = 2; ctx.setLineDash([18, 18]);
+            ctx.beginPath();
+            for (let gx = 0; gx <= CITY_SIZE; gx += BLOCK_STEP) { ctx.moveTo(gx, 0); ctx.lineTo(gx, CITY_SIZE); }
+            for (let gy = 0; gy <= CITY_SIZE; gy += BLOCK_STEP) { ctx.moveTo(0, gy); ctx.lineTo(CITY_SIZE, gy); }
+            ctx.stroke(); ctx.setLineDash([]);
+
+            for (let gx = 0; gx < CITY_SIZE; gx += BLOCK_STEP) {
+                for (let gy = 0; gy < CITY_SIZE; gy += BLOCK_STEP) {
+                    const isPark = ((gx / BLOCK_STEP + gy / BLOCK_STEP) % 3 === 0);
+                    ctx.fillStyle = isPark ? curW.parkCol : '#334155';
+                    ctx.fillRect(gx + ROAD_W / 2, gy + ROAD_W / 2, BLOCK_STEP - ROAD_W, BLOCK_STEP - ROAD_W);
+                    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+                    ctx.strokeRect(gx + ROAD_W / 2, gy + ROAD_W / 2, BLOCK_STEP - ROAD_W, BLOCK_STEP - ROAD_W);
+                    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                    for (let s = 0; s < 4; s++) ctx.fillRect(gx + ROAD_W / 2 + 12 + s * 14, gy - 12, 8, 24);
+                }
+            }
+
+            // 2. Trous noirs au sol
+            for (const hl of holes) {
+                ctx.save(); ctx.shadowBlur = 22; ctx.shadowColor = hl.ringCol;
+                ctx.fillStyle = hl.ringCol; ctx.beginPath(); ctx.arc(hl.x, hl.y, hl.r + 5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = hl.coreCol; ctx.beginPath(); ctx.arc(hl.x, hl.y, hl.r, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+
+            // 3. Objets en chute dans le trou noir
+            for (let i = fallingProps.length - 1; i >= 0; i--) {
+                const fp = fallingProps[i];
+                fp.scale -= 0.08; fp.x += (fp.tx - fp.x) * 0.25; fp.y += (fp.ty - fp.y) * 0.25;
+                if (fp.scale <= 0.1) { fallingProps.splice(i, 1); continue; }
+                ctx.save(); ctx.translate(fp.x, fp.y); ctx.scale(fp.scale, fp.scale);
+                ctx.fillStyle = fp.col; ctx.fillRect(-fp.w / 2, -fp.h / 2, fp.w, fp.h);
+                ctx.restore();
+            }
+
+            // 4. Rendu 2.5D ultra-detaille des batiments, vehicules, fontaines & parcs
+            for (const p of cityProps) {
+                if (Math.abs(p.x - me.x) > w / zoom * 0.75 || Math.abs(p.y - me.y) > h / zoom * 0.75) continue;
+                if (p.type === 'skyscraper' || p.type === 'apartment' || p.type === 'house') {
+                    // Ombre portee au sol
+                    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                    ctx.fillRect(p.x - p.w / 2 + 8, p.y - p.h / 2 + 8, p.w, p.h);
+                    // Facade 3D
+                    ctx.fillStyle = p.col;
+                    ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+                    // Toit en perspective
+                    const rx = p.x - p.w / 2 - 5, ry = p.y - p.h / 2 - p.z * 0.35;
+                    ctx.fillStyle = p.roofCol; ctx.fillRect(rx, ry, p.w, p.h);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5; ctx.strokeRect(rx, ry, p.w, p.h);
+                    // Grille de fenetres illuminees ou Heliport H
+                    if (p.helipad) {
+                        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.arc(rx + p.w / 2, ry + p.h / 2, 16, 0, Math.PI * 2); ctx.stroke();
+                        ctx.fillStyle = '#facc15'; ctx.font = '900 16px Segoe UI'; ctx.textAlign = 'center';
+                        ctx.fillText('H', rx + p.w / 2, ry + p.h / 2 + 6);
+                    } else {
+                        ctx.fillStyle = '#fef08a';
+                        for (let wx = 8; wx < p.w - 12; wx += 16) for (let wy = 8; wy < p.h - 12; wy += 16) ctx.fillRect(rx + wx, ry + wy, 7, 7);
+                    }
+                } else if (p.type === 'car' || p.type === 'bus') {
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(p.x - p.w / 2 + 3, p.y - p.h / 2 + 3, p.w, p.h);
+                    ctx.fillStyle = p.col; ctx.beginPath(); ctx.roundRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, 4); ctx.fill();
+                    ctx.fillStyle = '#0f172a'; ctx.fillRect(p.x - p.w * 0.25, p.y - p.h * 0.25, p.w * 0.5, p.h * 0.5);
+                    if (p.isPolice) {
+                        ctx.fillStyle = '#ef4444'; ctx.fillRect(p.x - 4, p.y - 2, 4, 4);
+                        ctx.fillStyle = '#3b82f6'; ctx.fillRect(p.x, p.y - 2, 4, 4);
+                    }
+                } else if (p.type === 'fountain') {
+                    ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(p.x, p.y, 23, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill();
+                } else if (p.type === 'tree' || p.type === 'bush') {
+                    ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.arc(p.x, p.y, p.w * 0.65, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(p.x - 3, p.y - 3, p.w * 0.45, 0, Math.PI * 2); ctx.fill();
+                } else if (p.type === 'lamp') {
+                    ctx.fillStyle = 'rgba(250, 204, 21, 0.22)'; ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.fillStyle = p.col; ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+                }
+            }
+
+            // 5. Pseudos au-dessus des trous noirs
+            for (const hl of holes) {
+                ctx.font = '900 14px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = hl.isPlayer ? '#ffca28' : '#ffffff';
+                ctx.fillText(`${hl.name} (${hl.pct}%)`, hl.x, hl.y - hl.r - 10);
+            }
+
+            ctx.restore(); ctx.restore();
+            requestAnimationFrame(gameLoop);
+        };
+        // --- 1. RETOUR MONDE 1 A CHAQUE PARTIE & TAILLES EQUILIBREES MONDE 2 / MONDE 3 ---
+        const prevInitMatchHole2 = initMatch;
+        initMatch = function(mode) {
+            selectedWorldIdx = 0;
+            dismissedWorldPrompts = new Array();
+            updateWorldButtonsUI();
+            prevInitMatchHole2(mode);
+            holes.forEach(h => { h.mass = 100; h.r = 22; });
+            updateHolePercentages();
+        };
+
+        acceptWorldTeleport = function() {
+            if (pendingNextWorldIdx < 0) return;
+            selectedWorldIdx = pendingNextWorldIdx;
+            document.getElementById('world-tp-banner').style.display = 'none';
+            updateWorldButtonsUI();
+            buildRealisticCity();
+
+            // Monde 2 : taille moyenne homogene (ni geants ni minis) | Monde 3 : tous grands colosses
+            const targetBaseMass = selectedWorldIdx === 1 ? 450 : 1850;
+            holes.forEach(h => {
+                const jitter = 0.92 + Math.random() * 0.16; // Ecart max +/- 8% pour un duel equilibre
+                h.mass = Math.round(targetBaseMass * jitter);
+                h.x = 250 + Math.random() * (CITY_SIZE - 500);
+                h.y = 250 + Math.random() * (CITY_SIZE - 500);
+            });
+            updateHolePercentages();
+        };
+
+        // --- 2. PANNEAU ADMIN : AJOUTER / RETIRER UN % A UN JOUEUR EN PARTIE ---
+        document.querySelector('#admin-modal .modal-box').insertAdjacentHTML('beforeend', `
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-top:8px; border:1px solid #ffca28;">
+                <b style="color:#ffca28; font-size:12px;">🕳️ Modifier le % d'un joueur dans la partie :</b>
+                <div style="display:flex; gap:6px; margin-top:5px;">
+                    <select id="adm-hole-target" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                        <option value="0">MHD (Moi)</option>
+                        ${BOT_NAMES.map((b, i) => `<option value="${i + 1}">${b}</option>`).join('')}
+                    </select>
+                    <input type="number" id="adm-hole-pct" value="15" min="1" max="80" style="width:65px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"> %
+                    <button class="btn-pass" style="width:auto; padding:5px 10px; background:#22c55e; color:white;" onclick="adminAdjustHolePct(1)">+ AJOUTER</button>
+                    <button class="btn-pass" style="width:auto; padding:5px 10px; background:#ef4444; color:white;" onclick="adminAdjustHolePct(-1)">- ENLEVER</button>
+                </div>
+            </div>
+        `);
+
+        function adminAdjustHolePct(sign) {
+            if (!playing || holes.length === 0) { alert("⚠️ Lance d'abord une partie !"); return; }
+            const targetId = parseInt(document.getElementById('adm-hole-target').value);
+            const hl = holes.find(h => h.id === targetId);
+            if (!hl) return;
+            const pctVal = Math.max(1, Math.min(80, parseInt(document.getElementById('adm-hole-pct').value) || 15));
+            const totalMass = holes.reduce((acc, h) => acc + h.mass, 0) || 1000;
+            const deltaMass = Math.round((pctVal / 100) * totalMass);
+
+            hl.mass = Math.max(100, hl.mass + sign * deltaMass);
+            updateHolePercentages();
+            alert(`🕳️ ${sign > 0 ? '+' : '-'}${pctVal}% appliqué à ${hl.name} !`);
+        }
+        // --- 1. ALERTE MONDE 2 / MONDE 3 AU MENU PRINCIPAL ---
+        selectWorld = function(idx) {
+            if (idx > 0) {
+                alert("🚀 Lance d'abord une partie et commence par le Monde 1 !");
+                selectedWorldIdx = 0;
+                updateWorldButtonsUI();
+                return;
+            }
+            selectedWorldIdx = 0;
+            updateWorldButtonsUI();
+        };
+
+        // --- 2. RENDU REALISTE DU TROU NOIR (DISQUE D'ACCRETION EN SPIRALE) ---
+        let bhSpinAngle = 0;
+        function drawRealisticBlackHole(ctx, hl) {
+            ctx.save();
+            ctx.translate(hl.x, hl.y);
+
+            // Halo gravitationnel externe
+            const outerGrad = ctx.createRadialGradient(0, 0, hl.r * 0.7, 0, 0, hl.r * 2.1);
+            outerGrad.addColorStop(0, hl.ringCol);
+            outerGrad.addColorStop(0.45, 'rgba(255, 140, 0, 0.35)');
+            outerGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = outerGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, hl.r * 2.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Disque d'accretion elliptique incliné en rotation (facon image_zUasRw.png)
+            ctx.save();
+            ctx.rotate(-0.35);
+            ctx.scale(1.45, 0.68);
+            for (let ring = 3; ring >= 1; ring--) {
+                ctx.save();
+                ctx.rotate(bhSpinAngle * (ring % 2 === 0 ? 1.4 : -1.1) + ring);
+                ctx.strokeStyle = ring === 1 ? '#fef08a' : (ring === 2 ? hl.ringCol : '#f97316');
+                ctx.lineWidth = Math.max(2.5, hl.r * 0.14);
+                ctx.shadowBlur = 16;
+                ctx.shadowColor = hl.ringCol;
+                ctx.setLineDash([hl.r * 0.9, hl.r * 0.35, hl.r * 0.4, hl.r * 0.25]);
+                ctx.beginPath();
+                ctx.arc(0, 0, hl.r * (0.95 + ring * 0.22), 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // Anneau de photons incandescent autour du coeur
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#fde047';
+            ctx.strokeStyle = '#fef9c3';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, hl.r * 0.96, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // Coeur noir abyssal profond (Horizon des evenements)
+            const coreGrad = ctx.createRadialGradient(0, 0, hl.r * 0.2, 0, 0, hl.r * 0.95);
+            coreGrad.addColorStop(0, '#000000');
+            coreGrad.addColorStop(0.82, '#020205');
+            coreGrad.addColorStop(1, '#1e1b4b');
+            ctx.fillStyle = coreGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, hl.r * 0.94, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Partie avant du disque d'accretion qui passe devant le coeur noir
+            ctx.save();
+            ctx.rotate(-0.35);
+            ctx.scale(1.45, 0.68);
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+            ctx.lineWidth = Math.max(2, hl.r * 0.11);
+            ctx.beginPath();
+            ctx.arc(0, 0, hl.r * 1.12, 0.15, Math.PI - 0.15);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+        }
+        const prevGameLoopHole = gameLoop;
+        // Remplacement du dessin des trous noirs par la version realiste spirale
+        const gameLoopStr = prevGameLoopHole.toString().replace(
+            /\/\/ 2\. Trous noirs au sol[\s\S]*?\/\/ 3\. Objets en chute/,
+            `// 2. Trous noirs realistes avec disque d'accretion en spirale
+            bhSpinAngle += 0.035;
+            for (const hl of holes) { drawRealisticBlackHole(ctx, hl); }
+            // 3. Objets en chute`
+        );
+        gameLoop = new Function('return ' + gameLoopStr)();
+        // --- CORRECTION : NIVEAUX REQUIS EN PARTIE, RETROGRADATION MONDE 1 & ASPIRATION PAR % ---
+        let inGameLevel = 1;
+        let inGameXP = 0;
+
+        const prevInitMatchHole3 = initMatch;
+        initMatch = function(mode) {
+            inGameLevel = 1;
+            inGameXP = 0;
+            selectedWorldIdx = 0;
+            dismissedWorldPrompts = new Array();
+            updateWorldButtonsUI();
+            prevInitMatchHole3(mode);
+            holes.forEach(h => { h.mass = 100; h.r = 22; });
+            updateHolePercentages();
+        };
+
+        // Progression de niveau en partie : Monde 2 au Niv. 15 | Monde 3 au Niv. 35
+        checkNextWorldUnlockInGame = function() {
+            if (!playing) return;
+            inGameXP += 10;
+            inGameLevel = 1 + Math.floor(inGameXP / 280);
+            const reqs = new Array(1, 15, 35);
+            const nextIdx = selectedWorldIdx + 1;
+            if (nextIdx < HOLE_WORLDS.length && inGameLevel >= reqs[nextIdx] && !dismissedWorldPrompts.includes(nextIdx)) {
+                pendingNextWorldIdx = nextIdx;
+                document.getElementById('tp-banner-title').innerText = `🎉 Niveau ${inGameLevel} atteint ! Débloquer le Monde ${nextIdx + 1} (Gains x${HOLE_WORLDS[nextIdx].mult}) ?`;
+                document.getElementById('world-tp-banner').style.display = 'block';
+            }
+        };
+
+        // Mise a jour de la boucle : aspiration des qu'on a un % superieur + retour Monde 1 si aspire
+        const updatedLoopCode = gameLoop.toString().replace(
+            /\/\/ Absorption entre joueurs[\s\S]*?updateHolePercentages\(\);/,
+            `// Absorption entre joueurs : des que big.pct > small.pct + 0.2
+                for (let i = 0; i < holes.length; i++) {
+                    for (let j = 0; j < holes.length; j++) {
+                        if (i === j) continue;
+                        const big = holes[i], small = holes[j];
+                        if (matchMode === '3v3' && big.team === small.team) continue;
+                        if (big.pct > small.pct + 0.2 && Math.hypot(big.x - small.x, big.y - small.y) < big.r * 0.85) {
+                            if (small.isPlayer && godMode) continue;
+                            big.mass += small.mass * 0.65;
+                            if (big.isPlayer) { myEatenCount++; stats.playersEaten++; checkNextWorldUnlockInGame(); }
+                            if (small.isPlayer) {
+                                if (matchMode === 'ranked') { finishMatch(false); ctx.restore(); return; }
+                                if (selectedWorldIdx > 0) {
+                                    selectedWorldIdx = 0;
+                                    inGameLevel = 1;
+                                    inGameXP = 0;
+                                    dismissedWorldPrompts = new Array();
+                                    document.getElementById('world-tp-banner').style.display = 'none';
+                                    updateWorldButtonsUI();
+                                    buildRealisticCity();
+                                    alert("💥 Tu as été aspiré ! Rétrogradation automatique au Monde 1 !");
+                                }
+                                Object.assign(small, createHole(0, small.name, small.ringCol, small.coreCol, true, small.team));
+                            } else {
+                                Object.assign(small, createHole(small.id, small.name, small.ringCol, small.coreCol, false, small.team));
+                                if (selectedWorldIdx > 0) {
+                                    const baseM = selectedWorldIdx === 1 ? 450 : 1850;
+                                    small.mass = Math.round(baseM * (0.9 + Math.random() * 0.15));
+                                }
+                            }
+                        }
+                    }
+                }
+                updateHolePercentages();`
+        );
+        gameLoop = new Function('return ' + updatedLoopCode)();
+        // --- MISE A JOUR : MEGA-MONUMENTS & VILLE HYPER-REALISTE ---
+        const prevBuildCity = buildRealisticCity;
+        buildRealisticCity = function() {
+            prevBuildCity();
+
+            // Ajout des 5 Mega-Structures geantes pour les grands trous noirs (Monde 2 & 3)
+            const megaLandmarks = new Array(
+                { type: 'stadium', x: 525, y: 525, w: 150, h: 110, z: 38, reqR: 68, val: 42, col: '#e2e8f0' },
+                { type: 'ferris', x: 2275, y: 525, w: 120, h: 120, z: 85, reqR: 60, val: 34, col: '#f472b6' },
+                { type: 'mall', x: 1575, y: 875, w: 145, h: 115, z: 42, reqR: 56, val: 28, col: '#38bdf8' },
+                { type: 'launchpad', x: 525, y: 2275, w: 130, h: 130, z: 110, reqR: 75, val: 52, col: '#f97316' },
+                { type: 'monument', x: 1925, y: 1925, w: 115, h: 115, z: 135, reqR: 82, val: 65, col: '#facc15' },
+                { type: 'stadium', x: 2275, y: 1225, w: 150, h: 110, z: 38, reqR: 68, val: 42, col: '#e2e8f0' },
+                { type: 'mall', x: 875, y: 1575, w: 145, h: 115, z: 42, reqR: 56, val: 28, col: '#38bdf8' }
+            );
+
+            megaLandmarks.forEach(lm => {
+                // Nettoyer les petits batiments sous le mega-monument pour un emplacement propre
+                cityProps = cityProps.filter(p => Math.hypot(p.x - lm.x, p.y - lm.y) > 105);
+                cityProps.push(lm);
+            });
+        };
+        let ferrisAngle = 0;
+        function drawMegaLandmark(ctx, p) {
+            ctx.save();
+            // Ombre portee au sol
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+            ctx.fillRect(p.x - p.w / 2 + 12, p.y - p.h / 2 + 12, p.w, p.h);
+
+            if (p.type === 'stadium') {
+                // Tribunes ovales + pelouse tracee + 4 projecteurs
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath(); ctx.ellipse(p.x, p.y, p.w / 2, p.h / 2, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#15803d';
+                ctx.beginPath(); ctx.ellipse(p.x, p.y, p.w * 0.34, p.h * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+                ctx.strokeRect(p.x - p.w * 0.22, p.y - p.h * 0.18, p.w * 0.44, p.h * 0.36);
+                ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.stroke();
+                const corners = [[-1,-1],[1,-1],[-1,1],[1,1]];
+                corners.forEach(([sx, sy]) => {
+                    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(p.x + sx * p.w * 0.44, p.y + sy * p.h * 0.42, 6, 0, Math.PI * 2); ctx.fill();
+                });
+            } else if (p.type === 'ferris') {
+                // Grande roue neon tournante avec nacelles
+                ctx.fillStyle = '#334155'; ctx.fillRect(p.x - 35, p.y + 20, 70, 14);
+                ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(p.x, p.y - 12, 46, 0, Math.PI * 2); ctx.stroke();
+                for (let a = 0; a < 8; a++) {
+                    const ang = ferrisAngle + (a * Math.PI) / 4;
+                    const cx = p.x + Math.cos(ang) * 46, cy = (p.y - 12) + Math.sin(ang) * 46;
+                    ctx.beginPath(); ctx.moveTo(p.x, p.y - 12); ctx.lineTo(cx, cy); ctx.stroke();
+                    ctx.fillStyle = '#00e5ff'; ctx.fillRect(cx - 5, cy - 5, 10, 10);
+                }
+            } else if (p.type === 'mall') {
+                // Centre commercial avec verriere bleue et dome
+                ctx.fillStyle = '#1e293b'; ctx.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+                ctx.fillStyle = '#0284c7'; ctx.fillRect(p.x - p.w / 2 - 5, p.y - p.h / 2 - 14, p.w, p.h);
+                ctx.fillStyle = '#7dd3fc'; ctx.beginPath(); ctx.arc(p.x - 5, p.y - 14, 28, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+            } else if (p.type === 'launchpad') {
+                // Base de lancement + fusee spatiale
+                ctx.fillStyle = '#475569'; ctx.fillRect(p.x - 55, p.y - 55, 110, 110);
+                ctx.fillStyle = '#f97316'; ctx.fillRect(p.x - 32, p.y - 45, 14, 80);
+                ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(p.x + 8, p.y - 10, 18, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(p.x + 8, p.y - 10, 8, 0, Math.PI * 2); ctx.fill();
+            } else if (p.type === 'monument') {
+                // Tour monumentale geante avec phare dore
+                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+                ctx.strokeRect(p.x - 42, p.y - 42, 84, 84);
+                ctx.strokeRect(p.x - 24, p.y - 24, 48, 48);
+                ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        const loopWithMega = gameLoop.toString().replace(
+            /\/\/ 4\. Rendu 2\.5D ultra-detaille[\s\S]*?if \(p\.type === 'skyscraper'/,
+            `// 4. Rendu 2.5D ultra-detaille + Mega-Monuments
+            ferrisAngle += 0.02;
+            for (const p of cityProps) {
+                if (Math.abs(p.x - me.x) > w / zoom * 0.8 || Math.abs(p.y - me.y) > h / zoom * 0.8) continue;
+                if (p.type === 'stadium' || p.type === 'ferris' || p.type === 'mall' || p.type === 'launchpad' || p.type === 'monument') {
+                    drawMegaLandmark(ctx, p);
+                } else if (p.type === 'skyscraper'`
+        );
+        gameLoop = new Function('return ' + loopWithMega)();
+        // --- 1. AGRANDISSEMENT DE LA MAP (5600x5600) & IMMEUBLES 2.5D HYPER-REALISTES ---
+        const MEGA_CITY_SIZE = 5600;
+        let showRadarMap = true;
+
+        function drawRealisticBuilding25D(ctx, p) {
+            const dx = -10, dy = -p.z * 0.42;
+            const bx = p.x - p.w / 2, by = p.y - p.h / 2;
+            const tx = bx + dx, ty = by + dy;
+
+            ctx.save();
+            // Ombre portee realiste au sol
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+            ctx.fillRect(bx + 14, by + 14, p.w, p.h);
+
+            // Facade laterale gauche (ombre) & facade avant (lumiere)
+            ctx.fillStyle = p.type === 'skyscraper' ? '#0f172a' : (p.type === 'apartment' ? '#334155' : '#7c2d12');
+            ctx.beginPath();
+            ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.lineTo(tx, ty + p.h); ctx.lineTo(bx, by + p.h);
+            ctx.closePath(); ctx.fill();
+
+            ctx.fillStyle = p.type === 'skyscraper' ? '#1e293b' : (p.type === 'apartment' ? '#475569' : '#9a3412');
+            ctx.beginPath();
+            ctx.moveTo(bx, by + p.h); ctx.lineTo(tx, ty + p.h); ctx.lineTo(tx + p.w, ty + p.h); ctx.lineTo(bx + p.w, by + p.h);
+            ctx.closePath(); ctx.fill();
+
+            // Vitres illuminees sur la facade avant 3D
+            ctx.fillStyle = p.type === 'skyscraper' ? '#38bdf8' : '#fef08a';
+            const rows = Math.max(2, Math.floor(Math.abs(dy) / 14));
+            for (let r = 1; r < rows; r++) {
+                const wy = by + p.h + (dy * (r / rows));
+                const wxStart = bx + (dx * (r / rows)) + 8;
+                for (let c = 0; c < p.w - 18; c += 14) {
+                    ctx.fillRect(wxStart + c, wy - 4, 8, 5);
+                }
+            }
+
+            // Toit detaille avec rebord en beton
+            ctx.fillStyle = p.roofCol;
+            ctx.fillRect(tx, ty, p.w, p.h);
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+            ctx.strokeRect(tx, ty, p.w, p.h);
+
+            if (p.type === 'house') {
+                // Toit a double pente avec faitage central
+                ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(tx, ty + p.h / 2); ctx.lineTo(tx + p.w, ty + p.h / 2); ctx.stroke();
+            } else if (p.helipad) {
+                // Heliport H cercle jaune
+                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(tx + p.w / 2, ty + p.h / 2, 18, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillStyle = '#facc15'; ctx.font = '900 17px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillText('H', tx + p.w / 2, ty + p.h / 2 + 6);
+            } else {
+                // Climatiseurs industriels & antenne avec voyant rouge
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(tx + 10, ty + 10, 14, 10);
+                ctx.fillRect(tx + p.w - 24, ty + p.h - 20, 12, 10);
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.arc(tx + p.w / 2, ty + p.h / 2, 3.5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+        function drawRadarMinimap(ctx, w, h) {
+            if (!showRadarMap) return;
+            const mmSize = 155, mmX = w - mmSize - 18, mmY = h - mmSize - 26;
+            const scale = mmSize / MEGA_CITY_SIZE;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(10, 14, 26, 0.9)';
+            ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.roundRect(mmX - 5, mmY - 5, mmSize + 10, mmSize + 10, 12); ctx.fill(); ctx.stroke();
+
+            // Quartiers & parcs sur la mini-carte
+            for (let gx = 0; gx < MEGA_CITY_SIZE; gx += BLOCK_STEP) {
+                for (let gy = 0; gy < MEGA_CITY_SIZE; gy += BLOCK_STEP) {
+                    const isPark = ((gx / BLOCK_STEP + gy / BLOCK_STEP) % 3 === 0);
+                    ctx.fillStyle = isPark ? 'rgba(34, 197, 94, 0.35)' : 'rgba(148, 163, 184, 0.22)';
+                    ctx.fillRect(mmX + gx * scale + 1, mmY + gy * scale + 1, BLOCK_STEP * scale - 2, BLOCK_STEP * scale - 2);
+                }
+            }
+
+            // Tous les joueurs sur le radar (points colores + ta position doree)
+            for (const hl of holes) {
+                const px = mmX + hl.x * scale, py = mmY + hl.y * scale;
+                const dotR = Math.max(3.5, Math.min(8, hl.r * scale * 2.2));
+                ctx.fillStyle = hl.isPlayer ? '#facc15' : hl.ringCol;
+                ctx.beginPath(); ctx.arc(px, py, dotR, 0, Math.PI * 2); ctx.fill();
+                if (hl.isPlayer) {
+                    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+                }
+            }
+
+            // Badge raccourci [Q] en bas du radar
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(mmX + mmSize / 2 - 36, mmY + mmSize - 8, 72, 16);
+            ctx.fillStyle = '#00e5ff'; ctx.font = '900 11px Segoe UI'; ctx.textAlign = 'center';
+            ctx.fillText('CARTE [Q]', mmX + mmSize / 2, mmY + mmSize + 4);
+            ctx.restore();
+        }
+
+        // Adaptation du code pour la grande ville 5600x5600 + immeubles 2.5D + mini-carte [Q]
+        buildRealisticCity = new Function('return ' + buildRealisticCity.toString().replace(/CITY_SIZE/g, 'MEGA_CITY_SIZE'))();
+        createHole = new Function('return ' + createHole.toString().replace(/CITY_SIZE/g, 'MEGA_CITY_SIZE'))();
+        acceptWorldTeleport = new Function('return ' + acceptWorldTeleport.toString().replace(/CITY_SIZE/g, 'MEGA_CITY_SIZE'))();
+
+        let upgradedLoop = gameLoop.toString()
+            .replace(/CITY_SIZE/g, 'MEGA_CITY_SIZE')
+            .replace(/else if \(p\.type === 'skyscraper'[\s\S]*?else if \(p\.type === 'car'/, `else if (p.type === 'skyscraper' || p.type === 'apartment' || p.type === 'house') { drawRealisticBuilding25D(ctx, p); } else if (p.type === 'car'`)
+            .replace(/ctx\.restore\(\);\s*ctx\.restore\(\);\s*requestAnimationFrame\(gameLoop\);/, `ctx.restore(); drawRadarMinimap(ctx, w, h); ctx.restore(); requestAnimationFrame(gameLoop);`);
+
+        gameLoop = new Function('return ' + upgradedLoop)();
+
+        window.addEventListener('keydown', e => {
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+            if (e.code === 'KeyQ' || e.key.toLowerCase() === 'q') showRadarMap = !showRadarMap;
+        });
+        // --- REMPLISSAGE 100% DE LA MEGA-CARTE 5600x5600 (ZERO ZONE VIDE) ---
+        buildRealisticCity = function() {
+            cityProps = new Array();
+            fallingProps = new Array();
+
+            for (let gx = 0; gx < MEGA_CITY_SIZE; gx += BLOCK_STEP) {
+                for (let gy = 0; gy < MEGA_CITY_SIZE; gy += BLOCK_STEP) {
+                    const ix = gx + ROAD_W / 2 + 10, iy = gy + ROAD_W / 2 + 10;
+                    const iw = BLOCK_STEP - ROAD_W - 20, ih = BLOCK_STEP - ROAD_W - 20;
+                    const isPark = ((gx / BLOCK_STEP + gy / BLOCK_STEP) % 4 === 0);
+
+                    // Mobilier urbain sur les 4 coins de chaque trottoir
+                    const corners = [[ix, iy], [ix + iw, iy], [ix, iy + ih], [ix + iw, iy + ih]];
+                    corners.forEach(([cx, cy], idx) => {
+                        cityProps.push({ type: idx % 2 === 0 ? 'lamp' : 'traffic', x: cx, y: cy, w: 8, h: 8, z: 22, reqR: 15, val: 2, col: '#fbbf24' });
+                    });
+                    for (let m = 0; m < 4; m++) {
+                        const mx = ix + 25 + Math.random() * (iw - 50);
+                        const my = m < 2 ? (iy + 4) : (iy + ih - 4);
+                        cityProps.push({ type: m % 2 === 0 ? 'hydrant' : 'bench', x: mx, y: my, w: 14, h: 8, z: 8, reqR: 12, val: 1.5, col: m % 2 === 0 ? '#ef4444' : '#b45309' });
+                    }
+
+                    if (isPark) {
+                        cityProps.push({ type: 'fountain', x: ix + iw / 2, y: iy + ih / 2, w: 46, h: 46, z: 10, reqR: 32, val: 10, col: '#38bdf8' });
+                        for (let k = 0; k < 18; k++) {
+                            const px = ix + 16 + Math.random() * (iw - 32);
+                            const py = iy + 16 + Math.random() * (ih - 32);
+                            if (Math.hypot(px - (ix + iw/2), py - (iy + ih/2)) < 36) continue;
+                            cityProps.push({ type: k % 3 === 0 ? 'bush' : 'tree', x: px, y: py, w: k % 3 === 0 ? 14 : 24, h: k % 3 === 0 ? 14 : 24, z: 26, reqR: k % 3 === 0 ? 12 : 18, val: 2.5, col: '#16a34a' });
+                        }
+                    } else {
+                        for (let row = 0; row < 2; row++) {
+                            for (let col = 0; col < 2; col++) {
+                                const bw = 68 + Math.random() * 26, bh = 68 + Math.random() * 26;
+                                const bx = ix + 48 + col * 135, by = iy + 48 + row * 135;
+                                const kind = Math.random();
+                                if (kind < 0.38) {
+                                    cityProps.push({ type: 'skyscraper', x: bx, y: by, w: bw, h: bh, z: 95 + Math.random() * 45, reqR: 50, val: 20, col: '#1e293b', roofCol: '#0284c7', helipad: Math.random() < 0.45 });
+                                } else if (kind < 0.72) {
+                                    cityProps.push({ type: 'apartment', x: bx, y: by, w: bw, h: bh, z: 55 + Math.random() * 25, reqR: 38, val: 12, col: '#475569', roofCol: '#64748b' });
+                                } else {
+                                    cityProps.push({ type: 'house', x: bx, y: by, w: bw * 0.82, h: bh * 0.82, z: 26, reqR: 28, val: 7, col: '#cbd5e1', roofCol: '#ea580c' });
+                                }
+                            }
+                        }
+                    }
+
+                    // Trafic routier sur toutes les avenues
+                    for (let v = 0; v < 4; v++) {
+                        const horiz = v % 2 === 0;
+                        const vx = horiz ? (gx + 60 + Math.random() * 220) : (gx + (v === 1 ? -18 : 18));
+                        const vy = horiz ? (gy + (v === 0 ? -18 : 18)) : (gy + 60 + Math.random() * 220);
+                        if (vx > 25 && vx < MEGA_CITY_SIZE - 25 && vy > 25 && vy < MEGA_CITY_SIZE - 25) {
+                            const rCar = Math.random();
+                            const isBus = rCar < 0.2, isPolice = rCar >= 0.2 && rCar < 0.4, isTaxi = rCar >= 0.4 && rCar < 0.7;
+                            cityProps.push({
+                                type: isBus ? 'bus' : 'car', x: vx, y: vy,
+                                w: horiz ? (isBus ? 46 : 30) : 16, h: horiz ? 16 : (isBus ? 46 : 30), z: isBus ? 16 : 11,
+                                reqR: isBus ? 28 : 20, val: isBus ? 6 : 3.5,
+                                col: isBus ? '#f97316' : (isPolice ? '#f8fafc' : (isTaxi ? '#facc15' : '#38bdf8')),
+                                isPolice, horiz
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 16 Mega-Monuments repartis dans les 4 quadrants de la carte 5600x5600
+            const landmarkTypes = [
+                { type: 'stadium', w: 150, h: 110, z: 38, reqR: 68, val: 42, col: '#e2e8f0' },
+                { type: 'ferris', w: 120, h: 120, z: 85, reqR: 60, val: 34, col: '#f472b6' },
+                { type: 'mall', w: 145, h: 115, z: 42, reqR: 56, val: 28, col: '#38bdf8' },
+                { type: 'launchpad', w: 130, h: 130, z: 110, reqR: 75, val: 52, col: '#f97316' },
+                { type: 'monument', w: 115, h: 115, z: 135, reqR: 82, val: 65, col: '#facc15' }
+            ];
+            const coords = [, [2275,525], [3325,525], [4725,525],
+, [1575,875], [3675,1575], [4375,875],
+, [1925,1925], [3325,3325], [4725,3325],
+, [1925,4725], [3675,4725], [4725,4725]
+            ];
+            coords.forEach(([lx, ly], idx) => {
+                const tpl = landmarkTypes[idx % landmarkTypes.length];
+                cityProps = cityProps.filter(p => Math.hypot(p.x - lx, p.y - ly) > 105);
+                cityProps.push({ ...tpl, x: lx, y: ly });
+            });
+        };
+    </script>
+</body>
+</html>

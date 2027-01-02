@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Territory Block.io - Blocland.io</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #070514; color: white; height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+        .arcade-bg { position: fixed; inset: 0; z-index: -2; background: radial-gradient(circle at 50% 15%, #1e1b4b 0%, #070514 75%); overflow: hidden; }
+        .neon-grid {
+            position: absolute; bottom: -20%; left: -50%; width: 200%; height: 75%;
+            background-image: linear-gradient(to right, rgba(0, 229, 255, 0.28) 2px, transparent 2px), linear-gradient(to bottom, rgba(255, 0, 128, 0.28) 2px, transparent 2px);
+            background-size: 60px 60px; transform: perspective(450px) rotateX(65deg); animation: gridMove 3s linear infinite;
+        }
+        @keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+        #season-canvas { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+        #terr-announce { display: none; position: fixed; top: 0; left: 0; right: 0; background: linear-gradient(90deg, #dc2626, #ff007f, #dc2626); color: white; text-align: center; padding: 10px; font-weight: 900; font-size: 15px; z-index: 999; }
+
+        #main-menu { display: flex; gap: 20px; width: 1080px; max-width: 96vw; z-index: 10; }
+        .panel { background: rgba(12, 18, 38, 0.93); border: 2px solid #00a8ff; border-radius: 18px; padding: 16px; flex: 1; box-shadow: 0 0 25px rgba(0, 168, 255, 0.25); }
+        .panel-title { text-align: center; color: #ffca28; font-weight: 900; font-size: 15px; margin-bottom: 10px; }
+
+        .seasons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+        .season-btn { background: #1e293b; border: 2px solid #334155; color: #cbd5e1; padding: 7px; border-radius: 10px; font-weight: 900; font-size: 11px; cursor: pointer; }
+        .season-btn.active { border-color: #00e5ff; background: #0f294a; color: white; }
+        .season-btn.locked { opacity: 0.45; cursor: not-allowed; border-color: #ef4444 !important; }
+
+        /* BOUTONS PLAY & PLAY WITH FRIENDS (STYLE CAPTURE) */
+        .btn-gold-play { width: 100%; background: linear-gradient(180deg, #b59410, #8a6d08); color: white; border: 3px solid #facc15; padding: 12px; border-radius: 10px; font-weight: 900; font-size: 22px; cursor: pointer; text-shadow: 0 2px 4px #000; }
+        .btn-friends-bar { width: 100%; background: #ca8a04; color: white; border: 2px solid #fde047; padding: 7px; border-radius: 8px; font-weight: 900; font-size: 13px; cursor: pointer; margin-top: 4px; margin-bottom: 8px; }
+        .btn-ranked-play { width: 100%; background: linear-gradient(90deg, #9333ea, #ec4899); color: white; border: 2px solid #f472b6; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 15px; cursor: pointer; margin-bottom: 8px; }
+
+        .mid-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 8px; }
+        .btn-sub { padding: 8px 2px; border: none; border-radius: 9px; font-weight: 900; font-size: 11px; cursor: pointer; color: white; }
+        .btn-pass { width: 100%; background: linear-gradient(90deg, #ff8f00, #ffca28); color: #1a0b00; border: none; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; }
+        .btn-usd { width: 100%; background: linear-gradient(180deg, #22c55e, #15803d); color: white; border: none; padding: 7px; border-radius: 10px; font-weight: 900; font-size: 12px; cursor: pointer; margin-top: 5px; }
+        .lb-list { height: 230px; overflow-y: auto; background: #070d1f; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+        .lb-row { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; font-weight: 800; }
+        .mini-chat-bar { background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .chat-bubble-ico { width: 32px; height: 28px; background: white; color: #0f172a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; position: relative; flex-shrink: 0; }
+        .chat-bubble-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; background: #ff007f; border-radius: 50%; }
+
+        /* ECRAN DE JEU & LEADERBOARD EN PARTIE (HAUT DROITE) */
+        #game-screen { display: none; position: fixed; inset: 0; background: #18181b; }
+        canvas#terrCanvas { width: 100%; height: 100%; display: block; }
+        .ingame-lb { position: fixed; top: 14px; right: 16px; width: 250px; background: rgba(10, 14, 26, 0.85); border: 2px solid #00e5ff; border-radius: 10px; padding: 8px; z-index: 40; }
+        .ingame-lb-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 900; padding: 3px 6px; margin-bottom: 2px; border-radius: 4px; background: rgba(255,255,255,0.05); }
+        .ingame-timer-box { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(10, 14, 26, 0.9); border: 2px solid #ffca28; padding: 8px 20px; border-radius: 12px; font-weight: 900; font-size: 16px; color: #ffca28; z-index: 40; text-align: center; }
+
+        /* ECRAN FIN DE PARTIE (STYLE CAPTURE HEXANAUT) */
+        #end-match-overlay { display: none; position: fixed; inset: 0; background: rgba(7, 10, 20, 0.92); z-index: 150; align-items: center; justify-content: center; }
+        .end-card { width: 780px; max-width: 95vw; background: #0f172a; border: 3px solid #00e5ff; border-radius: 18px; padding: 24px; text-align: center; }
+        .end-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+        .end-stat-pill { background: #1e293b; border: 2px solid #0284c7; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 14px; }
+
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; z-index: 250; }
+        .modal-box { background: #0f172a; border: 2px solid #00a8ff; border-radius: 20px; padding: 20px; width: 880px; max-width: 96vw; position: relative; max-height: 92vh; overflow-y: auto; }
+        .close-x { position: absolute; top: 12px; right: 12px; background: #ef4444; color: white; border: none; width: 32px; height: 32px; border-radius: 8px; font-weight: 900; cursor: pointer; }
+        .claim-all-btn { background: linear-gradient(180deg, #22c55e, #16a34a); color: white; border: none; padding: 8px 18px; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 13px; }
+
+        .pass-track { display: flex; gap: 10px; overflow-x: auto; padding: 12px 4px; }
+        .tier-col { min-width: 138px; border: 2px solid #0284c7; border-radius: 14px; padding: 8px; background: #091124; text-align: center; flex-shrink: 0; }
+        .pass-slot { border-radius: 10px; padding: 8px 6px; margin-bottom: 8px; border: 1px solid #334155; background: #1e293b; }
+        .pass-slot.plus { border-color: #d97706; background: #291d12; }
+        .btn-claim-sm { width: 100%; padding: 5px; border: none; border-radius: 6px; font-weight: 900; font-size: 11px; margin-top: 6px; cursor: pointer; background: #334155; color: #94a3b8; }
+        .btn-claim-sm.ready { background: #22c55e; color: white; }
+
+        .quests-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+        .q-panel { background: #091124; border: 1px solid #1e3a8a; border-radius: 14px; padding: 10px; height: 350px; overflow-y: auto; }
+        .q-row { display: flex; justify-content: space-between; align-items: center; background: #131f3a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+
+        .store-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+        .store-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+        .store-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .s-card { background: #091124; border: 2px solid #0284c7; border-radius: 14px; padding: 10px 6px; text-align: center; }
+        .s-card.green { border-color: #22c55e; }
+        .s-card.gold { border-color: #f59e0b; }
+
+        .full-chat-box { background: rgba(15, 23, 42, 0.96); border: 2px solid #38bdf8; border-radius: 18px; width: 640px; max-width: 95vw; padding: 14px; }
+        .chat-msg-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+        .chat-ini { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; color: white; flex-shrink: 0; }
+        .chat-pill { background: rgba(30, 41, 59, 0.9); padding: 5px 10px; border-radius: 10px; flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="arcade-bg"><div class="neon-grid"></div></div>
+    <canvas id="season-canvas"></canvas>
+    <div id="terr-announce"></div>
+
+    <div id="main-menu">
+        <div class="panel">
+            <div class="panel-title">TERRITORY BLOCK.IO • CLANS & LIGUES</div>
+            <div style="background:#070d1f; border:2px solid #1e3a8a; border-radius:10px; padding:8px; text-align:center; font-weight:900; font-size:16px; margin-bottom:8px;">
+                <span id="menu-clan-tag" style="color:#00e5ff;">[MHD]</span> <span id="menu-pseudo">MHD</span> • <span id="menu-rank-badge" style="color:#ffca28;">🥉 Bronze I (0 🏆)</span>
+            </div>
+
+            <div class="seasons-grid">
+                <button class="season-btn active" onclick="setSeason('noel', this)">❄️ NOËL (FLOCONS)</button>
+                <button class="season-btn" onclick="setSeason('valentin', this)">💖 ST-VALENTIN</button>
+                <button class="season-btn" onclick="setSeason('halloween', this)">🎃 HALLOWEEN</button>
+                <button class="season-btn" onclick="setSeason('ete', this)">🍹 ÉTÉ (COCKTAILS)</button>
+            </div>
+
+            <button class="btn-gold-play" onclick="startMatch('casual')">▶ PLAY (RAPIDE)</button>
+            <button class="btn-friends-bar" onclick="openModal('friends-party-modal')">👥 PLAY WITH FRIENDS</button>
+            <button class="btn-ranked-play" onclick="startMatch('ranked')">🏆 MODE CLASSÉ (RANKED • SANS RESPAWN)</button>
+
+            <div class="mid-row">
+                <button class="btn-sub" style="background:#d97706;" onclick="openRankedModal()">🏅 CLASSÉ</button>
+                <button class="btn-sub" style="background:#7c3aed;" onclick="openClanModal()">🛡️ CLANS</button>
+                <button class="btn-sub" style="background:#0284c7;" onclick="openQuestsModal()">📜 QUÊTES</button>
+                <button class="btn-sub" style="background:#16a34a;" onclick="openStoreModal()">🛒 SHOP</button>
+                <button class="btn-sub" style="background:#2563eb;" onclick="openModal('phone-modal')">📱 TEL</button>
+            </div>
+
+            <button class="btn-pass" onclick="openPassModal()">🎟️ EMPIRE PASS & EMPIRE PASS+ (LVL <span id="menu-lvl">1</span>/100)</button>
+            <div style="text-align:center; margin-top:8px; font-weight:900; color:#ffca28; font-size:13px;">
+                💰 Coins : <span id="menu-coins">300</span> | ⭐ XP : <span id="menu-xp">0</span> | 👑 Wins : <span id="menu-wins">0</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">🌐 GLOBAL TOP 100 ONLINE LEADERBOARD (WINS)</div>
+            <div class="lb-list" id="lb-list"></div>
+            <div style="background:#070d1f; border:1px solid #00e5ff; border-radius:8px; padding:5px; text-align:center; font-weight:900; font-size:12px; color:#00e5ff; margin-bottom:8px;">
+                TON RANG WINS : <span id="my-rank-txt">#1</span> / 100 • EN LIGNE
+            </div>
+            <div style="text-align:center; font-size:11px; font-weight:900; color:#cbd5e1; margin-bottom:4px;">Appuyez sur <span style="color:#ff4d4d;">[Entrée]</span> pour discuter</div>
+            <div class="mini-chat-bar" onclick="openChatModal()">
+                <div class="chat-bubble-ico">•••<div class="chat-bubble-dot"></div></div>
+                <div id="mini-chat-preview" style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <span style="color:#ff4d4d;">[ADMIN] MHD:</span> Conquiers 20% et tiens 2 min pour gagner !
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ECRAN DE JEU TERRITORY BLOCK.IO -->
+    <div id="game-screen">
+        <canvas id="terrCanvas"></canvas>
+        <div class="ingame-timer-box" id="ingame-timer-box">🗺️ Objectif : Atteins 20% pour lancer le chrono 2:00 !</div>
+        <div class="ingame-lb">
+            <div style="display:flex; justify-content:space-between; font-weight:900; font-size:12px; color:#00e5ff; border-bottom:1px solid #334155; padding-bottom:4px; margin-bottom:5px;">
+                <span>LEADERBOARD</span><span>10 players</span>
+            </div>
+            <div id="ingame-lb-rows"></div>
+        </div>
+
+        <div onclick="openModal('phone-modal')" style="position:fixed; bottom:18px; left:24px; display:flex; flex-direction:column; align-items:center; cursor:pointer; z-index:90;" title="Ouvrir le téléphone [P]">
+            <div style="width:74px; height:74px; border-radius:50%; background:rgba(255,255,255,0.16); border:3px solid #ffffff; display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.6);">
+                <div style="width:44px; height:68px; background:#0ea5e9; border:3px solid #0f172a; border-radius:11px; transform:rotate(12deg) translateY(8px); display:flex; flex-direction:column; align-items:center;">
+                    <div style="width:20px; height:4px; background:#0f172a; border-radius:0 0 4px 4px; margin-bottom:4px;"></div>
+                    <div id="hud-local-clock" style="font-size:11px; font-weight:900; color:#ffffff;">18:05</div>
+                </div>
+            </div>
+            <div style="color:#ffffff; font-weight:900; font-size:17px; margin-top:-6px; text-shadow:-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;">[P]</div>
+        </div>
+    </div>
+
+    <!-- ECRAN FIN DE PARTIE (STYLE CAPTURE HEXANAUT) -->
+    <div id="end-match-overlay">
+        <div class="end-card">
+            <h1 id="end-title" style="margin:0; color:#ffca28; font-size:32px;">FIN DE PARTIE</h1>
+            <div class="end-stats-grid">
+                <div class="end-stat-pill">⏱️ Playtime : <span id="end-time">0:00</span></div>
+                <div class="end-stat-pill" style="color:#ffca28;">🪙 Coins : +<span id="end-coins">0</span></div>
+                <div class="end-stat-pill" style="color:#00e5ff;">⭐ XP Pass : +<span id="end-xp">0</span></div>
+                <div class="end-stat-pill">🗺️ Map : <span id="end-map">0%</span></div>
+                <div class="end-stat-pill">⚔️ Slices : <span id="end-slices">0</span></div>
+                <div class="end-stat-pill" id="end-rank-pill" style="color:#f472b6;">🏆 Trophées : +0</div>
+            </div>
+            <div style="display:flex; gap:14px; justify-content:center; margin-top:16px;">
+                <button class="btn-gold-play" style="width:220px;" onclick="replayLastMode()">🔄 REPLAY</button>
+                <button onclick="leaveMatchToMenu()" style="width:220px; background:#334155; color:white; border:2px solid #94a3b8; border-radius:10px; font-weight:900; font-size:18px; cursor:pointer;">🏠 LEAVE GAME</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-bg" id="phone-modal">
+        <div style="background:#1e3a8a; border:4px solid #60a5fa; border-radius:32px; padding:22px 18px; width:340px;">
+            <div style="width:60px;height:8px;background:#0f172a;border-radius:10px;margin:0 auto 12px auto;"></div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:12px;">
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openStoreModal()"><div style="width:52px;height:52px;border-radius:14px;background:#16a34a;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🛒</div>Boutique</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openRankedModal()"><div style="width:52px;height:52px;border-radius:14px;background:#d97706;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🏅</div>Classé</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openClanModal()"><div style="width:52px;height:52px;border-radius:14px;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🛡️</div>Clans</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openQuestsModal()"><div style="width:52px;height:52px;border-radius:14px;background:#06b6d4;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">📋</div>Quêtes XP</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openPassModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🎟️</div>Empire Pass</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="open7DaysModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;margin:auto;">7D</div>Daily Reward</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openChatModal()"><div style="width:52px;height:52px;border-radius:14px;background:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💬</div>Chat Global</div>
+                <div class="app-admin-icon" style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('admin-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">👑</div>Admin</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('idea-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#eab308;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💡</div>Idée / Bug</div>
+            </div>
+            <div id="phone-pause-actions" style="display:none; margin-bottom:8px; border-top:2px solid #3b82f6; padding-top:8px;">
+                <button class="btn-gold-play" style="font-size:13px; padding:8px; margin-bottom:6px;" onclick="resumeTerr()">▶ REPRENDRE LA PARTIE</button>
+                <button onclick="leaveMatchToMenu()" style="width:100%; background:#ef4444; color:white; border:none; padding:8px; border-radius:10px; font-weight:900; font-size:12px; cursor:pointer;">🏠 QUITTER LA PARTIE</button>
+            </div>
+            <button class="btn-pass" style="font-size:13px; padding:9px;" onclick="resumeTerr()">▶ FERMER LE TEL</button>
+        </div>
+    </div>
+
+    <!-- MODALE PLAY WITH FRIENDS (STYLE CAPTURE) -->
+    <div class="modal-bg" id="friends-party-modal">
+        <div class="modal-box" style="width:620px; text-align:center; background:#18181b; border-color:#ca8a04;">
+            <div style="display:grid; grid-template-columns:1fr 2px 1fr; gap:18px; align-items:center; padding:14px;">
+                <div>
+                    <h3 style="margin-top:0;">Create a new party code</h3>
+                    <button onclick="hostFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 22px; font-weight:900; font-size:15px; cursor:pointer;">Host a party</button>
+                    <div id="hosted-code-lbl" style="margin-top:10px; font-weight:900; color:#facc15; font-size:16px;"></div>
+                </div>
+                <div style="background:#64748b; height:120px;"></div>
+                <div>
+                    <h3 style="margin-top:0;">Join a friend</h3>
+                    <div style="display:flex; gap:6px; justify-content:center; align-items:center;">
+                        <b>Party code</b>
+                        <input type="text" id="join-party-inp" maxlength="6" style="width:95px; padding:8px; font-weight:900; text-transform:uppercase; text-align:center;">
+                        <button onclick="joinFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:8px 14px; font-weight:900; cursor:pointer;">OK</button>
+                    </div>
+                </div>
+            </div>
+            <button onclick="closeModals()" style="background:#cbd5e1; color:#0f172a; border:none; padding:8px 24px; font-weight:900; margin-top:8px; cursor:pointer;">Cancel</button>
+        </div>
+    </div>
+
+    <!-- MODALE LIGUES & CLASSEMENT RANKED (BRONZE I -> PRO) -->
+    <div class="modal-bg" id="ranked-modal">
+        <div class="modal-box" style="width:840px; border-color:#f59e0b;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="margin:0 0 8px 0; color:#ffca28; text-align:center;">🏅 LIGUES CLASSÉES & RÉCOMPENSES DE RANG</h2>
+            <div style="text-align:center; font-weight:900; font-size:15px; color:#00e5ff; margin-bottom:10px;" id="ranked-my-summary">Ton Rang : Bronze I (0 Trophées)</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+                <div class="q-panel" id="leagues-tiers-list"></div>
+                <div class="q-panel" id="ranked-top100-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DAILY REWARD 7 JOURS (STYLE CAPTURE) -->
+    <div class="modal-bg" id="days7-modal">
+        <div class="modal-box" style="width:760px; text-align:center; background:#121216; border-color:#ca8a04;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="margin:0; font-size:26px;">🎁 Daily Reward 🎁</h2>
+            <p style="color:#cbd5e1; margin:4px 0 12px 0; font-size:13px;">Play every day to earn extra rewards • ⚠️ Missing a day resets your streak</p>
+            <div id="days7-cards-row" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:8px; margin-bottom:14px;"></div>
+            <button onclick="collect7DayTerr()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 44px; border-radius:8px; font-weight:900; font-size:18px; cursor:pointer;">CLAIM!</button>
+        </div>
+    </div>
+    <div class="modal-bg" id="clan-modal"><div class="modal-box" style="width:560px; border-color:#7c3aed;"><button class="close-x" onclick="closeModals()">X</button><h2 style="color:#c084fc; margin-top:0;">🛡️ CLANS TERRITORY BLOCK.IO</h2><div style="display:flex; gap:8px; margin-bottom:12px;"><input type="text" id="clan-tag-inp" placeholder="TAG (4 lettres)" maxlength="4" style="width:120px; padding:8px; background:#091124; color:white; border:1px solid #7c3aed; border-radius:8px; text-transform:uppercase;"><input type="text" id="clan-name-inp" placeholder="Nom du Clan..." style="flex:1; padding:8px; background:#091124; color:white; border:1px solid #7c3aed; border-radius:8px;"><button class="btn-pass" style="width:auto;" onclick="createOrJoinClan()">CRÉER / REJOINDRE</button></div><div id="clan-list-box"></div></div></div>
+
+    <div class="modal-bg" id="pass-modal"><div class="modal-box" style="width:920px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px; margin-bottom:10px;"><div><h2 style="margin:0; color:#ffca28;">🎟️ EMPIRE PASS & EMPIRE PASS+ (100 PALIERS)</h2><small style="color:#94a3b8; font-weight:bold;">Niveau : <b style="color:#00e5ff;" id="pass-ui-lvl">1</b> / 100 (<span id="pass-ui-xp">0</span> / 500 XP)</small></div><div style="display:flex; gap:10px;"><button class="claim-all-btn" onclick="claimAllPass()">✔ CLAIM ALL</button><button class="btn-pass" style="width:auto; padding:8px 14px; font-size:12px;" id="btn-unlock-passplus" onclick="buyPassCoins('passplus', 50000)">👑 EMPIRE PASS+ (50K COINS)</button></div></div><div class="pass-track" id="pass-track-container"></div></div></div>
+
+    <div class="modal-bg" id="quests-modal"><div class="modal-box" style="width:880px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px;"><h2 style="margin:0; color:#38bdf8;">📜 20 QUÊTES QUOTIDIENNES & 30 SAISONNIÈRES</h2><button class="claim-all-btn" onclick="claimAllQuests()">✔ CLAIM ALL</button></div><div class="quests-cols"><div class="q-panel"><div style="text-align:center; font-weight:900; color:#38bdf8; margin-bottom:8px;">📅 20 QUÊTES QUOTIDIENNES (24H)</div><div id="daily-q-list"></div></div><div class="q-panel"><div style="text-align:center; font-weight:900; color:#ffca28; margin-bottom:8px;">🏆 30 QUÊTES SAISONNIÈRES (MOIS)</div><div id="season-q-list"></div></div></div></div></div>
+
+    <div class="modal-bg" id="shop-modal"><div class="modal-box" style="width:900px;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin:0 0 10px 0; color:#ffca28; text-align:center;">🛒 BOUTIQUE LOGOS DE BLOC (COINS), TRAÎNÉES & PASS</h2><div class="store-6" id="skins-shop-grid"></div><div class="store-3"><div class="s-card"><b>📘 XP PASS (x2 XP)</b><button class="btn-pass" id="btn-p-xp" onclick="buyPassCoins('xp2', 5000)">5 000 COINS</button><button class="btn-usd" id="btn-u-xp" onclick="buyPassUSD('xp2', '$4.99')">OU $4.99</button></div><div class="s-card green"><b>⚡ 2x COINS PASS</b><button class="btn-pass" id="btn-p-sc" onclick="buyPassCoins('sc2', 10000)">10 000 COINS</button><button class="btn-usd" id="btn-u-sc" onclick="buyPassUSD('sc2', '$9.99')">OU $9.99</button></div><div class="s-card gold"><b style="color:#ffca28;">👑 EMPIRE PASS+</b><button class="btn-pass" id="btn-p-vip" onclick="buyPassCoins('passplus', 50000)">50 000 COINS</button><button class="btn-usd" id="btn-u-vip" onclick="buyPassUSD('passplus', '$14.99')">OU $14.99</button></div></div><div class="store-5"><div class="s-card green"><b>50 Coins</b><br><button class="claim-all-btn" style="width:100%;margin-top:4px;" onclick="watchTerrAd(50)">WATCH AD</button></div><div class="s-card gold"><b>1K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000, '$1.00')">$1.00</button></div><div class="s-card gold"><b>10K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(10000, '$10.00')">$10.00</button></div><div class="s-card gold"><b>100K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(100000, '$25.00')">$25.00</button></div><div class="s-card gold"><b>1M Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000000, '$50.00')">$50.00</button></div></div></div></div>
+
+    <div class="modal-bg" id="chat-modal"><div class="full-chat-box"><div style="display:flex; justify-content:space-between; margin-bottom:8px;"><b>💬 Chat Global</b><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div id="full-chat-messages" style="height:240px; overflow-y:auto; padding:6px;"></div><div style="display:flex; gap:8px; margin-top:8px;"><input type="text" id="full-chat-inp" placeholder="Entrez du texte..." style="flex:1; background:#1e293b; border:1px solid #475569; color:white; padding:10px; border-radius:20px;" onkeydown="if(event.key==='Enter') sendFullChat()"><button onclick="sendFullChat()" style="background:#00e5ff; color:#050814; border:none; width:42px; height:42px; border-radius:50%; font-weight:900; cursor:pointer;">➤</button></div></div></div>
+    <div class="modal-bg" id="idea-modal"><div class="modal-box" style="width:500px;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin-top:0;">Signaler un Bug / Idée</h2><textarea id="idea-desc" rows="4" style="width:100%; background:#091124; color:white; border:1px solid #475569; border-radius:10px; padding:10px;"></textarea><button class="btn-gold-play" style="margin-top:10px; font-size:15px;" onclick="sendIdeaEmail()">📧 ENVOYER À mfezai13127@gmail.com</button></div></div>
+
+    <div class="modal-bg" id="admin-modal">
+        <div class="modal-box" style="width:580px; border-color:#00e676;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="color:#00e676; margin-top:0; text-align:center;">👑 Panneau Admin Complet — MHD</h2>
+            <div style="display:flex; gap:10px; background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px; flex-wrap:wrap;">
+                <label style="font-weight:900; font-size:12px; cursor:pointer;"><input type="checkbox" id="chk-show-lb" onchange="toggleShowInLeaderboard(this.checked)"> 🏆 Top 100 Visible</label>
+                <label style="font-weight:900; font-size:12px; cursor:pointer; color:#ffca28;"><input type="checkbox" id="chk-god-mode" onchange="godMode = this.checked"> 🛡️ Mode Invincible</label>
+                <button class="btn-pass" style="width:auto; padding:4px 10px; font-size:11px;" onclick="adminCaptureBonus()">🗺️ Capturer +25% Zone</button>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e5ff; font-size:12px;">📢 Annonce Globale (5s) :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;"><input type="text" id="terr-ann-inp" placeholder="Annonce..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"><button class="btn-pass" style="width:auto; padding:5px 10px;" onclick="publishTerrAnnounce()">PUBLIER</button></div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e676; font-size:12px;">🎁 Donner Coins / XP / Trophées / Wins :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <select id="gift-item" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"><option value="coins">💰 Coins</option><option value="xp">⭐ XP Pass</option><option value="trophies">🏆 Trophées Classé</option><option value="wins">👑 Wins</option></select>
+                    <input type="number" id="gift-qty" value="500" min="1" style="width:90px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 12px;" onclick="adminGiveCustom()">ENVOYER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px;">
+                <b style="color:#ffca28; font-size:12px;">🌍 Saisons (Dispo / Indispo) :</b>
+                <div id="admin-seasons-ctrl" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let coins = parseInt(localStorage.getItem('terr_coins')) || 300;
+        let xp = parseInt(localStorage.getItem('terr_xp')) || 0;
+        let wins = parseInt(localStorage.getItem('terr_wins')) || 0;
+        let trophies = parseInt(localStorage.getItem('terr_trophies')) || 0;
+        let myClanTag = localStorage.getItem('terr_clan_tag') || 'MHD';
+        let passes = JSON.parse(localStorage.getItem('terr_passes')) || { xp2: false, sc2: false, passplus: false };
+        let stats = JSON.parse(localStorage.getItem('terr_stats')) || { slices: 0, tilesCaptured: 0 };
+        let claimedFree = JSON.parse(localStorage.getItem('terr_c_free')) || new Array();
+        let claimedPlus = JSON.parse(localStorage.getItem('terr_c_plus')) || new Array();
+        let claimedQuests = JSON.parse(localStorage.getItem('terr_c_quests')) || new Array();
+        let showInLeaderboard = localStorage.getItem('terr_show_lb') !== 'false';
+        let seasonStatus = JSON.parse(localStorage.getItem('terr_season_status')) || { noel: true, valentin: false, halloween: false, ete: false };
+        let isPortalVIP = localStorage.getItem('blocland_vip_x2') === 'true';
+
+        // LOGOS DE BLOCS PAYANTS AVEC COINS
+        const BLOCK_SKINS = [
+            { id: 0, name: 'Bloc Néon', icon: '🟦', col: '#3b82f6', cost: 0, mult: 1.0 },
+            { id: 1, name: 'Couronne Or', icon: '👑', col: '#facc15', cost: 400, mult: 1.2 },
+            { id: 2, name: 'Éclair Cyber', icon: '⚡', col: '#00e5ff', cost: 1200, mult: 1.4 },
+            { id: 3, name: 'Flamme Magma', icon: '🔥', col: '#f97316', cost: 3000, mult: 1.7 },
+            { id: 4, name: 'Crâne Sombre', icon: '💀', col: '#a855f7', cost: 7500, mult: 2.0 },
+            { id: 5, name: 'Diamant Divin', icon: '💎', col: '#ff007f', cost: 15000, mult: 2.5 }
+        ];
+        let unlockedSkins = JSON.parse(localStorage.getItem('terr_skins')) || new Array(0);
+        let selectedSkin = parseInt(localStorage.getItem('terr_sel_skin')) || 0;
+
+        // LIGUES CLASSEES (BRONZE I -> PRO) & RECOMPENSES DE PALIER
+        const RANK_TIERS = [
+            { name: 'Bronze I', min: 0, ico: '🥉', rew: 100 }, { name: 'Bronze II', min: 250, ico: '🥉', rew: 150 }, { name: 'Bronze III', min: 500, ico: '🥉', rew: 200 },
+            { name: 'Argent I', min: 750, ico: '🥈', rew: 300 }, { name: 'Argent II', min: 1000, ico: '🥈', rew: 350 }, { name: 'Argent III', min: 1250, ico: '🥈', rew: 400 },
+            { name: 'Or I', min: 1500, ico: '🥇', rew: 500 }, { name: 'Or II', min: 2000, ico: '🥇', rew: 600 }, { name: 'Or III', min: 2500, ico: '🥇', rew: 700 },
+            { name: 'Diamant I', min: 3000, ico: '💎', rew: 900 }, { name: 'Diamant II', min: 3500, ico: '💎', rew: 1000 }, { name: 'Diamant III', min: 4000, ico: '💎', rew: 1200 },
+            { name: 'Mythique I', min: 4500, ico: '🔮', rew: 1500 }, { name: 'Mythique II', min: 5000, ico: '🔮', rew: 1700 }, { name: 'Mythique III', min: 5500, ico: '🔮', rew: 1900 },
+            { name: 'Légendaire I', min: 6000, ico: '🔥', rew: 2200 }, { name: 'Légendaire II', min: 6750, ico: '🔥', rew: 2500 }, { name: 'Légendaire III', min: 7500, ico: '🔥', rew: 2800 },
+            { name: 'Maîtres I', min: 8250, ico: '👑', rew: 3200 }, { name: 'Maîtres II', min: 9250, ico: '👑', rew: 3600 }, { name: 'Maîtres III', min: 10250, ico: '👑', rew: 4000 },
+            { name: 'Pro', min: 11250, ico: '🏆', rew: 5000 }
+        ];
+        let claimedRankRewards = JSON.parse(localStorage.getItem('terr_rank_rews')) || new Array();
+
+        function getCurrentLeague(tr) {
+            let cur = RANK_TIERS[0];
+            for (const t of RANK_TIERS) if (tr >= t.min) cur = t;
+            return cur;
+        }
+
+        // TABLEAU EXACT DES TROPHEES (1er -> 10e SELON TROPHEES DU JOUEUR)
+        function calcRankedTrophiesDelta(tr, placeIdx) {
+            const table = [
+                [49, [13,10,10,8,6,5,5,5,5,5]], [99, [13,10,9,7,5,4,3,2,1,-1]], [199, [13,10,9,7,4,3,2,1,0,-1]],
+                [299, [13,10,8,5,3,2,1,-1,-1,-1]], [499, [13,10,8,5,3,2,1,-1,-2,-2]], [599, [13,10,8,5,2,1,-1,-1,-2,-2]],
+                [799, [13,10,8,5,2,1,-2,-2,-3,-4]], [999, [13,10,8,5,2,1,-2,-3,-4,-5]], [1099, [13,10,8,5,1,-2,-3,-4,-5,-6]],
+                [1199, [13,10,8,5,1,-2,-3,-4,-5,-7]], [1299, [13,10,8,5,1,-2,-4,-5,-6,-8]], [1499, [13,10,8,5,1,-2,-4,-6,-7,-10]],
+                [1799, [13,10,8,5,0,-3,-5,-6,-8,-11]], [1999, [13,10,8,5,0,-3,-5,-7,-9,-12]], [2499, [10,8,6,4,-2,-3,-5,-7,-9,-12]],
+                [2599, [8,6,5,3,-2,-3,-5,-7,-9,-12]], [2699, [8,6,5,2,-2,-3,-5,-7,-9,-12]], [2799, [8,6,5,1,-2,-3,-5,-7,-9,-12]],
+                [2999, [5,4,3,0,-2,-3,-5,-7,-9,-12]], [3099, [4,3,2,0,-2,-3,-5,-7,-9,-12]], [3999, [3,2,1,-1,-2,-3,-5,-7,-9,-12]],
+                [999999, [2,1,0,-2,-3,-5,-8,-11,-14,-18]]
+            ];
+            for (const [maxT, deltas] of table) if (tr <= maxT) return deltas[placeIdx] || 0;
+            return 0;
+        }
+        const canvas = document.getElementById('terrCanvas'), ctx = canvas.getContext('2d');
+        const GRID_W = 56, GRID_H = 56, CELL = 26;
+        let grid = new Array(), entities = new Array(), matchMode = 'casual', playing = false, isPaused = false, godMode = false;
+        let matchTimeSec = 0, hold20Sec = 120, leaderHolding20 = null, mySlices = 0, moveDir = { dx: 1, dy: 0 }, stepAccum = 0;
+
+        const BOT_PROFILES = [
+            { name: 'Kreamstar', col: '#dc2626' }, { name: 'bainsamal', col: '#22c55e' }, { name: 'kostic', col: '#e2e8f0' },
+            { name: 'Hexanaut', col: '#7c3aed' }, { name: 'mako', col: '#d97706' }, { name: 'NovaX', col: '#06b6d4' },
+            { name: 'Blaze99', col: '#ec4899' }, { name: 'Vortex', col: '#84cc16' }, { name: 'Shadow', col: '#f43f5e' }
+        ];
+
+        function spawnEntity(id, name, col, isPlayer) {
+            const sx = 5 + Math.floor(Math.random() * (GRID_W - 10));
+            const sy = 5 + Math.floor(Math.random() * (GRID_H - 10));
+            for (let r = sy - 1; r <= sy + 1; r++) for (let c = sx - 1; c <= sx + 1; c++) grid[r][c] = id;
+            return { id, name, col, isPlayer, x: sx, y: sy, dx: 1, dy: 0, trail: new Array(), alive: true, pct: 0, aiTimer: 0 };
+        }
+
+        function initMatch(mode) {
+            matchMode = mode; matchTimeSec = 0; hold20Sec = 120; leaderHolding20 = null; mySlices = 0;
+            moveDir = { dx: 1, dy: 0 };
+            grid = Array.from({ length: GRID_H }, () => new Array(GRID_W).fill(-1));
+            const meSkin = BLOCK_SKINS[selectedSkin];
+            entities = new Array();
+            entities.push(spawnEntity(0, `[${myClanTag}] MHD`, meSkin.col, true));
+            BOT_PROFILES.forEach((b, i) => entities.push(spawnEntity(i + 1, b.name, b.col, false)));
+            recalcPercentages();
+        }
+
+        function captureEnclosedArea(ent) {
+            ent.trail.forEach(pt => { grid[pt.y][pt.x] = ent.id; });
+            ent.trail = new Array();
+            // Flood fill depuis les bords pour remplir toute la boucle fermee
+            const vis = Array.from({ length: GRID_H }, () => new Array(GRID_W).fill(false));
+            const q = new Array();
+            for (let x = 0; x < GRID_W; x++) { if (grid[0][x] !== ent.id) { vis[0][x] = true; q.push({ x, y: 0 }); } if (grid[GRID_H-1][x] !== ent.id) { vis[GRID_H-1][x] = true; q.push({ x, y: GRID_H-1 }); } }
+            for (let y = 0; y < GRID_H; y++) { if (grid[y][0] !== ent.id) { vis[y][0] = true; q.push({ x: 0, y }); } if (grid[y][GRID_W-1] !== ent.id) { vis[y][GRID_W-1] = true; q.push({ x: GRID_W-1, y }); } }
+            while (q.length > 0) {
+                const cur = q.shift();
+                for (const [ox, oy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                    const nx = cur.x + ox, ny = cur.y + oy;
+                    if (nx >= 0 && nx < GRID_W && ny >= 0 && ny < GRID_H && !vis[ny][nx] && grid[ny][nx] !== ent.id) { vis[ny][nx] = true; q.push({ x: nx, y: ny }); }
+                }
+            }
+            let gained = 0;
+            for (let r = 0; r < GRID_H; r++) for (let c = 0; c < GRID_W; c++) if (!vis[r][c] && grid[r][c] !== ent.id) { grid[r][c] = ent.id; gained++; }
+            if (ent.isPlayer) stats.tilesCaptured += gained;
+        }
+
+        function killEntity(victim, killer) {
+            if (victim.isPlayer && godMode) return;
+            for (let r = 0; r < GRID_H; r++) for (let c = 0; c < GRID_W; c++) if (grid[r][c] === victim.id) grid[r][c] = -1;
+            victim.trail = new Array();
+            if (killer && killer.isPlayer) { mySlices++; stats.slices++; }
+
+            if (victim.isPlayer) {
+                if (matchMode === 'ranked') {
+                    // EN CLASSE : PAS DE RESPAWN -> FIN DE PARTIE IMMEDIATE
+                    finishMatch(false);
+                } else {
+                    // EN RAPIDE : RESPAWN IMMEDIAT TANT QUE LA PARTIE CONTINUE
+                    const fresh = spawnEntity(0, victim.name, victim.col, true);
+                    Object.assign(victim, fresh);
+                    moveDir = { dx: 1, dy: 0 };
+                }
+            } else {
+                const freshBot = spawnEntity(victim.id, victim.name, victim.col, false);
+                Object.assign(victim, freshBot);
+            }
+        }
+
+        function recalcPercentages() {
+            const counts = new Array(entities.length).fill(0), total = GRID_W * GRID_H;
+            for (let r = 0; r < GRID_H; r++) for (let c = 0; c < GRID_W; c++) if (grid[r][c] >= 0) counts[grid[r][c]]++;
+            entities.forEach((e, i) => e.pct = parseFloat(((counts[i] / total) * 100).toFixed(1)));
+            const sorted = [...entities].sort((a, b) => b.pct - a.pct);
+            document.getElementById('ingame-lb-rows').innerHTML = sorted.slice(0, 6).map((e, idx) => `
+                <div class="ingame-lb-row" style="${e.isPlayer ? 'color:#ffca28;border:1px solid #ffca28;' : ''}">
+                    <span><i style="display:inline-block;width:10px;height:10px;background:${e.col};margin-right:5px;"></i>${idx+1}. ${e.name}</span>
+                    <span>${e.pct}%</span>
+                </div>
+            `).join('');
+        }
+        function stepSimulation() {
+            for (const ent of entities) {
+                if (!ent.alive) continue;
+                if (ent.isPlayer) { ent.dx = moveDir.dx; ent.dy = moveDir.dy; }
+                else {
+                    ent.aiTimer--;
+                    if (ent.aiTimer <= 0 || ent.x + ent.dx < 1 || ent.x + ent.dx >= GRID_W - 1 || ent.y + ent.dy < 1 || ent.y + ent.dy >= GRID_H - 1) {
+                        const dirs = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }].filter(d => !(d.dx === -ent.dx && d.dy === -ent.dy));
+                        const pick = dirs[Math.floor(Math.random() * dirs.length)];
+                        ent.dx = pick.dx; ent.dy = pick.dy; ent.aiTimer = 6 + Math.floor(Math.random() * 12);
+                    }
+                }
+
+                const nx = Math.max(0, Math.min(GRID_W - 1, ent.x + ent.dx));
+                const ny = Math.max(0, Math.min(GRID_H - 1, ent.y + ent.dy));
+                ent.x = nx; ent.y = ny;
+
+                // Verifier si on coupe la trainee d'un adversaire (ou soi-meme)
+                for (const other of entities) {
+                    if (other.trail.some(pt => pt.x === nx && pt.y === ny)) {
+                        if (other.id === ent.id) { if (!ent.isPlayer || !godMode) killEntity(ent, null); }
+                        else killEntity(other, ent);
+                    }
+                }
+
+                if (grid[ny][nx] === ent.id) {
+                    if (ent.trail.length > 0) captureEnclosedArea(ent);
+                } else {
+                    ent.trail.push({ x: nx, y: ny });
+                }
+            }
+            recalcPercentages();
+        }
+
+        function finishMatch(wonByTimer) {
+            playing = false;
+            const sorted = [...entities].sort((a, b) => b.pct - a.pct);
+            const myPlace = sorted.findIndex(e => e.isPlayer);
+            const me = entities[0];
+            const mult = BLOCK_SKINS[selectedSkin].mult * (passes.sc2 ? 2 : 1) * (isPortalVIP ? 2 : 1);
+            const earnedCoins = Math.round((me.pct * 15 + mySlices * 25 + (wonByTimer && myPlace === 0 ? 300 : 40)) * mult);
+            const earnedXP = Math.round((me.pct * 20 + mySlices * 40 + 60) * (passes.xp2 ? 2 : 1));
+
+            coins += earnedCoins; xp += earnedXP;
+            if (wonByTimer && myPlace === 0) wins++;
+
+            let trophyMsg = "Mode Rapide (Non Classé)";
+            if (matchMode === 'ranked') {
+                const delta = calcRankedTrophiesDelta(trophies, myPlace);
+                trophies = Math.max(0, trophies + delta);
+                const lg = getCurrentLeague(trophies);
+                if (!claimedRankRewards.includes(lg.name)) {
+                    claimedRankRewards.push(lg.name); localStorage.setItem('terr_rank_rews', JSON.stringify(claimedRankRewards));
+                    coins += lg.rew; alert(`🎉 NOUVELLE LIGUE ATTEINTE : ${lg.ico} ${lg.name} (+${lg.rew} Coins) !`);
+                }
+                trophyMsg = `Rang #${myPlace + 1}/10 : ${delta >= 0 ? '+' + delta : delta} 🏆 (${lg.name})`;
+            }
+
+            saveTerr();
+            const mins = Math.floor(matchTimeSec / 60), secs = String(matchTimeSec % 60).padStart(2, '0');
+            document.getElementById('end-title').innerText = (wonByTimer && myPlace === 0) ? "🏆 VICTOIRE ROYALE !" : "FIN DE PARTIE";
+            document.getElementById('end-time').innerText = `${mins}:${secs}`;
+            document.getElementById('end-coins').innerText = earnedCoins.toLocaleString();
+            document.getElementById('end-xp').innerText = earnedXP.toLocaleString();
+            document.getElementById('end-map').innerText = me.pct + '%';
+            document.getElementById('end-slices').innerText = mySlices;
+            document.getElementById('end-rank-pill').innerText = trophyMsg;
+            document.getElementById('end-match-overlay').style.display = 'flex';
+        }
+
+        function renderGame() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (!playing || entities.length === 0) { requestAnimationFrame(renderGame); return; }
+
+            if (!isPaused) {
+                stepAccum++;
+                if (stepAccum >= 6) { stepAccum = 0; stepSimulation(); }
+            }
+
+            const me = entities[0];
+            const camX = me.x * CELL - canvas.width / 2;
+            const camY = me.y * CELL - canvas.height / 2;
+            ctx.save(); ctx.translate(-camX, -camY);
+
+            // Grille & territoires colores
+            for (let r = 0; r < GRID_H; r++) for (let c = 0; c < GRID_W; c++) {
+                const owner = grid[r][c];
+                ctx.fillStyle = owner >= 0 ? entities[owner].col : '#27272a';
+                ctx.fillRect(c * CELL, r * CELL, CELL - 1, CELL - 1);
+            }
+
+            // Trainees lumineuses & cubes joueurs
+            for (const ent of entities) {
+                ctx.fillStyle = ent.col; ctx.globalAlpha = 0.55;
+                for (const pt of ent.trail) ctx.fillRect(pt.x * CELL + 3, pt.y * CELL + 3, CELL - 6, CELL - 6);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = ent.col; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+                ctx.fillRect(ent.x * CELL - 2, ent.y * CELL - 2, CELL + 4, CELL + 4);
+                ctx.strokeRect(ent.x * CELL - 2, ent.y * CELL - 2, CELL + 4, CELL + 4);
+                if (ent.isPlayer) { ctx.font = '16px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText(BLOCK_SKINS[selectedSkin].icon, ent.x * CELL + CELL/2, ent.y * CELL + CELL/2 + 5); }
+            }
+            ctx.restore();
+            requestAnimationFrame(renderGame);
+        }
+
+        setInterval(() => {
+            if (!playing || isPaused) return;
+            matchTimeSec++;
+            const top = [...entities].sort((a, b) => b.pct - a.pct)[0];
+            const box = document.getElementById('ingame-timer-box');
+            if (top && top.pct >= 20) {
+                if (leaderHolding20 !== top.id) { leaderHolding20 = top.id; hold20Sec = 120; }
+                hold20Sec--;
+                const m = Math.floor(hold20Sec / 60), s = String(hold20Sec % 60).padStart(2, '0');
+                box.innerText = `👑 ${top.name} (${top.pct}%) tient la carte ! Fin dans ${m}:${s}`;
+                if (hold20Sec <= 0) finishMatch(true);
+            } else {
+                leaderHolding20 = null; hold20Sec = 120;
+                box.innerText = `🗺️ Objectif : Atteins 20% pour lancer le chrono 2:00 ! (Ton territoire : ${entities[0].pct}%)`;
+            }
+        }, 1000);
+        function openRankedModal() {
+            const cur = getCurrentLeague(trophies);
+            document.getElementById('ranked-my-summary').innerText = `Ton Rang Actuel : ${cur.ico} ${cur.name} (${trophies.toLocaleString()} Trophées)`;
+            document.getElementById('leagues-tiers-list').innerHTML = RANK_TIERS.map(t => {
+                const reached = trophies >= t.min;
+                return `<div class="q-row" style="${reached ? 'border-left:4px solid #22c55e;' : 'opacity:0.6;'}"><b>${t.ico} ${t.name} (${t.min}+ 🏆)</b><span style="color:#ffca28;font-weight:900;">${reached ? '✔ +' + t.rew + ' C' : '🔒 ' + t.rew + ' C'}</span></div>`;
+            }).join('');
+            const bots = [{ name: '[PRO] Kreamstar', tr: 11400 }, { name: '[MAÎTRE] Hexanaut', tr: 8900 }, { name: '[LÉGENDE] Nova', tr: 6400 }, { name: '[ADMIN] MHD', tr: trophies, me: true }].sort((a, b) => b.tr - a.tr);
+            document.getElementById('ranked-top100-list').innerHTML = bots.map((b, i) => `<div class="q-row" style="${b.me ? 'color:#ff4d4d;' : ''}"><b>#${i+1} ${b.name}</b><span>${b.tr.toLocaleString()} 🏆</span></div>`).join('');
+            openModal('ranked-modal');
+        }
+
+        function hostFriendParty() {
+            const code = Math.random().toString(36).substring(2, 7).toUpperCase();
+            document.getElementById('hosted-code-lbl').innerText = `Code Salon créé : ${code} (Partage-le à tes amis !)`;
+            setTimeout(() => { closeModals(); startMatch('casual'); }, 1200);
+        }
+        function joinFriendParty() {
+            const c = document.getElementById('join-party-inp').value.trim().toUpperCase();
+            if (c.length < 3) { alert("Entre un code salon valide !"); return; }
+            closeModals(); startMatch('casual');
+        }
+
+        const TERR_7DAYS = [
+            { day: 1, ico: '🪙', lbl: '200 Coins', coins: 200 },
+            { day: 2, ico: '😄', lbl: 'Badge Smile', coins: 250 },
+            { day: 3, ico: '📦', lbl: 'Mystery Box', coins: 350 },
+            { day: 4, ico: '🪙', lbl: '100 Coins', coins: 100 },
+            { day: 5, ico: '📦', lbl: 'Mystery Box', coins: 450 },
+            { day: 6, ico: '🪙', lbl: '200 Coins', coins: 200 },
+            { day: 7, ico: '💀', lbl: 'Skull Skin', coins: 800, unlockSkull: true }
+        ];
+        function open7DaysModal() {
+            const step = parseInt(localStorage.getItem('terr_7d_step')) || 0;
+            const canClaim = localStorage.getItem('terr_7d_date') !== new Date().toDateString();
+            document.getElementById('days7-cards-row').innerHTML = TERR_7DAYS.map((d, i) => {
+                const active = (i === step && canClaim), done = i < step;
+                return `<div style="background:#1e1e24; border:${active ? '2px solid #facc15' : '1px solid #3f3f46'}; border-radius:10px; padding:10px 4px; opacity:${done ? '0.5' : '1'};">
+                    <div style="font-size:11px;font-weight:900;color:#cbd5e1;">DAY ${d.day}</div>
+                    <div style="font-size:28px;margin:8px 0;">${d.ico}</div>
+                    <div style="font-size:11px;font-weight:900;color:#facc15;">${done ? '✔ CLAIMED' : d.lbl}</div>
+                </div>`;
+            }).join('');
+            openModal('days7-modal');
+        }
+        function collect7DayTerr() {
+            let step = parseInt(localStorage.getItem('terr_7d_step')) || 0, today = new Date().toDateString();
+            if (localStorage.getItem('terr_7d_date') === today) { alert("⏳ Déjà réclamé aujourd'hui ! Reviens demain."); return; }
+            const rew = TERR_7DAYS[step];
+            coins += rew.coins;
+            if (rew.unlockSkull && !unlockedSkins.includes(4)) { unlockedSkins.push(4); selectedSkin = 4; }
+            localStorage.setItem('terr_7d_step', (step + 1) % 7); localStorage.setItem('terr_7d_date', today);
+            saveTerr(); open7DaysModal();
+        }
+
+        function openClanModal() { renderClanList(); openModal('clan-modal'); }
+        function createOrJoinClan() {
+            const tag = document.getElementById('clan-tag-inp').value.trim().toUpperCase();
+            if (tag.length < 2) return;
+            myClanTag = tag; localStorage.setItem('terr_clan_tag', myClanTag); saveTerr(); renderClanList();
+        }
+        function renderClanList() {
+            document.getElementById('clan-list-box').innerHTML = `
+                <div class="q-row"><b>🛡️ [${myClanTag}] Ton Clan Actuel</b><span style="color:#00e5ff;">10/50 Membres</span></div>
+                <div class="q-row"><b>🔥 [APEX] Neon Conquerors</b><button class="btn-claim-sm ready" style="width:90px;" onclick="myClanTag='APEX';saveTerr();renderClanList()">REJOINDRE</button></div>
+            `;
+        }
+        function getPassLevel() { return Math.min(100, Math.floor(xp / 500) + 1); }
+        function openPassModal() { renderPassTrack(); openModal('pass-modal'); }
+        function renderPassTrack() {
+            const lvl = getPassLevel(); document.getElementById('pass-ui-lvl').innerText = lvl; document.getElementById('pass-ui-xp').innerText = xp % 500;
+            if (passes.passplus) document.getElementById('btn-unlock-passplus').innerText = '👑 PASS+ ACTIVÉ ✔';
+            const box = document.getElementById('pass-track-container'); let html = '';
+            for (let t = 1; t <= 100; t++) {
+                const okPlus = lvl >= t && passes.passplus && !claimedPlus.includes(t), okFree = lvl >= t && !claimedFree.includes(t);
+                html += `<div class="tier-col"><div style="color:#38bdf8;font-weight:900;font-size:13px;margin-bottom:8px;">TIER ${t}</div><div class="pass-slot plus"><div style="font-size:10px;color:#fbbf24;font-weight:900;">EMPIRE PASS+</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*150} Coins</div><button class="btn-claim-sm ${okPlus?'ready':''}" onclick="claimPassTier(${t},true)">${claimedPlus.includes(t)?'CLAIMED ✔':(okPlus?'CLAIM':'🔒')}</button></div><div class="pass-slot"><div style="font-size:10px;color:#94a3b8;font-weight:900;">FREE PASS</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*50} Coins</div><button class="btn-claim-sm ${okFree?'ready':''}" onclick="claimPassTier(${t},false)">${claimedFree.includes(t)?'CLAIMED ✔':(okFree?'CLAIM':'🔒')}</button></div></div>`;
+            }
+            box.innerHTML = html;
+        }
+        function claimPassTier(t, isPlus) {
+            if (getPassLevel() < t || (isPlus && (!passes.passplus || claimedPlus.includes(t))) || (!isPlus && claimedFree.includes(t))) return;
+            coins += isPlus ? t * 150 : t * 50; if (isPlus) claimedPlus.push(t); else claimedFree.push(t); saveTerr(); renderPassTrack();
+        }
+        function claimAllPass() { const lvl = getPassLevel(); for (let t = 1; t <= lvl; t++) { claimPassTier(t, false); if (passes.passplus) claimPassTier(t, true); } }
+
+        const ALL_QUESTS = new Array();
+        for (let i = 1; i <= 20; i++) ALL_QUESTS.push({ id: 'd'+i, cat: 'daily', txt: `Capturer ${i * 30} cases aujourd'hui`, req: i * 30, key: 'tilesCaptured', xp: 200 + i * 50 });
+        for (let i = 1; i <= 30; i++) ALL_QUESTS.push({ id: 's'+i, cat: 'season', txt: `Saison #${i} : Éliminer ${i * 2} adversaires`, req: i * 2, key: 'slices', xp: 500 + i * 100 });
+        function openQuestsModal() { renderQuests(); openModal('quests-modal'); }
+        function renderQuests() {
+            const dBox = document.getElementById('daily-q-list'), sBox = document.getElementById('season-q-list'); dBox.innerHTML = ''; sBox.innerHTML = '';
+            ALL_QUESTS.forEach(q => {
+                const cur = stats[q.key] || 0, done = claimedQuests.includes(q.id), ready = cur >= q.req && !done;
+                const row = `<div class="q-row"><div><b>${q.txt}</b><br><span style="color:#38bdf8;">${Math.min(cur,q.req)}/${q.req} (+${q.xp} XP)</span></div><button class="btn-claim-sm ${ready?'ready':''}" style="width:85px;" onclick="claimSingleQuest('${q.id}')">${done?'REÇU ✔':(ready?'RÉCLAMER':'EN COURS')}</button></div>`;
+                if (q.cat === 'daily') dBox.innerHTML += row; else sBox.innerHTML += row;
+            });
+        }
+        function claimSingleQuest(id) { const q = ALL_QUESTS.find(x => x.id === id); if (!q || claimedQuests.includes(id) || (stats[q.key] || 0) < q.req) return; claimedQuests.push(id); xp += q.xp * (passes.xp2 ? 2 : 1); saveTerr(); renderQuests(); }
+        function claimAllQuests() { ALL_QUESTS.forEach(q => claimSingleQuest(q.id)); }
+
+        function openStoreModal() {
+            document.getElementById('skins-shop-grid').innerHTML = BLOCK_SKINS.map(s => {
+                const owned = unlockedSkins.includes(s.id), eq = selectedSkin === s.id;
+                return `<div class="s-card" style="border-color:${s.col};"><div style="font-size:24px;">${s.icon}</div><b style="color:${s.col};font-size:11px;">${s.name}</b><div style="font-size:10px;color:#00e676;font-weight:900;margin:3px 0;">Gains x${s.mult}</div><button class="btn-pass" style="padding:5px;font-size:11px;" onclick="buyOrEquipSkin(${s.id})">${eq ? '✔ ÉQUIPÉ' : (owned ? 'ÉQUIPER' : s.cost + ' C')}</button></div>`;
+            }).join('');
+            if (passes.xp2) { document.getElementById('btn-p-xp').innerText = 'OWNED ✔'; document.getElementById('btn-u-xp').style.display = 'none'; }
+            if (passes.sc2) { document.getElementById('btn-p-sc').innerText = 'OWNED ✔'; document.getElementById('btn-u-sc').style.display = 'none'; }
+            if (passes.passplus) { document.getElementById('btn-p-vip').innerText = 'OWNED ✔'; document.getElementById('btn-u-vip').style.display = 'none'; }
+            openModal('shop-modal');
+        }
+        function buyOrEquipSkin(id) { const s = BLOCK_SKINS[id]; if (unlockedSkins.includes(id)) { selectedSkin = id; saveTerr(); openStoreModal(); return; } if (coins < s.cost) { alert(`Il te faut ${s.cost} Coins !`); return; } coins -= s.cost; unlockedSkins.push(id); selectedSkin = id; saveTerr(); openStoreModal(); }
+        function buyPassCoins(k, cost) { if (passes[k] || coins < cost) return; coins -= cost; passes[k] = true; saveTerr(); openStoreModal(); }
+        function buyPassUSD(k, p) { if (!passes[k] && confirm(`Acheter ce Pass pour ${p} ?`)) { passes[k] = true; saveTerr(); openStoreModal(); } }
+        function watchTerrAd(a) { alert("📺 Pub terminée ! +" + a + " Coins !"); coins += a; saveTerr(); }
+        function buyCoinPack(a, p) { if (confirm(`Acheter ${a.toLocaleString()} Coins pour ${p} ?`)) { coins += a; saveTerr(); } }
+
+        function renderLeaderboardWins() {
+            const lb = document.getElementById('lb-list');
+            let all = [{ name: '[APEX] Kreamstar', w: 42 }, { name: '[PRO] Hexanaut', w: 29 }, { name: '[STAR] kostic', w: 18 }];
+            if (showInLeaderboard) all.push({ name: `[ADMIN] [${myClanTag}] MHD`, w: wins, me: true });
+            all.sort((a, b) => b.w - a.w);
+            lb.innerHTML = all.map((p, i) => `<div class="lb-row" style="${p.me ? 'color:#ff4d4d;' : ''}"><span>#${i+1} ${p.me ? '✅ ' : ''}${p.name}</span><span>${p.w} Wins</span></div>`).join('');
+            const myIdx = all.findIndex(p => p.me);
+            document.getElementById('my-rank-txt').innerText = myIdx !== -1 ? `#${myIdx + 1} (${wins} Wins)` : 'Masqué';
+        }
+        function saveTerr() {
+            localStorage.setItem('terr_coins', coins); localStorage.setItem('terr_xp', xp); localStorage.setItem('terr_wins', wins);
+            localStorage.setItem('terr_trophies', trophies); localStorage.setItem('terr_passes', JSON.stringify(passes));
+            localStorage.setItem('terr_stats', JSON.stringify(stats)); localStorage.setItem('terr_c_free', JSON.stringify(claimedFree));
+            localStorage.setItem('terr_c_plus', JSON.stringify(claimedPlus)); localStorage.setItem('terr_c_quests', JSON.stringify(claimedQuests));
+            localStorage.setItem('terr_skins', JSON.stringify(unlockedSkins)); localStorage.setItem('terr_sel_skin', selectedSkin);
+
+            const lg = getCurrentLeague(trophies);
+            document.getElementById('menu-clan-tag').innerText = `[${myClanTag}]`;
+            document.getElementById('menu-rank-badge').innerText = `${lg.ico} ${lg.name} (${trophies} 🏆)`;
+            document.getElementById('menu-coins').innerText = coins.toLocaleString();
+            document.getElementById('menu-xp').innerText = xp.toLocaleString();
+            document.getElementById('menu-lvl').innerText = getPassLevel();
+            document.getElementById('menu-wins').innerText = wins;
+            renderLeaderboardWins();
+        }
+
+        let chatMessages = [{ user: '[ADMIN] MHD', color: '#dc2626', text: 'Conquiers 20% et tiens 2 min pour gagner !', admin: true }];
+        function openChatModal() { renderChatMessages(); openModal('chat-modal'); }
+        function renderChatMessages() {
+            document.getElementById('full-chat-messages').innerHTML = chatMessages.map(m => `<div class="chat-msg-row"><div class="chat-ini" style="background:${m.color};">${m.user[0]}</div><div class="chat-pill"><b style="color:#ff4d4d;">${m.user}:</b> ${m.text}</div></div>`).join('');
+            const last = chatMessages[chatMessages.length - 1];
+            document.getElementById('mini-chat-preview').innerHTML = `<span style="color:#ff4d4d;">${last.user}:</span> ${last.text}`;
+        }
+        function sendFullChat() { const inp = document.getElementById('full-chat-inp'); if (!inp.value.trim()) return; chatMessages.push({ user: '[ADMIN] MHD', color: '#dc2626', text: inp.value.trim(), admin: true }); inp.value = ''; renderChatMessages(); }
+
+        const connectedUser = (localStorage.getItem('blocland_pseudo') || 'Mahdi').trim().toUpperCase();
+        if (connectedUser !== 'MAHDI' && connectedUser !== 'MHD') document.querySelectorAll('.app-admin-icon').forEach(el => el.style.display = 'none');
+        const SEASON_LABELS = { noel: '❄️ Noël', valentin: '💖 St-Valentin', halloween: '🎃 Halloween', ete: '🍹 Été' };
+        function updateSeasonButtonsUI() {
+            const keys = ['noel', 'valentin', 'halloween', 'ete'];
+            document.querySelectorAll('.season-btn').forEach((btn, i) => { const k = keys[i]; btn.classList.toggle('locked', !seasonStatus[k]); btn.innerHTML = (seasonStatus[k] ? '' : '🔒 ') + SEASON_LABELS[k].toUpperCase(); });
+            document.getElementById('admin-seasons-ctrl').innerHTML = keys.map(k => `<button onclick="toggleSeasonAvail('${k}')" style="background:${seasonStatus[k]?'#16a34a':'#7f1d1d'};color:white;border:none;padding:6px;border-radius:8px;font-weight:900;font-size:11px;cursor:pointer;">${SEASON_LABELS[k]} : ${seasonStatus[k]?'✅ DISPO':'🔒 INDISPO'}</button>`).join('');
+        }
+        function toggleSeasonAvail(k) { seasonStatus[k] = !seasonStatus[k]; localStorage.setItem('terr_season_status', JSON.stringify(seasonStatus)); updateSeasonButtonsUI(); }
+        function setSeason(s, btn) { if (!seasonStatus[s]) { alert("🔒 Saison verrouillée !"); return; } currentSeason = s; document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+
+        let annTimer = null;
+        function publishTerrAnnounce() { const inp = document.getElementById('terr-ann-inp'), m = inp.value.trim(); if (!m) return; const b = document.getElementById('terr-announce'); b.innerText = "📢 [ADMIN MHD] : " + m; b.style.display = 'block'; inp.value = ''; closeModals(); clearTimeout(annTimer); annTimer = setTimeout(() => b.style.display = 'none', 5000); }
+        function toggleShowInLeaderboard(chk) { showInLeaderboard = chk; localStorage.setItem('terr_show_lb', chk); renderLeaderboardWins(); }
+        function adminGiveCustom() { const it = document.getElementById('gift-item').value, qty = Math.max(1, parseInt(document.getElementById('gift-qty').value) || 1); if (it === 'coins') coins += qty; else if (it === 'xp') xp += qty; else if (it === 'trophies') trophies += qty; else wins += qty; saveTerr(); alert(`🎁 +${qty} ${it.toUpperCase()} ajoutés !`); }
+        function adminCaptureBonus() { if (!playing || entities.length === 0) return; for (let r = 0; r < 14; r++) for (let c = 0; c < GRID_W; c++) grid[r][c] = 0; recalcPercentages(); closeModals(); }
+        function sendIdeaEmail() { const d = document.getElementById('idea-desc').value.trim(); if (!d) return; window.location.href = `mailto:mfezai13127@https://gmail.com{encodeURIComponent('[Territory Block.io] Idée / Bug')}&body=${encodeURIComponent(d)}`; closeModals(); }
+
+        function startMatch(mode) { document.getElementById('main-menu').style.display = 'none'; document.getElementById('end-match-overlay').style.display = 'none'; document.getElementById('game-screen').style.display = 'block'; playing = true; isPaused = false; initMatch(mode); }
+        function replayLastMode() { startMatch(matchMode); }
+        function resumeTerr() { closeModals(); isPaused = false; }
+        function leaveMatchToMenu() { closeModals(); document.getElementById('end-match-overlay').style.display = 'none'; document.getElementById('game-screen').style.display = 'none'; document.getElementById('main-menu').style.display = 'flex'; playing = false; isPaused = false; }
+        function openModal(id) { if (playing && id === 'phone-modal') { isPaused = true; document.getElementById('phone-pause-actions').style.display = 'block'; } closeModals(); document.getElementById(id).style.display = 'flex'; }
+        function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); }
+
+        const sCanvas = document.getElementById('season-canvas'), sCtx = sCanvas.getContext('2d'); sCanvas.width = window.innerWidth; sCanvas.height = window.innerHeight;
+        let currentSeason = 'noel', seasonParticles = Array.from({ length: 26 }, () => ({ x: Math.random()*sCanvas.width, y: Math.random()*sCanvas.height, vy: 1+Math.random()*2 }));
+        const seasonIcons = { noel: '❄️', valentin: '💖', halloween: '🎃', ete: '🍹' };
+        function animSeason() { sCtx.clearRect(0,0,sCanvas.width,sCanvas.height); sCtx.font='20px Segoe UI'; seasonParticles.forEach(p => { p.y+=p.vy; if(p.y>sCanvas.height){p.y=-20;p.x=Math.random()*sCanvas.width;} sCtx.fillText(seasonIcons[currentSeason],p.x,p.y); }); requestAnimationFrame(animSeason); }
+        animSeason();
+
+        setInterval(() => { const el = document.getElementById('hud-local-clock'); if (el) el.innerText = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 1000);
+        window.addEventListener('keydown', e => {
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+            const k = e.key.toLowerCase();
+            if ((e.code === 'ArrowUp' || k === 'z' || k === 'w') && moveDir.dy !== 1) moveDir = { dx: 0, dy: -1 };
+            if ((e.code === 'ArrowDown' || k === 's') && moveDir.dy !== -1) moveDir = { dx: 0, dy: 1 };
+            if ((e.code === 'ArrowLeft' || k === 'q' || k === 'a') && moveDir.dx !== 1) moveDir = { dx: -1, dy: 0 };
+            if ((e.code === 'ArrowRight' || k === 'd') && moveDir.dx !== -1) moveDir = { dx: 1, dy: 0 };
+            if (e.code === 'KeyP' || k === 'p') { const ph = document.getElementById('phone-modal'); ph.style.display === 'flex' ? resumeTerr() : openModal('phone-modal'); }
+            if (e.code === 'KeyM' || k === 'm') window.parent.postMessage('PAUSE_BLOCLAND', '*');
+        }, true);
+
+        document.getElementById('chk-show-lb').checked = showInLeaderboard;
+        updateSeasonButtonsUI(); saveTerr(); renderGame();
+        // --- 1. RENDU HD LISSE & HEXAGONAL DE L'ARENE ---
+        renderGame = function() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            ctx.fillStyle = '#0b0e17'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (!playing || entities.length === 0) { requestAnimationFrame(renderGame); return; }
+
+            if (!isPaused) { stepAccum++; if (stepAccum >= 6) { stepAccum = 0; stepSimulation(); } }
+
+            const me = entities[0];
+            const camX = me.x * CELL - canvas.width / 2;
+            const camY = me.y * CELL - canvas.height / 2;
+            ctx.save(); ctx.translate(-camX, -camY);
+
+            // Cadre neon de l'arene
+            ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 5;
+            ctx.strokeRect(-4, -4, GRID_W * CELL + 8, GRID_H * CELL + 8);
+
+            // Tuiles lisses avec relief 3D & reflet
+            for (let r = 0; r < GRID_H; r++) {
+                for (let c = 0; c < GRID_W; c++) {
+                    const owner = grid[r][c], px = c * CELL, py = r * CELL;
+                    if (owner >= 0) {
+                        ctx.fillStyle = entities[owner].col;
+                        ctx.beginPath(); ctx.roundRect(px + 1, py + 1, CELL - 2, CELL - 2, 5); ctx.fill();
+                        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+                        ctx.fillRect(px + 2, py + 2, CELL - 4, 5);
+                    } else {
+                        ctx.fillStyle = (r + c) % 2 === 0 ? '#181c29' : '#141824';
+                        ctx.beginPath(); ctx.roundRect(px + 1, py + 1, CELL - 2, CELL - 2, 5); ctx.fill();
+                    }
+                }
+            }
+
+            // Trainees lumineuses arrondies & joueurs HD
+            for (const ent of entities) {
+                if (ent.trail.length > 0) {
+                    ctx.save(); ctx.shadowBlur = 12; ctx.shadowColor = ent.col; ctx.fillStyle = ent.col; ctx.globalAlpha = 0.7;
+                    for (const pt of ent.trail) { ctx.beginPath(); ctx.roundRect(pt.x * CELL + 4, pt.y * CELL + 4, CELL - 8, CELL - 8, 6); ctx.fill(); }
+                    ctx.restore();
+                }
+                const jx = ent.x * CELL, jy = ent.y * CELL;
+                ctx.save(); ctx.shadowBlur = 16; ctx.shadowColor = ent.col;
+                ctx.fillStyle = ent.col; ctx.beginPath(); ctx.roundRect(jx - 2, jy - 2, CELL + 4, CELL + 4, 8); ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+                ctx.font = 'bold 11px Segoe UI'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+                ctx.fillText(ent.name, jx + CELL / 2, jy - 7);
+                if (ent.isPlayer) { ctx.font = '15px Segoe UI'; ctx.fillText(BLOCK_SKINS[selectedSkin].icon, jx + CELL / 2, jy + CELL / 2 + 5); }
+                ctx.restore();
+            }
+            ctx.restore();
+            requestAnimationFrame(renderGame);
+        };
+
+        // --- 2. ROUTE DES LIGUES CLASSEES (STYLE CAPTURE BRONZE -> PRO) ---
+        const LEAGUE_THEMES = {
+            'Bronze': 'linear-gradient(90deg, #78350f, #b45309, #78350f)',
+            'Argent': 'linear-gradient(90deg, #334155, #64748b, #334155)',
+            'Or': 'linear-gradient(90deg, #854d0e, #eab308, #854d0e)',
+            'Diamant': 'linear-gradient(90deg, #1d4ed8, #38bdf8, #1d4ed8)',
+            'Mythique': 'linear-gradient(90deg, #581c87, #a855f7, #581c87)',
+            'Légendaire': 'linear-gradient(90deg, #991b1b, #f97316, #991b1b)',
+            'Maîtres': 'linear-gradient(90deg, #831843, #ec4899, #831843)',
+            'Pro': 'linear-gradient(90deg, #065f46, #10b981, #facc15)'
+        };
+
+        openRankedModal = function() {
+            const cur = getCurrentLeague(trophies);
+            const baseName = cur.name.split(' ')[0];
+            const bannerBg = LEAGUE_THEMES[baseName] || LEAGUE_THEMES['Bronze'];
+            const nextTier = RANK_TIERS.find(t => t.min > trophies) || RANK_TIERS[RANK_TIERS.length - 1];
+
+            document.querySelector('#ranked-modal .modal-box').innerHTML = `
+                <button class="close-x" onclick="closeModals()">X</button>
+                <div style="background:${bannerBg}; border:3px solid #facc15; border-radius:16px; padding:16px; text-align:center; margin-bottom:12px; box-shadow:0 6px 20px rgba(0,0,0,0.5);">
+                    <div style="font-size:38px;">${cur.ico}</div>
+                    <h1 style="margin:2px 0; font-size:32px; letter-spacing:2px; text-shadow:0 3px 0 #000;">${cur.name.toUpperCase()}</h1>
+                    <div style="font-weight:900; font-size:14px; color:#fde047;">🏆 ${trophies.toLocaleString()} Trophées • Prochain palier : ${nextTier.name} (${nextTier.min} 🏆)</div>
+                </div>
+                <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:12px;">
+                    <div class="q-panel" style="height:310px;">
+                        <div style="font-weight:900; color:#38bdf8; margin-bottom:8px; text-align:center;">🎁 ROUTE DES RÉCOMPENSES DE LIGUE</div>
+                        ${RANK_TIERS.map(t => {
+                            const unlocked = trophies >= t.min;
+                            const claimed = claimedRankRewards.includes(t.name);
+                            return `<div class="q-row" style="border-left:4px solid ${unlocked ? '#22c55e' : '#475569'};">
+                                <div><b>${t.ico} ${t.name}</b> <small style="color:#94a3b8;">(${t.min} 🏆)</small><br><span style="color:#ffca28;">🪙 +${t.rew} Coins</span></div>
+                                <button class="btn-claim-sm ${unlocked && !claimed ? 'ready' : ''}" style="width:92px;" onclick="claimLeagueMilestone('${t.name}', ${t.rew})">${claimed ? 'REÇU ✔' : (unlocked ? 'RÉCLAMER' : '🔒 ' + t.min)}</button>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                    <div class="q-panel" style="height:310px;">
+                        <div style="font-weight:900; color:#ffca28; margin-bottom:8px; text-align:center;">🏆 CLASSEMENT MONDIAL CLASSÉ</div>
+                        <div id="ranked-top-inner"></div>
+                    </div>
+                </div>
+            `;
+
+            let bots = [{ name: '[PRO] Kreamstar', tr: 11400 }, { name: '[MAÎTRE] Hexanaut', tr: 8900 }, { name: '[LÉGENDE] Nova', tr: 6400 }, { name: '[DIAMANT] Blaze', tr: 3400 }];
+            if (showRankedLb) bots.push({ name: `[ADMIN] [${myClanTag}] MHD`, tr: trophies, me: true });
+            bots.sort((a, b) => b.tr - a.tr);
+            document.getElementById('ranked-top-inner').innerHTML = bots.map((b, i) => `<div class="q-row" style="${b.me ? 'color:#ff4d4d;' : ''}"><b>#${i+1} ${b.name}</b><span>${b.tr.toLocaleString()} 🏆</span></div>`).join('');
+            openModal('ranked-modal');
+        };
+
+        function claimLeagueMilestone(name, rew) {
+            if (claimedRankRewards.includes(name)) return;
+            claimedRankRewards.push(name);
+            localStorage.setItem('terr_rank_rews', JSON.stringify(claimedRankRewards));
+            coins += rew; saveTerr(); openRankedModal();
+        }
+        // --- 3. RETOUR AUTOMATIQUE AU TELEPHONE [P] QUAND ON FERME UNE APPLI EN PARTIE ---
+        let openedFromPhoneInGame = false;
+
+        const prevOpenModal = openModal;
+        openModal = function(id) {
+            if (playing && id !== 'phone-modal') {
+                openedFromPhoneInGame = true;
+            }
+            prevOpenModal(id);
+        };
+
+        closeModals = function() {
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            if (playing && isPaused && openedFromPhoneInGame) {
+                openedFromPhoneInGame = false;
+                document.getElementById('phone-pause-actions').style.display = 'block';
+                document.getElementById('phone-modal').style.display = 'flex';
+            }
+        };
+
+        resumeTerr = function() {
+            openedFromPhoneInGame = false;
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            isPaused = false;
+        };
+
+        // --- 4. PANNEAU ADMIN : VISIBILITE CLASSEMENTS & +/- % TERRITOIRE PAR JOUEUR ---
+        let showRankedLb = localStorage.getItem('terr_show_ranked_lb') !== 'false';
+
+        document.querySelector('#admin-modal .modal-box').insertAdjacentHTML('beforeend', `
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-top:8px; border:1px solid #00e5ff;">
+                <b style="color:#00e5ff; font-size:12px;">🏆 Visibilité dans les Classements :</b>
+                <div style="display:flex; gap:14px; margin-top:5px; font-size:12px; font-weight:900;">
+                    <label style="cursor:pointer;"><input type="checkbox" ${showInLeaderboard ? 'checked' : ''} onchange="toggleShowInLeaderboard(this.checked)"> Classement Wins</label>
+                    <label style="cursor:pointer;"><input type="checkbox" ${showRankedLb ? 'checked' : ''} onchange="showRankedLb = this.checked; localStorage.setItem('terr_show_ranked_lb', this.checked);"> Classement Classé (Trophées)</label>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-top:8px; border:1px solid #ffca28;">
+                <b style="color:#ffca28; font-size:12px;">🗺️ Modifier le % de territoire d'un joueur en partie :</b>
+                <div style="display:flex; gap:6px; margin-top:5px;">
+                    <select id="adm-terr-target" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                        <option value="0">[${myClanTag}] MHD (Moi)</option>
+                        ${BOT_PROFILES.map((b, i) => `<option value="${i + 1}">${b.name}</option>`).join('')}
+                    </select>
+                    <input type="number" id="adm-terr-pct" value="15" min="1" max="80" style="width:65px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"> %
+                    <button class="btn-pass" style="width:auto; padding:5px 10px; background:#22c55e; color:white;" onclick="adminAdjustPlayerPct(1)">+ AJOUTER</button>
+                    <button class="btn-pass" style="width:auto; padding:5px 10px; background:#ef4444; color:white;" onclick="adminAdjustPlayerPct(-1)">- ENLEVER</button>
+                </div>
+            </div>
+        `);
+
+        function adminAdjustPlayerPct(sign) {
+            if (!playing || entities.length === 0) { alert("⚠️ Lance d'abord une partie pour modifier le territoire !"); return; }
+            const targetId = parseInt(document.getElementById('adm-terr-target').value);
+            const pctVal = Math.max(1, Math.min(80, parseInt(document.getElementById('adm-terr-pct').value) || 10));
+            const cellsNeeded = Math.round((pctVal / 100) * (GRID_W * GRID_H));
+
+            if (sign > 0) {
+                let added = 0;
+                for (let r = 0; r < GRID_H && added < cellsNeeded; r++) {
+                    for (let c = 0; c < GRID_W && added < cellsNeeded; c++) {
+                        if (grid[r][c] !== targetId) { grid[r][c] = targetId; added++; }
+                    }
+                }
+            } else {
+                let removed = 0;
+                for (let r = GRID_H - 1; r >= 0 && removed < cellsNeeded; r--) {
+                    for (let c = GRID_W - 1; c >= 0 && removed < cellsNeeded; c--) {
+                        if (grid[r][c] === targetId) { grid[r][c] = -1; removed++; }
+                    }
+                }
+            }
+            recalcPercentages();
+            alert(`🗺️ ${sign > 0 ? '+' : '-'}${pctVal}% appliqué à ${entities[targetId].name} !`);
+        }
+        // --- RENDU VECTORIEL ULTRA-HD 60 FPS (INTERPOLATION LISSE + RUBANS NEON + MINIMAP) ---
+        let smoothCoords = {};
+        let shockwaves = new Array();
+
+        const origKillEntity = killEntity;
+        killEntity = function(victim, killer) {
+            shockwaves.push({ x: victim.x * CELL + CELL / 2, y: victim.y * CELL + CELL / 2, r: 10, alpha: 1, col: victim.col });
+            origKillEntity(victim, killer);
+        };
+
+        renderGame = function() {
+            const dpr = window.devicePixelRatio || 1;
+            const w = window.innerWidth, h = window.innerHeight;
+            if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+                canvas.width = Math.floor(w * dpr);
+                canvas.height = Math.floor(h * dpr);
+            }
+            ctx.save();
+            ctx.scale(dpr, dpr);
+
+            // Fond degrade sombre profond & grille vectorielle fine
+            const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 80, w / 2, h / 2, Math.max(w, h) * 0.7);
+            bgGrad.addColorStop(0, '#131829');
+            bgGrad.addColorStop(1, '#070911');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            if (!playing || entities.length === 0) { ctx.restore(); requestAnimationFrame(renderGame); return; }
+
+            if (!isPaused) {
+                stepAccum++;
+                if (stepAccum >= 6) { stepAccum = 0; stepSimulation(); }
+            }
+
+            // Interpolation douce (60 FPS sans aucun saut case par case)
+            entities.forEach(ent => {
+                if (!smoothCoords[ent.id]) smoothCoords[ent.id] = { x: ent.x * CELL, y: ent.y * CELL };
+                const tx = ent.x * CELL, ty = ent.y * CELL;
+                if (Math.hypot(tx - smoothCoords[ent.id].x, ty - smoothCoords[ent.id].y) > CELL * 3) {
+                    smoothCoords[ent.id] = { x: tx, y: ty };
+                } else {
+                    smoothCoords[ent.id].x += (tx - smoothCoords[ent.id].x) * 0.28;
+                    smoothCoords[ent.id].y += (ty - smoothCoords[ent.id].y) * 0.28;
+                }
+            });
+
+            const mePos = smoothCoords[0];
+            const camX = mePos.x + CELL / 2 - w / 2;
+            const camY = mePos.y + CELL / 2 - h / 2;
+
+            ctx.save();
+            ctx.translate(-camX, -camY);
+
+            // Sol d'arene vectoriel ultra-net
+            ctx.fillStyle = '#0f1320';
+            ctx.fillRect(0, 0, GRID_W * CELL, GRID_H * CELL);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let i = 0; i <= GRID_W; i++) { ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, GRID_H * CELL); }
+            for (let j = 0; j <= GRID_H; j++) { ctx.moveTo(0, j * CELL); ctx.lineTo(GRID_W * CELL, j * CELL); }
+            ctx.stroke();
+
+            // Territoires avec extrusion 3D lisse et contour lumineux
+            for (let r = 0; r < GRID_H; r++) {
+                for (let c = 0; c < GRID_W; c++) {
+                    const owner = grid[r][c];
+                    if (owner < 0) continue;
+                    const px = c * CELL, py = r * CELL, col = entities[owner].col;
+                    // Ombre d'extrusion basse si la case du dessous n'appartient pas au joueur
+                    if (r + 1 >= GRID_H || grid[r + 1][c] !== owner) {
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                        ctx.fillRect(px, py + CELL - 3, CELL, 6);
+                    }
+                    ctx.fillStyle = col;
+                    ctx.fillRect(px, py, CELL + 0.6, CELL + 0.6);
+                    // Reflet lumineux sur le bord superieur
+                    if (r === 0 || grid[r - 1][c] !== owner) {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                        ctx.fillRect(px, py, CELL, 3);
+                    }
+                }
+            }
+
+            // Bordure exterieure neon de l'arene
+            ctx.strokeStyle = '#00e5ff';
+            ctx.lineWidth = 4;
+            ctx.shadowBlur = 18;
+            ctx.shadowColor = '#00e5ff';
+            ctx.strokeRect(-2, -2, GRID_W * CELL + 4, GRID_H * CELL + 4);
+            ctx.shadowBlur = 0;
+
+            // Trainees en rubans vectoriels continus et lumineux
+            for (const ent of entities) {
+                const pos = smoothCoords[ent.id];
+                if (ent.trail.length > 0) {
+                    ctx.save();
+                    ctx.strokeStyle = ent.col;
+                    ctx.shadowBlur = 14;
+                    ctx.shadowColor = ent.col;
+                    ctx.lineWidth = CELL * 0.58;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.globalAlpha = 0.78;
+                    ctx.beginPath();
+                    ctx.moveTo(ent.trail[0].x * CELL + CELL / 2, ent.trail[0].y * CELL + CELL / 2);
+                    for (let i = 1; i < ent.trail.length; i++) {
+                        ctx.lineTo(ent.trail[i].x * CELL + CELL / 2, ent.trail[i].y * CELL + CELL / 2);
+                    }
+                    ctx.lineTo(pos.x + CELL / 2, pos.y + CELL / 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            // Ondes de choc lors d'une elimination
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.r += 5; sw.alpha -= 0.035;
+                if (sw.alpha <= 0) { shockwaves.splice(i, 1); continue; }
+                ctx.save(); ctx.strokeStyle = sw.col; ctx.globalAlpha = sw.alpha; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+            }
+
+            // Cubes joueurs HD avec halo, bordure blanche nette et icone
+            for (const ent of entities) {
+                const pos = smoothCoords[ent.id];
+                ctx.save();
+                ctx.shadowBlur = 18;
+                ctx.shadowColor = ent.col;
+                ctx.fillStyle = ent.col;
+                ctx.beginPath();
+                ctx.roundRect(pos.x - 2, pos.y - 2, CELL + 4, CELL + 4, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                // Badge pseudo lisible au-dessus du cube
+                ctx.font = '800 12px Segoe UI';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(0,0,0,0.65)';
+                ctx.fillText(ent.name, pos.x + CELL / 2 + 1, pos.y - 8);
+                ctx.fillStyle = ent.isPlayer ? '#ffca28' : '#ffffff';
+                ctx.fillText(ent.name, pos.x + CELL / 2, pos.y - 9);
+
+                if (ent.isPlayer) {
+                    ctx.font = '16px Segoe UI';
+                    ctx.fillText(BLOCK_SKINS[selectedSkin].icon, pos.x + CELL / 2, pos.y + CELL / 2 + 6);
+                }
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // MINI-CARTE RADAR HD EN BAS A DROITE
+            const mmSize = 140, mmX = w - mmSize - 18, mmY = h - mmSize - 18, scale = mmSize / GRID_W;
+            ctx.save();
+            ctx.fillStyle = 'rgba(10, 14, 26, 0.88)';
+            ctx.strokeStyle = '#00e5ff';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(mmX - 4, mmY - 4, mmSize + 8, mmSize + 8, 10); ctx.fill(); ctx.stroke();
+            for (let r = 0; r < GRID_H; r += 2) {
+                for (let c = 0; c < GRID_W; c += 2) {
+                    if (grid[r][c] >= 0) {
+                        ctx.fillStyle = entities[grid[r][c]].col;
+                        ctx.fillRect(mmX + c * scale, mmY + r * scale, scale * 2, scale * 2);
+                    }
+                }
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(mmX + entities[0].x * scale, mmY + entities[0].y * scale, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            ctx.restore();
+            requestAnimationFrame(renderGame);
+        };
+        // --- SYSTEME COMPLET DE CLANS (STYLE CAPTURE + CLASSEMENT WINS + CHAT PRIVE) ---
+        let clansDB = JSON.parse(localStorage.getItem('terr_clans_db')) || [
+            { id: '#3068', name: 'LES AMI', tag: 'AMI', icon: '⚔️', desc: 'SALUT SAVA', type: 'PUBLIC', baseWins: 142, members: [{ name: 'EZE + HAY', role: 'Créateur', wins: 64 }, { name: 'Spectrum Twilight', role: 'Membre', wins: 45 }, { name: 'Storm Shimmer', role: 'Membre', wins: 33 }] },
+            { id: '#1024', name: 'les legendes', tag: 'LEG', icon: '🌿', desc: 'LES ROIS DE LA CARTE', type: 'PUBLIC', baseWins: 285, members: [{ name: 'Kreamstar', role: 'Créateur', wins: 120 }, { name: 'Hexanaut', role: 'Membre', wins: 95 }, { name: 'NovaX', role: 'Membre', wins: 70 }] },
+            { id: '#4512', name: 'La team des meilleurs', tag: 'BEST', icon: '⚔️', desc: 'TOUJOURS TOP 1', type: 'PUBLIC', baseWins: 198, members: [{ name: 'kostic', role: 'Créateur', wins: 110 }, { name: 'mako', role: 'Membre', wins: 88 }] },
+            { id: '#7789', name: 'la team sanji', tag: 'SNJ', icon: '🔥', desc: 'VITESSE LUMIERE', type: 'PUBLIC', baseWins: 95, members: [{ name: 'Mr_Bigz', role: 'Créateur', wins: 55 }, { name: 'tmort', role: 'Membre', wins: 40 }] }
+        ];
+        let clanChats = JSON.parse(localStorage.getItem('terr_clan_chats')) || {
+            '#3068': [{ user: 'Mr_Bigz', col: '#38bdf8', text: 'Slt je suis nouveau dans le clan' }, { user: 'tmort', col: '#60a5fa', text: 'sa vas' }],
+            '#1024': [{ user: 'Kreamstar', col: '#facc15', text: 'Objectif 300 Wins pour le clan ce soir !' }]
+        };
+        let activeClanId = localStorage.getItem('terr_active_clan_id') || '';
+        let clanViewMode = 'list'; // 'list', 'create', 'myclan', 'chat', 'ranking'
+
+        function saveClansState() {
+            localStorage.setItem('terr_clans_db', JSON.stringify(clansDB));
+            localStorage.setItem('terr_clan_chats', JSON.stringify(clanChats));
+            localStorage.setItem('terr_active_clan_id', activeClanId);
+            const myC = clansDB.find(c => c.id === activeClanId);
+            myClanTag = myC ? myC.tag : 'SOLO';
+            localStorage.setItem('terr_clan_tag', myClanTag);
+            saveTerr();
+        }
+
+        function getClanTotalWins(c) {
+            const hasMe = c.id === activeClanId;
+            return c.baseWins + (hasMe ? wins : 0);
+        }
+
+        openClanModal = function() {
+            clanViewMode = activeClanId ? 'myclan' : 'list';
+            renderClanUI();
+            openModal('clan-modal');
+        };
+
+        function renderClanUI(searchFilter = '') {
+            const box = document.querySelector('#clan-modal .modal-box');
+            box.style.width = '840px';
+            box.style.background = 'linear-gradient(135deg, #4338ca 0%, #3b82f6 50%, #4f46e5 100%)';
+            box.style.borderColor = '#93c5fd';
+
+            const myC = clansDB.find(c => c.id === activeClanId);
+
+            if (clanViewMode === 'create') {
+                box.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                        <button onclick="clanViewMode='list';renderClanUI()" style="background:#1e1b4b; color:white; border:none; padding:8px 14px; border-radius:10px; font-weight:900; cursor:pointer;">◀ RETOUR</button>
+                        <h2 style="margin:0; text-shadow:0 2px 4px #000;">CRÉER UN CLAN</h2>
+                        <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+                    </div>
+                    <div style="background:rgba(15,23,42,0.85); padding:18px; border-radius:14px; max-width:460px; margin:auto;">
+                        <input id="c-new-name" placeholder="Nom du clan (ex: LES PROS)" style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px; border:none; font-weight:bold;">
+                        <div style="display:flex; gap:8px; margin-bottom:10px;">
+                            <input id="c-new-tag" placeholder="TAG (4 lettres)" maxlength="4" style="width:130px; padding:10px; border-radius:8px; border:none; font-weight:900; text-transform:uppercase;">
+                            <select id="c-new-ico" style="flex:1; padding:10px; border-radius:8px; border:none; font-weight:bold;">
+                                <option value="⚔️">⚔️ Épée Royale</option><option value="👑">👑 Couronne Or</option><option value="🔥">🔥 Flamme</option><option value="🌿">🌿 Lauriers</option>
+                            </select>
+                        </div>
+                        <input id="c-new-desc" placeholder="Devise du clan (ex: SALUT SAVA)" style="width:100%; padding:10px; margin-bottom:14px; border-radius:8px; border:none;">
+                        <button onclick="confirmCreateClan()" style="width:100%; background:#facc15; color:#0f172a; border:none; padding:12px; border-radius:10px; font-weight:900; font-size:16px; cursor:pointer;">✔ VALIDER LA CRÉATION</button>
+                    </div>`;
+                return;
+            }
+
+            if (clanViewMode === 'ranking') {
+                const sorted = [...clansDB].sort((a, b) => getClanTotalWins(b) - getClanTotalWins(a));
+                box.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <button onclick="clanViewMode='${activeClanId ? 'myclan' : 'list'}';renderClanUI()" style="background:#1e1b4b; color:white; border:none; padding:8px 14px; border-radius:10px; font-weight:900; cursor:pointer;">◀ RETOUR</button>
+                        <h2 style="margin:0; color:#fde047; text-shadow:0 2px 4px #000;">🏆 CLASSEMENT DES CLANS (WINS RÉUNIS)</h2>
+                        <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+                    </div>
+                    <div style="background:rgba(15,23,42,0.85); border-radius:14px; padding:12px; max-height:360px; overflow-y:auto;">
+                        ${sorted.map((c, idx) => `
+                            <div style="display:flex; justify-content:space-between; align-items:center; background:${c.id===activeClanId?'rgba(250,204,21,0.22)':'rgba(30,41,59,0.9)'}; padding:10px 14px; border-radius:10px; margin-bottom:6px; font-weight:900;">
+                                <span>#${idx + 1} ${c.icon} ${c.name} <small style="color:#93c5fd;">(${c.id})</small></span>
+                                <span style="color:#fde047;">👑 ${getClanTotalWins(c)} Wins</span>
+                            </div>`).join('')}
+                    </div>`;
+                return;
+            }
+            if (clanViewMode === 'myclan' && myC) {
+                const allMembers = [{ name: '[ADMIN] MHD', role: 'Membre', wins }, ...myC.members];
+                box.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                        <div style="display:flex; gap:8px;">
+                            <button onclick="clanViewMode='ranking';renderClanUI()" style="background:#f59e0b; color:#0f172a; border:none; padding:8px 14px; border-radius:8px; font-weight:900; cursor:pointer;">🏆 CLASSEMENT CLANS</button>
+                        </div>
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <button onclick="clanViewMode='chat';renderClanUI()" style="background:#ffffff; color:#0f172a; border:none; padding:9px 18px; border-radius:8px; font-weight:900; font-size:14px; cursor:pointer; box-shadow:0 3px 0 #94a3b8;">💬 CHAT DU CLAN</button>
+                            <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:260px 1fr; gap:16px;">
+                        <div style="background:rgba(15,23,42,0.55); border:2px solid rgba(255,255,255,0.25); border-radius:12px; padding:16px; text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
+                            <div>
+                                <div style="font-size:22px; font-weight:900;">${myC.icon} ${myC.name}</div>
+                                <div style="margin:36px 0; font-weight:800; color:#e2e8f0;">${myC.desc}</div>
+                            </div>
+                            <div>
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:rgba(15,23,42,0.7); padding:8px; border-radius:8px; margin-bottom:10px; font-size:12px;">
+                                    <div><small style="color:#93c5fd;">ID du clan</small><br><b>${myC.id}</b></div>
+                                    <div><small style="color:#93c5fd;">Type</small><br><b>${myC.type}</b></div>
+                                </div>
+                                <div style="color:#fde047; font-weight:900; font-size:13px; margin-bottom:8px;">👑 Wins réunis : ${getClanTotalWins(myC)}</div>
+                                <button onclick="leaveCurrentClan()" style="width:100%; background:#ef4444; color:white; border:none; padding:11px; border-radius:8px; font-weight:900; font-size:15px; cursor:pointer;">QUITTER</button>
+                            </div>
+                        </div>
+                        <div style="background:rgba(15,23,42,0.55); border-radius:12px; padding:12px;">
+                            <div style="text-align:center; font-weight:900; border-bottom:2px solid white; padding-bottom:6px; margin-bottom:10px;">Membres (${allMembers.length}/50)</div>
+                            <div style="max-height:290px; overflow-y:auto;">
+                                ${allMembers.map(m => `
+                                    <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(30,41,59,0.75); padding:9px 14px; border-radius:8px; margin-bottom:6px;">
+                                        <div><b>${m.name}</b><br><small style="color:#cbd5e1;">${m.role}</small></div>
+                                        <span style="color:#fde047; font-weight:900;">👑 ${m.wins} Wins</span>
+                                    </div>`).join('')}
+                            </div>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            if (clanViewMode === 'chat' && myC) {
+                const msgs = clanChats[myC.id] || [];
+                box.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <button onclick="clanViewMode='myclan';renderClanUI()" style="background:#1e1b4b; color:white; border:none; padding:8px 14px; border-radius:10px; font-weight:900; cursor:pointer;">◀ Chat du clan (${myC.name})</button>
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <span style="background:#0f172a; padding:6px 12px; border-radius:8px; font-weight:900;">👥 ${myC.members.length + 1}/50</span>
+                            <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+                        </div>
+                    </div>
+                    <div style="background:rgba(15,23,42,0.45); border-radius:12px; padding:14px; height:270px; overflow-y:auto; display:flex; flex-direction:column; justify-content:flex-end;">
+                        ${msgs.map(m => `
+                            <div style="background:rgba(30,41,59,0.9); padding:9px 14px; border-radius:8px; margin-bottom:6px;">
+                                <b style="color:${m.col};">${m.user}</b><br><span style="font-size:14px;">${m.text}</span>
+                            </div>`).join('')}
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:10px;">
+                        <input id="private-clan-inp" placeholder="Saisissez votre message privé (visible uniquement par le clan)..." style="flex:1; background:#18181b; color:white; border:none; padding:12px; border-radius:8px; outline:none;" onkeydown="if(event.key==='Enter') sendPrivateClanMsg()">
+                        <button onclick="sendPrivateClanMsg()" style="background:#22c55e; color:white; border:none; padding:0 18px; border-radius:8px; font-weight:900; font-size:18px; cursor:pointer;">➤</button>
+                    </div>`;
+                return;
+            }
+
+            // VUE LISTE DES CLANS RECOMMANDES (STYLE CAPTURE)
+            const filtered = clansDB.filter(c => c.name.toLowerCase().includes(searchFilter.toLowerCase()) || c.id.includes(searchFilter));
+            box.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <button onclick="clanViewMode='ranking';renderClanUI()" style="background:#0f172a; color:#fde047; border:2px solid #fde047; padding:8px 14px; border-radius:8px; font-weight:900; cursor:pointer;">🏆 CLASSEMENT CLANS</button>
+                    <h2 style="margin:0; text-shadow:0 2px 4px #000;">Clans recommandés</h2>
+                    <div style="display:flex; gap:8px;">
+                        <button onclick="clanViewMode='create';renderClanUI()" style="background:#facc15; color:#0f172a; border:none; padding:8px 14px; border-radius:6px; font-weight:900; cursor:pointer;">CRÉER UN CLAN</button>
+                        <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+                    </div>
+                </div>
+                <div style="max-height:280px; overflow-y:auto;">
+                    ${filtered.map(c => `
+                        <div onclick="joinClanById('${c.id}')" style="display:flex; justify-content:space-between; align-items:center; background:rgba(15,23,42,0.75); padding:11px 16px; border-radius:8px; margin-bottom:6px; cursor:pointer; font-weight:900;">
+                            <span>${c.icon} ${c.name} <small style="color:#93c5fd;">(${c.id})</small></span>
+                            <span>👑 ${getClanTotalWins(c)} Wins • 👥 ${c.members.length}/50</span>
+                        </div>`).join('')}
+                </div>
+                <div style="display:flex; margin-top:10px;">
+                    <input id="clan-search-inp" value="${searchFilter}" oninput="renderClanUI(this.value)" placeholder="Entrez l'ID (#3068) ou le nom du clan" style="flex:1; background:#18181b; color:white; border:none; padding:12px; border-radius:8px 0 0 8px; outline:none;">
+                    <button style="background:#38bdf8; color:#0f172a; border:none; padding:0 18px; border-radius:0 8px 8px 0; font-weight:900;">🔍</button>
+                </div>`;
+        }
+
+        function joinClanById(id) { activeClanId = id; clanViewMode = 'myclan'; saveClansState(); renderClanUI(); }
+        function leaveCurrentClan() { activeClanId = ''; clanViewMode = 'list'; saveClansState(); renderClanUI(); }
+        function confirmCreateClan() {
+            const name = document.getElementById('c-new-name').value.trim();
+            const tag = (document.getElementById('c-new-tag').value.trim() || 'CLAN').toUpperCase();
+            const icon = document.getElementById('c-new-ico').value;
+            const desc = document.getElementById('c-new-desc').value.trim() || 'BIENVENUE !';
+            if (!name) return;
+            const newId = '#' + (1000 + Math.floor(Math.random() * 8999));
+            clansDB.unshift({ id: newId, name, tag, icon, desc, type: 'PUBLIC', baseWins: 0, members: [] });
+            clanChats[newId] = [{ user: '[ADMIN] MHD', col: '#facc15', text: `Bienvenue dans le clan ${name} !` }];
+            activeClanId = newId; clanViewMode = 'myclan'; saveClansState(); renderClanUI();
+        }
+        function sendPrivateClanMsg() {
+            const inp = document.getElementById('private-clan-inp');
+            if (!inp || !inp.value.trim() || !activeClanId) return;
+            if (!clanChats[activeClanId]) clanChats[activeClanId] = [];
+            clanChats[activeClanId].push({ user: '[ADMIN] MHD', col: '#facc15', text: inp.value.trim() });
+            saveClansState(); renderClanUI();
+        }
+        // --- ADMIN : GESTION DES CLANS (BAN MEMBRE, SUPPRESSION CLAN & CLASSEMENT CLANS) ---
+        let clanBannedUsers = JSON.parse(localStorage.getItem('terr_clan_banned')) || [];
+        let showClanRanking = localStorage.getItem('terr_show_clan_rank') !== 'false';
+
+        document.querySelector('#admin-modal .modal-box').insertAdjacentHTML('beforeend', `
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-top:8px; border:1px solid #a855f7;">
+                <b style="color:#c084fc; font-size:12px;">🛡️ Gestion Admin des Clans & Classement :</b>
+                <div style="margin:5px 0; font-size:12px; font-weight:900;">
+                    <label style="cursor:pointer;"><input type="checkbox" ${showClanRanking ? 'checked' : ''} onchange="toggleClanRankingAdmin(this.checked)"> 🏆 Afficher le Classement des Clans</label>
+                </div>
+                <div style="display:flex; gap:6px; margin-top:5px;">
+                    <input type="text" id="adm-clan-ban-user" placeholder="Pseudo à bannir..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <select id="adm-clan-select" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"></select>
+                    <button class="btn-pass" style="width:auto; padding:5px 10px; background:#ef4444; color:white;" onclick="adminBanFromClan()">🔨 BAN</button>
+                </div>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <input type="number" id="adm-clan-wins-qty" value="50" style="width:70px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 8px; background:#22c55e; color:white;" onclick="adminModClanWins(1)">+ WINS</button>
+                    <button class="btn-pass" style="width:auto; padding:5px 8px; background:#f59e0b; color:#0f172a;" onclick="adminModClanWins(-1)">- WINS</button>
+                    <button class="btn-pass" style="flex:1; padding:5px 8px; background:#991b1b; color:white;" onclick="adminDeleteClan()">🗑️ SUPPRIMER CLAN</button>
+                </div>
+            </div>
+        `);
+
+        function refreshAdminClansSelect() {
+            const sel = document.getElementById('adm-clan-select');
+            if (!sel) return;
+            sel.innerHTML = `<option value="ALL">🌍 Tous les clans</option>` + clansDB.map(c => `<option value="${c.id}">${c.icon} ${c.name} (${getClanTotalWins(c)} W)</option>`).join('');
+        }
+
+        function toggleClanRankingAdmin(chk) {
+            showClanRanking = chk;
+            localStorage.setItem('terr_show_clan_rank', chk);
+        }
+
+        function adminBanFromClan() {
+            const target = document.getElementById('adm-clan-ban-user').value.trim();
+            const clanId = document.getElementById('adm-clan-select').value;
+            if (!target) return;
+            if (clanId === 'ALL') {
+                if (!clanBannedUsers.includes(target.toLowerCase())) clanBannedUsers.push(target.toLowerCase());
+                localStorage.setItem('terr_clan_banned', JSON.stringify(clanBannedUsers));
+                clansDB.forEach(c => { c.members = c.members.filter(m => m.name.toLowerCase() !== target.toLowerCase()); });
+                alert(`🔨 ${target} a été banni de TOUS les clans !`);
+            } else {
+                const c = clansDB.find(x => x.id === clanId);
+                if (c) {
+                    c.members = c.members.filter(m => m.name.toLowerCase() !== target.toLowerCase());
+                    alert(`🔨 ${target} a été expulsé du clan ${c.name} !`);
+                }
+            }
+            document.getElementById('adm-clan-ban-user').value = '';
+            saveClansState();
+            refreshAdminClansSelect();
+        }
+
+        function adminModClanWins(sign) {
+            const clanId = document.getElementById('adm-clan-select').value;
+            const qty = Math.max(1, parseInt(document.getElementById('adm-clan-wins-qty').value) || 50);
+            if (clanId === 'ALL') { alert("⚠️ Sélectionne un clan précis dans la liste !"); return; }
+            const c = clansDB.find(x => x.id === clanId);
+            if (!c) return;
+            c.baseWins = Math.max(0, c.baseWins + sign * qty);
+            saveClansState();
+            refreshAdminClansSelect();
+            alert(`🏆 ${c.name} a maintenant ${getClanTotalWins(c)} Wins !`);
+        }
+
+        function adminDeleteClan() {
+            const clanId = document.getElementById('adm-clan-select').value;
+            if (clanId === 'ALL') { alert("⚠️ Sélectionne le clan à supprimer !"); return; }
+            const c = clansDB.find(x => x.id === clanId);
+            if (!c) return;
+            if (!confirm(`Supprimer définitivement le clan "${c.name}" (${c.id}) ?`)) return;
+            clansDB = clansDB.filter(x => x.id !== clanId);
+            delete clanChats[clanId];
+            if (activeClanId === clanId) activeClanId = '';
+            saveClansState();
+            refreshAdminClansSelect();
+            alert(`🗑️ Le clan "${c.name}" a été supprimé !`);
+        }
+
+        const origOpenModalClanHook = openModal;
+        openModal = function(id) {
+            if (id === 'admin-modal') refreshAdminClansSelect();
+            origOpenModalClanHook(id);
+        };
+
+        refreshAdminClansSelect();
+    </script>
+</body>
+</html>

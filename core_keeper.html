@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Neon Candy Crush - Blocland.io</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #070514; color: white; height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+        .arcade-bg { position: fixed; inset: 0; z-index: -2; background: radial-gradient(circle at 50% 15%, #2b1055 0%, #090418 75%); overflow: hidden; }
+        .neon-grid {
+            position: absolute; bottom: -20%; left: -50%; width: 200%; height: 75%;
+            background-image: linear-gradient(to right, rgba(0, 229, 255, 0.3) 2px, transparent 2px), linear-gradient(to bottom, rgba(255, 0, 128, 0.3) 2px, transparent 2px);
+            background-size: 60px 60px; transform: perspective(450px) rotateX(65deg); animation: gridMove 3s linear infinite;
+        }
+        @keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+        #season-canvas { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+
+        #candy-announce { display: none; position: fixed; top: 0; left: 0; right: 0; background: linear-gradient(90deg, #dc2626, #ff007f, #dc2626); color: white; text-align: center; padding: 10px; font-weight: 900; font-size: 15px; z-index: 999; }
+
+        #main-menu { display: flex; gap: 22px; width: 1040px; max-width: 96vw; z-index: 10; }
+        .panel { background: rgba(12, 18, 38, 0.92); border: 2px solid #00a8ff; border-radius: 18px; padding: 18px; flex: 1; box-shadow: 0 0 25px rgba(0, 168, 255, 0.25); }
+        .panel-title { text-align: center; color: #ffca28; font-weight: 900; font-size: 16px; margin-bottom: 12px; }
+        .pseudo-box { background: #070d1f; border: 2px solid #1e3a8a; border-radius: 10px; padding: 10px; text-align: center; font-weight: 900; font-size: 18px; margin-bottom: 12px; }
+
+        .seasons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .season-btn { background: #1e293b; border: 2px solid #334155; color: #cbd5e1; padding: 8px; border-radius: 10px; font-weight: 900; font-size: 12px; cursor: pointer; }
+        .season-btn.active { border-color: #00e5ff; background: #0f294a; color: white; }
+        .season-btn.locked { opacity: 0.45; cursor: not-allowed; border-color: #ef4444 !important; }
+
+        .btn-play { width: 100%; background: linear-gradient(180deg, #ff007f, #9333ea); color: white; border: none; padding: 14px; border-radius: 12px; font-weight: 900; font-size: 20px; cursor: pointer; margin-bottom: 10px; box-shadow: 0 4px 15px rgba(255,0,128,0.4); }
+        .mid-row { display: flex; gap: 8px; margin-bottom: 10px; }
+        .btn-sub { flex: 1; padding: 10px 6px; border: none; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; color: white; }
+        .btn-pass { width: 100%; background: linear-gradient(90deg, #ff8f00, #ffca28); color: #1a0b00; border: none; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; }
+        .btn-usd { width: 100%; background: linear-gradient(180deg, #22c55e, #15803d); color: white; border: none; padding: 8px; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; margin-top: 6px; }
+        .lb-list { height: 215px; overflow-y: auto; background: #070d1f; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+        .lb-row { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; font-weight: 800; }
+
+        .mini-chat-bar { background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .chat-bubble-ico { width: 32px; height: 28px; background: white; color: #0f172a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; position: relative; flex-shrink: 0; }
+        .chat-bubble-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; background: #ff007f; border-radius: 50%; }
+
+        #game-screen { display: none; align-items: center; gap: 18px; padding-top: 28px; }
+        .powers-col { display: flex; flex-direction: column; gap: 9px; background: rgba(12, 18, 38, 0.92); padding: 12px 10px; border-radius: 18px; border: 2px solid #ff007f; }
+        .power-orb { width: 60px; height: 60px; border-radius: 50%; background: #1e293b; border: 3px solid #00e5ff; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 20px; }
+        .power-orb.armed { border-color: #ffca28; box-shadow: 0 0 18px #ffca28; background: #3b0764; }
+        .power-qty { position: absolute; bottom: -4px; right: -4px; background: #00e676; color: #003300; font-size: 11px; font-weight: 900; padding: 1px 6px; border-radius: 10px; }
+        .power-lbl { font-size: 9px; font-weight: 900; color: #cbd5e1; margin-top: 2px; }
+        .hud-bar { display: flex; gap: 18px; background: rgba(12, 18, 38, 0.92); padding: 8px 18px; border-radius: 14px; border: 2px solid #ff007f; margin-bottom: 8px; align-items: center; }
+        canvas#candyCanvas { background: rgba(10, 15, 35, 0.94); border-radius: 16px; border: 3px solid #00e5ff; box-shadow: 0 0 25px rgba(0,229,255,0.35); cursor: pointer; }
+
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; z-index: 200; }
+        .modal-box { background: #0f172a; border: 2px solid #00a8ff; border-radius: 20px; padding: 20px; width: 880px; max-width: 96vw; position: relative; max-height: 92vh; overflow-y: auto; }
+        .close-x { position: absolute; top: 12px; right: 12px; background: #ef4444; color: white; border: none; width: 32px; height: 32px; border-radius: 8px; font-weight: 900; cursor: pointer; }
+        .claim-all-btn { background: linear-gradient(180deg, #22c55e, #16a34a); color: white; border: none; padding: 8px 18px; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 13px; }
+
+        .pass-track { display: flex; gap: 10px; overflow-x: auto; padding: 12px 4px; }
+        .tier-col { min-width: 138px; border: 2px solid #0284c7; border-radius: 14px; padding: 8px; background: #091124; text-align: center; flex-shrink: 0; }
+        .pass-slot { border-radius: 10px; padding: 8px 6px; margin-bottom: 8px; border: 1px solid #334155; background: #1e293b; }
+        .pass-slot.plus { border-color: #d97706; background: #291d12; }
+        .btn-claim-sm { width: 100%; padding: 5px; border: none; border-radius: 6px; font-weight: 900; font-size: 11px; margin-top: 6px; cursor: pointer; background: #334155; color: #94a3b8; }
+        .btn-claim-sm.ready { background: #22c55e; color: white; }
+
+        .quests-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+        .q-panel { background: #091124; border: 1px solid #1e3a8a; border-radius: 14px; padding: 10px; height: 360px; overflow-y: auto; }
+        .q-row { display: flex; justify-content: space-between; align-items: center; background: #131f3a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+
+        .store-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+        .store-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
+        .s-card { background: #091124; border: 2px solid #0284c7; border-radius: 14px; padding: 12px 8px; text-align: center; }
+        .s-card.green { border-color: #22c55e; }
+        .s-card.gold { border-color: #f59e0b; }
+
+        .full-chat-box { background: rgba(15, 23, 42, 0.96); border: 2px solid #38bdf8; border-radius: 18px; width: 640px; max-width: 95vw; padding: 14px; }
+        .chat-msg-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+        .chat-ini { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; color: white; flex-shrink: 0; }
+        .chat-pill { background: rgba(30, 41, 59, 0.9); padding: 5px 10px; border-radius: 10px; flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="arcade-bg"><div class="neon-grid"></div></div>
+    <canvas id="season-canvas"></canvas>
+    <div id="candy-announce"></div>
+
+    <div id="main-menu">
+        <div class="panel">
+            <div class="panel-title">PLAYER, SAISONS & CANDY PASS</div>
+            <div class="pseudo-box" id="menu-pseudo">MHD</div>
+
+            <div class="seasons-grid">
+                <button class="season-btn active" onclick="setSeason('noel', this)">❄️ NOËL (FLOCONS)</button>
+                <button class="season-btn" onclick="setSeason('valentin', this)">💖 ST-VALENTIN</button>
+                <button class="season-btn" onclick="setSeason('halloween', this)">🎃 HALLOWEEN</button>
+                <button class="season-btn" onclick="setSeason('ete', this)">🍹 ÉTÉ (COCKTAILS)</button>
+            </div>
+
+            <button class="btn-play" onclick="startGame()">🍬 JOUER (MATCH-3)</button>
+
+            <div class="mid-row">
+                <button class="btn-sub" style="background:#0284c7;" onclick="openQuestsModal()">📜 QUÊTES (50)</button>
+                <button class="btn-sub" style="background:#2563eb;" onclick="openModal('phone-modal')">📱 TEL</button>
+                <button class="btn-sub" style="background:#16a34a;" onclick="openStoreModal()">🛒 SHOP</button>
+                <button class="btn-sub" style="background:#9333ea;" onclick="openModal('promo-modal')">🎟️ CODES</button>
+            </div>
+
+            <button class="btn-pass" onclick="openPassModal()">🎟️ CANDY PASS & CANDY PASS+ (LVL <span id="menu-lvl">1</span>/100)</button>
+            <div style="text-align:center; margin-top:10px; font-weight:900; color:#ffca28; font-size:13px;">
+                💰 Coins : <span id="menu-coins">300</span> | ⭐ XP : <span id="menu-xp">0</span> | 🏆 Record : <span id="menu-best">0</span>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">🌐 GLOBAL TOP 100 ONLINE LEADERBOARD (SCORE)</div>
+            <div class="lb-list" id="lb-list"></div>
+            <div style="background:#070d1f; border:1px solid #00e5ff; border-radius:8px; padding:5px; text-align:center; font-weight:900; font-size:12px; color:#00e5ff; margin-bottom:8px;">
+                TON RANG : <span id="my-rank-txt">#1</span> / 100 • EN LIGNE
+            </div>
+            <div style="text-align:center; font-size:11px; font-weight:900; color:#cbd5e1; margin-bottom:4px;">Appuyez sur <span style="color:#ff4d4d;">[Entrée]</span> pour discuter</div>
+            <div class="mini-chat-bar" onclick="openChatModal()">
+                <div class="chat-bubble-ico">•••<div class="chat-bubble-dot"></div></div>
+                <div id="mini-chat-preview" style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <span style="color:#ff4d4d;">[ADMIN] MHD:</span> Bienvenue sur Neon Candy Crush !
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <!-- LES 6 GADGETS ET BONUS A GAUCHE -->
+        <div class="powers-col">
+            <div class="power-orb" id="orb-rocket" onclick="selectGadget('rocket')" title="Fusée / Bonbon rayé">🚀<span class="power-lbl">FUSÉE</span><span class="power-qty" id="qty-rocket">1</span></div>
+            <div class="power-orb" id="orb-bomb" onclick="selectGadget('bomb')" title="Bombe / Paquet 3x3">💣<span class="power-lbl">BOMBE</span><span class="power-qty" id="qty-bomb">1</span></div>
+            <div class="power-orb" id="orb-disco" onclick="selectGadget('disco')" title="Boule Disco Multicolore">🪩<span class="power-lbl">DISCO</span><span class="power-qty" id="qty-disco">1</span></div>
+            <div class="power-orb" id="orb-hammer" onclick="selectGadget('hammer')" title="Marteau (1 case)">🔨<span class="power-lbl">MARTEAU</span><span class="power-qty" id="qty-hammer">2</span></div>
+            <div class="power-orb" id="orb-swap" onclick="selectGadget('swap')" title="Main d'échange libre">⇄<span class="power-lbl">ÉCHANGE</span><span class="power-qty" id="qty-swap">1</span></div>
+            <div class="power-orb" onclick="useShuffler()" title="Mélangeur (Shuffler)">🔀<span class="power-lbl">MÉLANGE</span><span class="power-qty" id="qty-shuffle">2</span></div>
+            <button onclick="openStoreModal()" style="background:#ffca28; border:none; border-radius:10px; padding:5px; font-weight:900; font-size:10px; cursor:pointer;">+ SHOP</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; align-items:center;">
+            <div class="hud-bar">
+                <div><span style="font-size:11px;color:#94a3b8;font-weight:900;">SCORE</span><br><strong id="ui-score" style="font-size:20px;color:#ffca28;">0</strong></div>
+                <div><span style="font-size:11px;color:#94a3b8;font-weight:900;">COUPS</span><br><strong id="ui-moves" style="font-size:20px;color:#ff007f;">25</strong></div>
+                <div><span style="font-size:11px;color:#94a3b8;font-weight:900;">COINS</span><br><strong id="ui-coins" style="font-size:20px;color:#00e676;">300</strong></div>
+                <button onclick="backToSubMenu()" style="background:#334155;color:white;border:none;padding:8px 12px;border-radius:10px;font-weight:900;cursor:pointer;">🏠 MENU</button>
+            </div>
+            <div id="gadget-hint" style="height:20px; font-size:13px; font-weight:900; color:#ffca28; margin-bottom:4px;">Aligner 4 = 🚀 Fusée • L/T = 💣 Bombe • 5 = 🪩 Boule Disco</div>
+            <canvas id="candyCanvas" width="440" height="440"></canvas>
+        </div>
+
+        <!-- ICONE TELEPHONE [P] AVEC HEURE LOCALE EN BAS A GAUCHE -->
+        <div onclick="openModal('phone-modal')" style="position:fixed; bottom:18px; left:24px; display:flex; flex-direction:column; align-items:center; cursor:pointer; z-index:90;" title="Ouvrir le téléphone [P]">
+            <div style="width:74px; height:74px; border-radius:50%; background:rgba(255,255,255,0.16); border:3px solid #ffffff; display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.6);">
+                <div style="width:44px; height:68px; background:#0ea5e9; border:3px solid #0f172a; border-radius:11px; transform:rotate(12deg) translateY(8px); display:flex; flex-direction:column; align-items:center;">
+                    <div style="width:20px; height:4px; background:#0f172a; border-radius:0 0 4px 4px; margin-bottom:4px;"></div>
+                    <div id="hud-local-clock" style="font-size:11px; font-weight:900; color:#ffffff;">16:12</div>
+                </div>
+            </div>
+            <div style="color:#ffffff; font-weight:900; font-size:17px; margin-top:-6px; text-shadow:-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;">[P]</div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="phone-modal">
+        <div style="background:#1e3a8a; border:4px solid #60a5fa; border-radius:32px; padding:22px 18px; width:340px;">
+            <div style="width:60px;height:8px;background:#0f172a;border-radius:10px;margin:0 auto 12px auto;"></div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:16px;">
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openStoreModal()"><div style="width:54px;height:54px;border-radius:14px;background:#16a34a;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">🛒</div>Boutique</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openChatModal()"><div style="width:54px;height:54px;border-radius:14px;background:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">💬</div>Chat Global</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openQuestsModal()"><div style="width:54px;height:54px;border-radius:14px;background:#06b6d4;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">📋</div>Quêtes XP</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openPassModal()"><div style="width:54px;height:54px;border-radius:14px;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">🎟️</div>Candy Pass</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="claim7Days()"><div style="width:54px;height:54px;border-radius:14px;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;margin:auto;">7D</div>7 Jours</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('promo-modal')"><div style="width:54px;height:54px;border-radius:14px;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">🎁</div>Code Promo</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('tuto-modal')"><div style="width:54px;height:54px;border-radius:14px;background:#ef4444;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">❓</div>Aide / Tuto</div>
+                <div class="app-admin-icon" style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('admin-modal')"><div style="width:54px;height:54px;border-radius:14px;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">👑</div>Admin</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('idea-modal')"><div style="width:54px;height:54px;border-radius:14px;background:#eab308;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;">💡</div>Idée / Bug</div>
+            </div>
+            <button class="btn-play" style="font-size:14px; padding:10px; margin:0;" onclick="closeModals()">▶ FERMER LE TEL</button>
+        </div>
+    </div>
+    <div class="modal-bg" id="pass-modal">
+        <div class="modal-box" style="width:920px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px; margin-bottom:10px;">
+                <div><h2 style="margin:0; color:#ffca28;">🎟️ CANDY PASS & CANDY PASS+ (100 PALIERS)</h2><small style="color:#94a3b8; font-weight:bold;">Niveau : <b style="color:#00e5ff;" id="pass-ui-lvl">1</b> / 100 (<span id="pass-ui-xp">0</span> / 500 XP)</small></div>
+                <div style="display:flex; gap:10px;">
+                    <button class="claim-all-btn" onclick="claimAllPass()">✔ CLAIM ALL</button>
+                    <button class="btn-pass" style="width:auto; padding:8px 14px; font-size:12px;" id="btn-unlock-passplus" onclick="buyPassCoins('passplus', 50000)">👑 CANDY PASS+ (50K COINS)</button>
+                </div>
+            </div>
+            <div class="pass-track" id="pass-track-container"></div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="quests-modal">
+        <div class="modal-box" style="width:880px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px;">
+                <h2 style="margin:0; color:#38bdf8;">📜 20 QUÊTES QUOTIDIENNES & 30 SAISONNIÈRES</h2>
+                <button class="claim-all-btn" onclick="claimAllQuests()">✔ CLAIM ALL</button>
+            </div>
+            <div class="quests-cols">
+                <div class="q-panel"><div style="text-align:center; font-weight:900; color:#38bdf8; margin-bottom:8px;">📅 20 QUÊTES QUOTIDIENNES (RESET 24H)</div><div id="daily-q-list"></div></div>
+                <div class="q-panel"><div style="text-align:center; font-weight:900; color:#ffca28; margin-bottom:8px;">🏆 30 QUÊTES SAISONNIÈRES (RESET MOIS)</div><div id="season-q-list"></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-bg" id="shop-modal">
+        <div class="modal-box" style="width:880px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="margin:0 0 12px 0; color:#ffca28; text-align:center;">🛒 BOUTIQUE CANDY PASS, COINS & 6 GADGETS</h2>
+
+            <div class="store-3">
+                <div class="s-card"><div style="font-weight:900; font-size:14px;">📘 XP PASS (x2 XP)</div><div style="font-size:28px; margin:6px 0;">📘</div><button class="btn-pass" id="btn-p-xp" onclick="buyPassCoins('xp2', 5000)">5 000 COINS</button><button class="btn-usd" id="btn-u-xp" onclick="buyPassUSD('xp2', '$4.99')">OU $4.99</button></div>
+                <div class="s-card green"><div style="font-weight:900; font-size:14px;">⚡ 2x SCORE PASS</div><div style="font-size:28px; margin:6px 0;">⚡</div><button class="btn-pass" id="btn-p-sc" onclick="buyPassCoins('sc2', 10000)">10 000 COINS</button><button class="btn-usd" id="btn-u-sc" onclick="buyPassUSD('sc2', '$9.99')">OU $9.99</button></div>
+                <div class="s-card gold"><div style="font-weight:900; font-size:14px; color:#ffca28;">👑 CANDY PASS+ (VIP)</div><div style="font-size:28px; margin:6px 0;">👑</div><button class="btn-pass" id="btn-p-vip" onclick="buyPassCoins('passplus', 50000)">50 000 COINS</button><button class="btn-usd" id="btn-u-vip" onclick="buyPassUSD('passplus', '$14.99')">OU $14.99</button></div>
+            </div>
+
+            <div class="store-5">
+                <div class="s-card green"><div style="font-weight:900;font-size:13px;">50 Coins</div><div style="font-size:26px;margin:4px 0;">🎬</div><button class="claim-all-btn" style="width:100%;" onclick="watchCandyAd(50)">WATCH AD</button></div>
+                <div class="s-card gold"><div style="font-weight:900;font-size:13px;">1K Coins</div><div style="font-size:26px;margin:4px 0;">🪙</div><button class="btn-pass" style="padding:6px;" onclick="buyCoinPack(1000, '$1.00')">$1.00</button></div>
+                <div class="s-card gold"><div style="font-weight:900;font-size:13px;">10K Coins</div><div style="font-size:26px;margin:4px 0;">💰</div><button class="btn-pass" style="padding:6px;" onclick="buyCoinPack(10000, '$10.00')">$10.00</button></div>
+                <div class="s-card gold"><div style="font-weight:900;font-size:13px;">100K Coins</div><div style="font-size:26px;margin:4px 0;">💎</div><button class="btn-pass" style="padding:6px;" onclick="buyCoinPack(100000, '$25.00')">$25.00</button></div>
+                <div class="s-card gold"><div style="font-weight:900;font-size:13px;">1M Coins</div><div style="font-size:26px;margin:4px 0;">👑</div><button class="btn-pass" style="padding:6px;" onclick="buyCoinPack(1000000, '$50.00')">$50.00</button></div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:6px;">
+                <div class="s-card">🚀 <b>Fusée</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;font-size:11px;" onclick="buyGadget('rocket',100)">100 C</button></div>
+                <div class="s-card">💣 <b>Bombe</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;font-size:11px;" onclick="buyGadget('bomb',120)">120 C</button></div>
+                <div class="s-card">🪩 <b>Disco</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;font-size:11px;" onclick="buyGadget('disco',200)">200 C</button></div>
+                <div class="s-card">🔨 <b>Marteau</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;font-size:11px;" onclick="buyGadget('hammer',80)">80 C</button></div>
+                <div class="s-card">⇄ <b>Échange</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;font-size:11px;" onclick="buyGadget('swap',90)">90 C</button></div>
+                <div class="s-card">🔀 <b>Mélange</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;font-size:11px;" onclick="buyGadget('shuffle',70)">70 C</button></div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-bg" id="chat-modal">
+        <div class="full-chat-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="display:flex; gap:8px;"><span style="background:#0284c7; padding:4px 12px; border-radius:8px; font-weight:900; font-size:12px;">Monde</span><span style="background:#1e293b; padding:4px 12px; border-radius:8px; font-weight:900; font-size:12px; color:#94a3b8;">Serveur</span></div>
+                <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+            </div>
+            <div id="full-chat-messages" style="height:260px; overflow-y:auto; padding:6px;"></div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+                <input type="text" id="full-chat-inp" placeholder="Entrez du texte..." style="flex:1; background:#1e293b; border:1px solid #475569; color:white; padding:10px 14px; border-radius:20px; outline:none;" onkeydown="if(event.key==='Enter') sendFullChat()">
+                <button onclick="sendFullChat()" style="background:#00e5ff; color:#050814; border:none; width:42px; height:42px; border-radius:50%; font-weight:900; font-size:18px; cursor:pointer;">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="promo-modal">
+        <div class="modal-box" style="width:420px; text-align:center; border-color:#a855f7;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="color:#c084fc; margin-top:0;">🎟️ Entrer un Code Promo</h2>
+            <input type="text" id="player-promo-inp" placeholder="EX: CANDY" style="width:85%; padding:12px; border-radius:10px; background:#091124; border:2px solid #a855f7; color:white; font-weight:900; font-size:16px; text-align:center; text-transform:uppercase;">
+            <button class="btn-play" style="margin-top:14px;" onclick="redeemPlayerPromo()">VALIDER LE CODE</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="tuto-modal"><div class="modal-box" style="width:480px;text-align:center;"><button class="close-x" onclick="closeTuto()">X</button><h2 style="color:#ff007f;margin-top:0;">🍬 Tutoriel Neon Candy Crush</h2><p style="font-size:14px;line-height:1.5;color:#cbd5e1;">1️⃣ Clique sur 2 bonbons côte à côte pour aligner <b>3+ couleurs</b>.<br>2️⃣ <b>4 alignés</b> = 🚀 Fusée • <b>Angle L/T</b> = 💣 Bombe • <b>5 alignés</b> = 🪩 Boule Disco.<br>3️⃣ Utilise les gadgets à gauche (🔨 Marteau, ⇄ Échange, 🔀 Mélangeur) et <b>[P]</b> pour le Téléphone !</p><button class="btn-play" onclick="closeTuto()">C'EST PARTI ! 🚀</button></div></div>
+
+    <div class="modal-bg" id="idea-modal">
+        <div class="modal-box" style="width:520px; background:#1e293b;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="text-align:center; margin-top:0;">Signaler un problème / Idée</h2>
+            <textarea id="idea-desc" rows="4" placeholder="Décris ton bug ou ton idée pour Neon Candy Crush..." style="width:100%; background:#0f172a; color:white; border:1px solid #475569; border-radius:10px; padding:10px;"></textarea>
+            <button class="btn-play" style="margin-top:10px; font-size:15px;" onclick="sendIdeaEmail()">📧 ENVOYER À mfezai13127@gmail.com</button>
+        </div>
+    </div>
+    <div class="modal-bg" id="admin-modal">
+        <div class="modal-box" style="width:560px; border-color:#00e676;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="color:#00e676; margin-top:0; text-align:center;">👑 Panneau Admin Complet — MHD</h2>
+            <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; margin-bottom:8px;">
+                <label style="font-weight:900; font-size:13px; cursor:pointer;"><input type="checkbox" id="chk-show-lb" onchange="toggleShowInLeaderboard(this.checked)"> 🏆 Afficher mon score [ADMIN] MHD dans le Top 100</label>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e5ff; font-size:12px;">📢 Annonce Globale (5s) :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;"><input type="text" id="candy-ann-inp" placeholder="Annonce..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"><button class="btn-pass" style="width:auto; padding:5px 10px;" onclick="publishCandyAnnounce()">PUBLIER</button></div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e676; font-size:12px;">🎁 Donner un objet / quantité :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <input type="text" id="gift-target" value="MHD" style="width:80px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <select id="gift-item" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                        <option value="coins">💰 Coins</option><option value="xp">⭐ XP Pass</option><option value="score">🏆 Score</option>
+                        <option value="rocket">🚀 Fusée</option><option value="bomb">💣 Bombe</option><option value="disco">🪩 Boule Disco</option><option value="hammer">🔨 Marteau</option><option value="swap">⇄ Échange</option><option value="shuffle">🔀 Mélange</option>
+                    </select>
+                    <input type="number" id="gift-qty" value="10" min="1" style="width:70px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 10px;" onclick="adminGiveCustom()">ENVOYER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#c084fc; font-size:12px;">🎟️ Codes Promo (Créer / Supprimer) :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <input type="text" id="new-promo-code" placeholder="CODE" style="width:90px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px; text-transform:uppercase;">
+                    <select id="new-promo-type" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"><option value="coins">💰 Coins</option><option value="disco">🪩 Boule Disco</option><option value="bomb">💣 Bombe</option></select>
+                    <input type="number" id="new-promo-qty" value="500" style="width:70px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 10px; background:#a855f7; color:white;" onclick="adminCreatePromo()">CRÉER</button>
+                </div>
+                <div id="admin-promos-list" style="font-size:11px; color:#e9d5ff; margin-top:4px;"></div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#ff4d4d; font-size:12px;">🔨 Bannir un joueur :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;"><input type="text" id="candy-ban-inp" placeholder="Pseudo..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"><button class="btn-pass" style="width:auto; padding:5px 10px; background:#ef4444; color:white;" onclick="adminBanCandy()">BANNIR</button></div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px 10px; border-radius:10px;">
+                <b style="color:#ffca28; font-size:12px;">🌍 Saisons (Dispo / Indispo) :</b>
+                <div id="admin-seasons-ctrl" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let coins = parseInt(localStorage.getItem('candy_coins')) || 300;
+        let xp = parseInt(localStorage.getItem('candy_xp')) || 0;
+        let bestScore = parseInt(localStorage.getItem('candy_best')) || 0;
+        let passes = JSON.parse(localStorage.getItem('candy_passes')) || { xp2: false, sc2: false, passplus: false };
+        let gadgets = JSON.parse(localStorage.getItem('candy_gadgets')) || { rocket: 1, bomb: 1, disco: 1, hammer: 2, swap: 1, shuffle: 2 };
+        let stats = JSON.parse(localStorage.getItem('candy_stats')) || { candiesPopped: 0, specialsUsed: 0, combos: 0 };
+        let claimedFree = JSON.parse(localStorage.getItem('candy_c_free')) || [];
+        let claimedPlus = JSON.parse(localStorage.getItem('candy_c_plus')) || [];
+        let claimedQuests = JSON.parse(localStorage.getItem('candy_c_quests')) || [];
+        let showInLeaderboard = localStorage.getItem('candy_show_lb') !== 'false';
+        let candyBanned = JSON.parse(localStorage.getItem('candy_banned')) || [];
+        let seasonStatus = JSON.parse(localStorage.getItem('candy_season_status')) || { noel: true, valentin: false, halloween: false, ete: false };
+        let isPortalVIP = localStorage.getItem('blocland_vip_x2') === 'true';
+
+const DB_CANDY = "https://firebasedatabase.app";
+        let onlinePlayers = [
+            { name: '[SUGAR] Luna', score: 6200 },
+            { name: '[KING] Neo', score: 4950 },
+            { name: '[PRO] Mia', score: 3800 },
+            { name: '[STAR] Leo', score: 2900 }
+        ];
+
+        async function syncOnlineLeaderboard() {
+            try {
+                if (showInLeaderboard) {
+                    await fetch(DB_CANDY + "/admin_mhd.json", {
+                        method: 'PUT', body: JSON.stringify({ name: '[ADMIN] MHD', score: bestScore })
+                    });
+                }
+                const res = await fetch(DB_CANDY + ".json");
+                const data = await res.json();
+                if (data) {
+                    const list = Object.values(data).filter(p => p && p.name !== '[ADMIN] MHD');
+                    if (list.length > 0) onlinePlayers = list;
+                }
+            } catch (e) {}
+            renderLeaderboardCustom();
+        }
+
+        function renderLeaderboardCustom() {
+            const lb = document.getElementById('lb-list');
+            let all = onlinePlayers.filter(b => !candyBanned.includes(b.name)).map(p => ({ ...p, me: false }));
+            if (showInLeaderboard) all.push({ name: '[ADMIN] MHD', score: bestScore, me: true });
+            all.sort((a, b) => b.score - a.score);
+            lb.innerHTML = all.slice(0, 100).map((p, i) => `
+                <div class="lb-row" style="${p.me ? 'color:#ff4d4d;' : ''}">
+                    <span>#${i + 1} ${p.me ? '✅ ' : ''}${p.name}</span>
+                    <span>${p.score.toLocaleString()}</span>
+                </div>
+            `).join('');
+            const myIdx = all.findIndex(p => p.me);
+            document.getElementById('my-rank-txt').innerText = myIdx !== -1 ? `#${myIdx + 1}` : 'Masqué';
+        }
+
+        const sCanvas = document.getElementById('season-canvas'), sCtx = sCanvas.getContext('2d');
+        sCanvas.width = window.innerWidth; sCanvas.height = window.innerHeight;
+        let currentSeason = 'noel';
+        const seasonIcons = { noel: '❄️', valentin: '💖', halloween: '🎃', ete: '🍹' };
+        let seasonParticles = Array.from({ length: 28 }, () => ({ x: Math.random() * sCanvas.width, y: Math.random() * sCanvas.height, vy: 1 + Math.random() * 2 }));
+        function animateSeason() {
+            sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height); sCtx.font = '20px Segoe UI';
+            seasonParticles.forEach(p => { p.y += p.vy; if (p.y > sCanvas.height) { p.y = -20; p.x = Math.random() * sCanvas.width; } sCtx.fillText(seasonIcons[currentSeason], p.x, p.y); });
+            requestAnimationFrame(animateSeason);
+        }
+        animateSeason();
+
+        const canvas = document.getElementById('candyCanvas'), ctx = canvas.getContext('2d');
+        const ROWS = 8, COLS = 8, SZ = 55;
+        const CANDY_COLS = ['#ff007f', '#00e5ff', '#ffca28', '#00e676', '#a855f7', '#ff3d00'];
+        let board = [], score = 0, moves = 25, selected = null, armedGadget = null, explosions = [];
+
+        function initBoard() {
+            board = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => ({ c: Math.floor(Math.random() * CANDY_COLS.length), sp: null })));
+            while (findMatches().length > 0) {
+                for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) board[r][c] = { c: Math.floor(Math.random() * CANDY_COLS.length), sp: null };
+            }
+            score = 0; moves = 25; selected = null; armedGadget = null; saveCandy();
+        }
+
+        function findMatches() {
+            let matched = new Set();
+            for (let r = 0; r < ROWS; r++) {
+                let run = 1;
+                for (let c = 1; c <= COLS; c++) {
+                    if (c < COLS && board[r][c] && board[r][c-1] && board[r][c].c === board[r][c-1].c) run++;
+                    else { if (run >= 3) for (let k = 0; k < run; k++) matched.add(`${r},${c-1-k}`); run = 1; }
+                }
+            }
+            for (let c = 0; c < COLS; c++) {
+                let run = 1;
+                for (let r = 1; r <= ROWS; r++) {
+                    if (r < ROWS && board[r][c] && board[r-1][c] && board[r][c].c === board[r-1][c].c) run++;
+                    else { if (run >= 3) for (let k = 0; k < run; k++) matched.add(`${r-1-k},${c}`); run = 1; }
+                }
+            }
+            return Array.from(matched).map(s => s.split(',').map(Number));
+        }
+
+        function triggerSpecial(r, c, targetColor) {
+            const cell = board[r][c];
+            if (!cell || !cell.sp) return;
+            const type = cell.sp; cell.sp = null; stats.specialsUsed++;
+            if (type === 'rocket') {
+                for (let i = 0; i < COLS; i++) popCell(r, i);
+                for (let i = 0; i < ROWS; i++) popCell(i, c);
+            } else if (type === 'bomb') {
+                for (let rr = r-1; rr <= r+1; rr++) for (let cc = c-1; cc <= c+1; cc++) if (rr>=0&&rr<ROWS&&cc>=0&&cc<COLS) popCell(rr, cc);
+            } else if (type === 'disco') {
+                const colIdx = targetColor !== undefined ? targetColor : cell.c;
+                for (let rr = 0; rr < ROWS; rr++) for (let cc = 0; cc < COLS; cc++) if (board[rr][cc] && board[rr][cc].c === colIdx) popCell(rr, cc);
+            }
+        }
+
+        function popCell(r, c) {
+            const cell = board[r][c];
+            if (!cell) return;
+            if (cell.sp) triggerSpecial(r, c, cell.c);
+            for (let i = 0; i < 6; i++) explosions.push({ x: c*SZ+SZ/2, y: r*SZ+SZ/2, vx: (Math.random()-0.5)*8, vy: (Math.random()-0.5)*8, col: CANDY_COLS[cell.c], life: 1 });
+            board[r][c] = null;
+            stats.candiesPopped++;
+            gainRewards(25, 2, 6);
+        }
+
+        function resolveMatches(comboStep = 1) {
+            const m = findMatches();
+            if (m.length === 0) return;
+            stats.combos++;
+            let spawnSp = null;
+            if (m.length >= 5) spawnSp = 'disco';
+            else if (m.length === 4) spawnSp = 'rocket';
+            const [sr, sc] = m[0], sCol = board[sr][sc] ? board[sr][sc].c : 0;
+
+            m.forEach(([r, c]) => popCell(r, c));
+            if (spawnSp) board[sr][sc] = { c: sCol, sp: spawnSp };
+
+            for (let c = 0; c < COLS; c++) {
+                let empty = ROWS - 1;
+                for (let r = ROWS - 1; r >= 0; r--) if (board[r][c] !== null) { board[empty][c] = board[r][c]; if (empty !== r) board[r][c] = null; empty--; }
+                for (let r = empty; r >= 0; r--) board[r][c] = { c: Math.floor(Math.random() * CANDY_COLS.length), sp: null };
+            }
+            setTimeout(() => resolveMatches(comboStep + 1), 220);
+        }
+
+        function selectGadget(g) {
+            if (gadgets[g] <= 0) { alert("Plus de stock !"); return; }
+            armedGadget = armedGadget === g ? null : g; selected = null;
+            ['rocket','bomb','disco','hammer','swap'].forEach(k => document.getElementById('orb-'+k).classList.toggle('armed', armedGadget === k));
+            document.getElementById('gadget-hint').innerText = armedGadget ? `🎯 Clique sur la grille pour utiliser [${armedGadget.toUpperCase()}] !` : "Aligner 4 = 🚀 Fusée • L/T = 💣 Bombe • 5 = 🪩 Boule Disco";
+        }
+
+        function useShuffler() {
+            if (gadgets.shuffle <= 0) { alert("Plus de Mélangeur !"); return; }
+            gadgets.shuffle--;
+            for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) board[r][c].c = Math.floor(Math.random() * CANDY_COLS.length);
+            saveCandy(); resolveMatches();
+        }
+
+        let dragStartCell = null;
+
+        function trySwapCells(r1, c1, r2, c2) {
+            if (r2 < 0 || r2 >= ROWS || c2 < 0 || c2 >= COLS) return;
+            const tmp = board[r2][c2];
+            board[r2][c2] = board[r1][c1];
+            board[r1][c1] = tmp;
+
+            if (armedGadget === 'swap') {
+                gadgets.swap--; selectGadget('swap'); selected = null;
+                resolveMatches(); saveCandy(); return;
+            }
+            if (board[r2][c2].sp === 'disco') {
+                triggerSpecial(r2, c2, board[r1][c1].c);
+                moves--; selected = null; resolveMatches(); saveCandy(); return;
+            }
+            if (board[r1][c1].sp === 'disco') {
+                triggerSpecial(r1, c1, board[r2][c2].c);
+                moves--; selected = null; resolveMatches(); saveCandy(); return;
+            }
+
+            if (findMatches().length > 0) {
+                moves--;
+                resolveMatches();
+            } else {
+                // Annule l'echange si aucun alignement de 3+
+                const back = board[r2][c2];
+                board[r2][c2] = board[r1][c1];
+                board[r1][c1] = back;
+            }
+            selected = null;
+            saveCandy();
+            if (moves <= 0) { alert(`🍬 Partie terminée ! Score : ${score}`); initBoard(); }
+        }
+
+        canvas.addEventListener('mousedown', e => {
+            if (!board || board.length === 0) initBoard();
+            const rect = canvas.getBoundingClientRect();
+            const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+            const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+
+            if (armedGadget && armedGadget !== 'swap') {
+                if (armedGadget === 'hammer') popCell(r, c);
+                else { board[r][c].sp = armedGadget; triggerSpecial(r, c, board[r][c].c); }
+                gadgets[armedGadget]--; selectGadget(armedGadget); resolveMatches(); saveCandy(); return;
+            }
+
+            dragStartCell = { r, c, x: e.clientX, y: e.clientY };
+
+            if (!selected) {
+                selected = { r, c };
+            } else if (selected.r === r && selected.c === c) {
+                selected = null;
+            } else {
+                const isAdj = Math.abs(selected.r - r) + Math.abs(selected.c - c) === 1;
+                if (armedGadget === 'swap' || isAdj) {
+                    trySwapCells(selected.r, selected.c, r, c);
+                    dragStartCell = null;
+                } else {
+                    selected = { r, c };
+                }
+            }
+        });
+
+        window.addEventListener('mousemove', e => {
+            if (!dragStartCell) return;
+            const dx = e.clientX - dragStartCell.x;
+            const dy = e.clientY - dragStartCell.y;
+            if (Math.abs(dx) > 22 || Math.abs(dy) > 22) {
+                let tr = dragStartCell.r, tc = dragStartCell.c;
+                if (Math.abs(dx) > Math.abs(dy)) tc += dx > 0 ? 1 : -1;
+                else tr += dy > 0 ? 1 : -1;
+                trySwapCells(dragStartCell.r, dragStartCell.c, tr, tc);
+                dragStartCell = null;
+            }
+        });
+
+        window.addEventListener('mouseup', () => { dragStartCell = null; });
+
+
+        function gainRewards(pts, cGain, xpGain) {
+            score += pts * (passes.sc2 ? 2 : 1) * (isPortalVIP ? 2 : 1);
+            coins += cGain * (passes.passplus ? 2 : 1) * (isPortalVIP ? 2 : 1);
+            xp += xpGain * (passes.xp2 ? 2 : 1) * (passes.passplus ? 2 : 1);
+            if (score > bestScore) { bestScore = score; localStorage.setItem('candy_best', bestScore); syncOnlineLeaderboard(); }
+            saveCandy();
+        }
+
+        function getPassLevel() { return Math.min(100, Math.floor(xp / 500) + 1); }
+        function getTierReward(t, isPlus) {
+            if (isPlus) {
+                if (t % 5 === 0) return { label: '🪩 1 Boule Disco', type: 'disco', amt: 1 };
+                if (t % 3 === 0) return { label: '💣 2 Bombes', type: 'bomb', amt: 2 };
+                return { label: `🪙 ${t * 150} Coins`, type: 'coins', amt: t * 150 };
+            } else {
+                if (t % 10 === 0) return { label: '🔨 1 Marteau', type: 'hammer', amt: 1 };
+                return { label: `🪙 ${t * 50} Coins`, type: 'coins', amt: t * 50 };
+            }
+        }
+        function openPassModal() { renderPassTrack(); openModal('pass-modal'); }
+        function renderPassTrack() {
+            const lvl = getPassLevel();
+            document.getElementById('pass-ui-lvl').innerText = lvl; document.getElementById('pass-ui-xp').innerText = xp % 500;
+            if (passes.passplus) document.getElementById('btn-unlock-passplus').innerText = '👑 PASS+ ACTIVÉ ✔';
+            const box = document.getElementById('pass-track-container'); let html = '';
+            for (let t = 1; t <= 100; t++) {
+                const rPlus = getTierReward(t, true), rFree = getTierReward(t, false);
+                const okPlus = lvl >= t && passes.passplus && !claimedPlus.includes(t), okFree = lvl >= t && !claimedFree.includes(t);
+                html += `<div class="tier-col"><div style="color:#38bdf8;font-weight:900;font-size:13px;margin-bottom:8px;">TIER ${t}</div><div class="pass-slot plus"><div style="font-size:10px;color:#fbbf24;font-weight:900;">CANDY PASS+</div><div style="font-size:12px;font-weight:900;margin:4px 0;">${rPlus.label}</div><button class="btn-claim-sm ${okPlus?'ready':''}" onclick="claimPassTier(${t},true)">${claimedPlus.includes(t)?'CLAIMED ✔':(okPlus?'CLAIM':'🔒')}</button></div><div class="pass-slot"><div style="font-size:10px;color:#94a3b8;font-weight:900;">FREE PASS</div><div style="font-size:12px;font-weight:900;margin:4px 0;">${rFree.label}</div><button class="btn-claim-sm ${okFree?'ready':''}" onclick="claimPassTier(${t},false)">${claimedFree.includes(t)?'CLAIMED ✔':(okFree?'CLAIM':'🔒')}</button></div></div>`;
+            }
+            box.innerHTML = html;
+        }
+        function claimPassTier(t, isPlus) {
+            if (getPassLevel() < t) return;
+            if (isPlus && (!passes.passplus || claimedPlus.includes(t))) return;
+            if (!isPlus && claimedFree.includes(t)) return;
+            const rew = getTierReward(t, isPlus);
+            if (rew.type === 'coins') coins += rew.amt; else gadgets[rew.type] += rew.amt;
+            if (isPlus) claimedPlus.push(t); else claimedFree.push(t);
+            saveCandy(); renderPassTrack();
+        }
+        function claimAllPass() { const lvl = getPassLevel(); for (let t = 1; t <= lvl; t++) { claimPassTier(t, false); if (passes.passplus) claimPassTier(t, true); } }
+
+        const ALL_QUESTS = [];
+        for (let i = 1; i <= 20; i++) ALL_QUESTS.push({ id: 'd'+i, cat: 'daily', txt: `Éclater ${i * 20} bonbons aujourd'hui`, req: i * 20, key: 'candiesPopped', xp: 200 + i * 50 });
+        for (let i = 1; i <= 30; i++) ALL_QUESTS.push({ id: 's'+i, cat: 'season', txt: `Saison #${i} : Réussir ${i * 5} combos`, req: i * 5, key: 'combos', xp: 500 + i * 100 });
+
+        function openQuestsModal() { renderQuests(); openModal('quests-modal'); }
+        function renderQuests() {
+            const dBox = document.getElementById('daily-q-list'), sBox = document.getElementById('season-q-list');
+            dBox.innerHTML = ''; sBox.innerHTML = '';
+            ALL_QUESTS.forEach(q => {
+                const cur = stats[q.key] || 0, done = claimedQuests.includes(q.id), ready = cur >= q.req && !done;
+                const row = `<div class="q-row"><div><b>${q.txt}</b><br><span style="color:#38bdf8;">${Math.min(cur,q.req)}/${q.req} (+${q.xp} XP)</span></div><button class="btn-claim-sm ${ready?'ready':''}" style="width:85px;" onclick="claimSingleQuest('${q.id}')">${done?'REÇU ✔':(ready?'RÉCLAMER':'EN COURS')}</button></div>`;
+                if (q.cat === 'daily') dBox.innerHTML += row; else sBox.innerHTML += row;
+            });
+        }
+        function claimSingleQuest(id) { const q = ALL_QUESTS.find(x => x.id === id); if (!q || claimedQuests.includes(id) || (stats[q.key] || 0) < q.req) return; claimedQuests.push(id); xp += q.xp * (passes.xp2 ? 2 : 1); saveCandy(); renderQuests(); }
+        function claimAllQuests() { ALL_QUESTS.forEach(q => claimSingleQuest(q.id)); }
+
+        function openStoreModal() {
+            if (passes.xp2) { document.getElementById('btn-p-xp').innerText = 'OWNED ✔'; document.getElementById('btn-u-xp').style.display = 'none'; }
+            if (passes.sc2) { document.getElementById('btn-p-sc').innerText = 'OWNED ✔'; document.getElementById('btn-u-sc').style.display = 'none'; }
+            if (passes.passplus) { document.getElementById('btn-p-vip').innerText = 'OWNED ✔'; document.getElementById('btn-u-vip').style.display = 'none'; }
+            openModal('shop-modal');
+        }
+        function buyPassCoins(key, cost) { if (passes[key]) return; if (coins < cost) { alert(`Il te faut ${cost.toLocaleString()} Coins !`); return; } coins -= cost; passes[key] = true; saveCandy(); openStoreModal(); alert("👑 Pass activé !"); }
+        function buyPassUSD(key, price) { if (passes[key]) return; if (confirm(`Acheter ce Pass pour ${price} ?`)) { passes[key] = true; saveCandy(); openStoreModal(); alert("👑 Pass débloqué !"); } }
+        function watchCandyAd(amt) { alert("📺 Pub terminée ! +" + amt + " Coins !"); coins += amt; saveCandy(); }
+        function buyCoinPack(amt, price) { if (confirm(`Acheter ${amt.toLocaleString()} Coins pour ${price} ?`)) { coins += amt; saveCandy(); } }
+        function buyGadget(type, cost) { if (coins < cost) { alert("Pas assez de Coins !"); return; } coins -= cost; gadgets[type]++; saveCandy(); alert("✔ Gadget ajouté à gauche !"); }
+
+        let chatMessages = [
+            { user: '[ADMIN] MHD', color: '#dc2626', text: 'Bienvenue sur Neon Candy Crush !', admin: true },
+            { user: 'Luna', color: '#16a34a', text: 'La Boule Disco nettoie tout le plateau !' }
+        ];
+        function openChatModal() { renderChatMessages(); openModal('chat-modal'); setTimeout(() => document.getElementById('full-chat-inp').focus(), 80); }
+        function renderChatMessages() {
+            document.getElementById('full-chat-messages').innerHTML = chatMessages.map(m => `<div class="chat-msg-row"><div class="chat-ini" style="background:${m.color};">${m.user[0]}</div><div class="chat-pill"><b style="color:${m.admin?'#ff4d4d':'#38bdf8'};">${m.user}:</b> ${m.text}</div><span style="opacity:0.5;">🚫</span></div>`).join('');
+            const last = chatMessages[chatMessages.length - 1];
+            document.getElementById('mini-chat-preview').innerHTML = `<span style="color:${last.admin?'#ff4d4d':'#38bdf8'};">${last.user}:</span> ${last.text}`;
+        }
+        function sendFullChat() { const inp = document.getElementById('full-chat-inp'); if (!inp.value.trim()) return; chatMessages.push({ user: '[ADMIN] MHD', color: '#dc2626', text: inp.value.trim(), admin: true }); inp.value = ''; renderChatMessages(); }
+
+        function renderGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+                ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(30,41,59,0.75)' : 'rgba(15,23,42,0.75)';
+                ctx.fillRect(c * SZ, r * SZ, SZ, SZ);
+                const cell = board[r][c]; if (!cell) continue;
+                const cx = c * SZ + SZ / 2, cy = r * SZ + SZ / 2;
+                ctx.fillStyle = CANDY_COLS[cell.c]; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(cx - 6, cy - 6, 6, 0, Math.PI * 2); ctx.fill();
+                if (cell.sp) { ctx.font = '22px Segoe UI'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(cell.sp === 'rocket' ? '🚀' : (cell.sp === 'bomb' ? '💣' : '🪩'), cx, cy); }
+                if (selected && selected.r === r && selected.c === c) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.strokeRect(c*SZ+3, r*SZ+3, SZ-6, SZ-6); }
+            }
+            for (let i = explosions.length-1; i >= 0; i--) { const e = explosions[i]; e.x += e.vx; e.y += e.vy; e.life -= 0.04; if (e.life <= 0) { explosions.splice(i,1); continue; } ctx.globalAlpha = e.life; ctx.fillStyle = e.col; ctx.fillRect(e.x-3, e.y-3, 6, 6); ctx.globalAlpha = 1; }
+            requestAnimationFrame(renderGame);
+        }
+
+        function saveCandy() {
+            localStorage.setItem('candy_coins', coins); localStorage.setItem('candy_xp', xp);
+            localStorage.setItem('candy_passes', JSON.stringify(passes)); localStorage.setItem('candy_gadgets', JSON.stringify(gadgets));
+            localStorage.setItem('candy_stats', JSON.stringify(stats)); localStorage.setItem('candy_c_free', JSON.stringify(claimedFree));
+            localStorage.setItem('candy_c_plus', JSON.stringify(claimedPlus)); localStorage.setItem('candy_c_quests', JSON.stringify(claimedQuests));
+
+            document.getElementById('menu-coins').innerText = coins.toLocaleString(); document.getElementById('ui-coins').innerText = coins.toLocaleString();
+            document.getElementById('menu-xp').innerText = xp.toLocaleString(); document.getElementById('menu-lvl').innerText = getPassLevel();
+            document.getElementById('menu-best').innerText = bestScore.toLocaleString(); document.getElementById('ui-score').innerText = score.toLocaleString();
+            document.getElementById('ui-moves').innerText = moves;
+            ['rocket','bomb','disco','hammer','swap','shuffle'].forEach(k => document.getElementById('qty-'+k).innerText = gadgets[k]);
+        }
+
+        const connectedUser = (localStorage.getItem('blocland_pseudo') || 'Mahdi').trim().toUpperCase();
+        if (connectedUser !== 'MAHDI' && connectedUser !== 'MHD') {
+            document.querySelectorAll('.app-admin-icon').forEach(el => el.style.display = 'none');
+            document.getElementById('menu-pseudo').innerText = localStorage.getItem('blocland_pseudo') || 'Joueur';
+        }
+
+        const SEASON_LABELS = { noel: '❄️ Noël', valentin: '💖 St-Valentin', halloween: '🎃 Halloween', ete: '🍹 Été' };
+        function updateSeasonButtonsUI() {
+            const keys = ['noel', 'valentin', 'halloween', 'ete'];
+            document.querySelectorAll('.season-btn').forEach((btn, i) => { const k = keys[i]; btn.classList.toggle('locked', !seasonStatus[k]); btn.innerHTML = (seasonStatus[k] ? '' : '🔒 ') + SEASON_LABELS[k].toUpperCase(); });
+            document.getElementById('admin-seasons-ctrl').innerHTML = keys.map(k => `<button onclick="toggleSeasonAvail('${k}')" style="background:${seasonStatus[k]?'#16a34a':'#7f1d1d'};color:white;border:none;padding:6px;border-radius:8px;font-weight:900;font-size:11px;cursor:pointer;">${SEASON_LABELS[k]} : ${seasonStatus[k]?'✅ DISPO':'🔒 INDISPO'}</button>`).join('');
+        }
+        function toggleSeasonAvail(k) { seasonStatus[k] = !seasonStatus[k]; localStorage.setItem('candy_season_status', JSON.stringify(seasonStatus)); updateSeasonButtonsUI(); }
+        function setSeason(s, btn) { if (!seasonStatus[s]) { alert("🔒 Saison verrouillée par l'Admin !"); return; } currentSeason = s; document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+
+        let annTimer = null;
+        function publishCandyAnnounce() {
+            const inp = document.getElementById('candy-ann-inp'), m = inp.value.trim(); if (!m) return;
+            const b = document.getElementById('candy-announce'); b.innerText = "📢 [ADMIN MHD] : " + m; b.style.display = 'block';
+            inp.value = ''; closeModals(); clearTimeout(annTimer); annTimer = setTimeout(() => b.style.display = 'none', 5000);
+        }
+
+        function toggleShowInLeaderboard(chk) { showInLeaderboard = chk; localStorage.setItem('candy_show_lb', chk); syncOnlineLeaderboard(); }
+        function adminGiveCustom() {
+            const tgt = document.getElementById('gift-target').value.trim() || 'MHD', it = document.getElementById('gift-item').value, qty = Math.max(1, parseInt(document.getElementById('gift-qty').value) || 1);
+            if (tgt.toUpperCase() === 'MHD' || tgt.toUpperCase() === 'MAHDI') {
+                if (it === 'coins') coins += qty; else if (it === 'xp') xp += qty; else if (it === 'score') { score += qty; if (score > bestScore) bestScore = score; } else gadgets[it] += qty;
+                saveCandy(); syncOnlineLeaderboard();
+            }
+            alert(`🎁 ${qty}x [${it.toUpperCase()}] envoyé(s) à ${tgt} !`);
+        }
+        function adminBanCandy() { const inp = document.getElementById('candy-ban-inp'), n = inp.value.trim(); if (!n || n.toUpperCase() === 'MHD') return; if (!candyBanned.includes(n)) candyBanned.push(n); localStorage.setItem('candy_banned', JSON.stringify(candyBanned)); inp.value = ''; renderLeaderboardCustom(); }
+
+        let promoCodes = JSON.parse(localStorage.getItem('candy_promos')) || [{ code: 'CANDY', type: 'coins', qty: 1000 }];
+        let usedPromos = JSON.parse(localStorage.getItem('candy_used_promos')) || [];
+        function redeemPlayerPromo() {
+            const inp = document.getElementById('player-promo-inp'), code = inp.value.trim().toUpperCase(); if (!code) return;
+            if (usedPromos.includes(code)) { alert("⚠️ Code déjà utilisé !"); return; }
+            const f = promoCodes.find(p => p.code === code); if (!f) { alert("❌ Code invalide !"); return; }
+            if (f.type === 'coins') coins += f.qty; else gadgets[f.type] += f.qty;
+            usedPromos.push(code); localStorage.setItem('candy_used_promos', JSON.stringify(usedPromos)); inp.value = ''; saveCandy(); closeModals(); alert(`🎉 +${f.qty} ${f.type.toUpperCase()} !`);
+        }
+        function adminCreatePromo() {
+            const c = document.getElementById('new-promo-code').value.trim().toUpperCase(), t = document.getElementById('new-promo-type').value, q = Math.max(1, parseInt(document.getElementById('new-promo-qty').value) || 100);
+            if (!c) return; promoCodes = promoCodes.filter(p => p.code !== c); promoCodes.push({ code: c, type: t, qty: q }); localStorage.setItem('candy_promos', JSON.stringify(promoCodes)); document.getElementById('new-promo-code').value = ''; renderAdminPromos();
+        }
+        function adminDeletePromo(c) { promoCodes = promoCodes.filter(p => p.code !== c); localStorage.setItem('candy_promos', JSON.stringify(promoCodes)); renderAdminPromos(); }
+        function renderAdminPromos() { document.getElementById('admin-promos-list').innerHTML = promoCodes.map(p => `<span style="background:#581c87;padding:2px 6px;border-radius:6px;margin-right:4px;">${p.code} <b style="cursor:pointer;color:#ff4d4d;" onclick="adminDeletePromo('${p.code}')">[x]</b></span>`).join(''); }
+
+        function sendIdeaEmail() { const d = document.getElementById('idea-desc').value.trim(); if (!d) return; window.location.href = `mailto:mfezai13127@https://gmail.com{encodeURIComponent('[Neon Candy Crush] Idée / Bug')}&body=${encodeURIComponent(d)}`; closeModals(); }
+        function claim7Days() { coins += 150; saveCandy(); alert("🎁 +150 Coins reçus !"); }
+        function startGame() { document.getElementById('main-menu').style.display = 'none'; document.getElementById('game-screen').style.display = 'flex'; initBoard(); }
+        function backToSubMenu() { document.getElementById('game-screen').style.display = 'none'; document.getElementById('main-menu').style.display = 'flex'; }
+        function openModal(id) { closeModals(); document.getElementById(id).style.display = 'flex'; }
+        function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); }
+        function closeTuto() { localStorage.setItem('candy_tuto_seen', 'true'); closeModals(); }
+
+        setInterval(() => { const el = document.getElementById('hud-local-clock'); if (el) el.innerText = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 1000);
+        window.addEventListener('keydown', e => {
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+            if (e.key === 'Enter' && document.getElementById('main-menu').style.display !== 'none' && !document.querySelector('.modal-bg[style*="flex"]')) openChatModal();
+            if (e.code === 'KeyP' || e.key.toLowerCase() === 'p') { const ph = document.getElementById('phone-modal'); ph.style.display === 'flex' ? closeModals() : openModal('phone-modal'); }
+            if (e.code === 'KeyM' || e.key.toLowerCase() === 'm') window.parent.postMessage('PAUSE_BLOCLAND', '*');
+        }, true);
+
+        document.getElementById('chk-show-lb').checked = showInLeaderboard;
+        updateSeasonButtonsUI(); renderAdminPromos(); saveCandy(); syncOnlineLeaderboard(); initBoard(); renderGame();
+        if (!localStorage.getItem('candy_tuto_seen')) openModal('tuto-modal');
+        // --- REINITIALISATION PROPRE DU CLIC & GLISSER-DEPOSER SUR LA GRILLE ---
+        const freshCanvas = canvas.cloneNode(true);
+        canvas.parentNode.replaceChild(freshCanvas, canvas);
+        const fCtx = freshCanvas.getContext('2d');
+
+        renderGame = function() {
+            fCtx.clearRect(0, 0, freshCanvas.width, freshCanvas.height);
+            for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+                fCtx.fillStyle = (r + c) % 2 === 0 ? 'rgba(30,41,59,0.75)' : 'rgba(15,23,42,0.75)';
+                fCtx.fillRect(c * SZ, r * SZ, SZ, SZ);
+                const cell = board[r][c]; if (!cell) continue;
+                const cx = c * SZ + SZ / 2, cy = r * SZ + SZ / 2;
+                fCtx.fillStyle = CANDY_COLS[cell.c]; fCtx.beginPath(); fCtx.arc(cx, cy, 20, 0, Math.PI * 2); fCtx.fill();
+                fCtx.fillStyle = 'rgba(255,255,255,0.35)'; fCtx.beginPath(); fCtx.arc(cx - 6, cy - 6, 6, 0, Math.PI * 2); fCtx.fill();
+                if (cell.sp) { fCtx.font = '22px Segoe UI'; fCtx.textAlign = 'center'; fCtx.textBaseline = 'middle'; fCtx.fillText(cell.sp === 'rocket' ? '🚀' : (cell.sp === 'bomb' ? '💣' : '🪩'), cx, cy); }
+                if (selected && selected.r === r && selected.c === c) { fCtx.strokeStyle = '#ffffff'; fCtx.lineWidth = 4; fCtx.strokeRect(c*SZ+3, r*SZ+3, SZ-6, SZ-6); }
+            }
+            for (let i = explosions.length-1; i >= 0; i--) { const e = explosions[i]; e.x += e.vx; e.y += e.vy; e.life -= 0.04; if (e.life <= 0) { explosions.splice(i,1); continue; } fCtx.globalAlpha = e.life; fCtx.fillStyle = e.col; fCtx.fillRect(e.x-3, e.y-3, 6, 6); fCtx.globalAlpha = 1; }
+            requestAnimationFrame(renderGame);
+        };
+
+        let dragStart = null;
+        freshCanvas.addEventListener('mousedown', e => {
+            const rect = freshCanvas.getBoundingClientRect();
+            const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+            const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+
+            if (armedGadget && armedGadget !== 'swap') {
+                if (armedGadget === 'hammer') popCell(r, c);
+                else { board[r][c].sp = armedGadget; triggerSpecial(r, c, board[r][c].c); }
+                gadgets[armedGadget]--; selectGadget(armedGadget); resolveMatches(); saveCandy(); return;
+            }
+
+            dragStart = { r, c, x: e.clientX, y: e.clientY };
+            if (!selected) { selected = { r, c }; }
+            else if (selected.r === r && selected.c === c) { selected = null; }
+            else {
+                const isAdj = Math.abs(selected.r - r) + Math.abs(selected.c - c) === 1;
+                if (armedGadget === 'swap' || isAdj) { trySwapCells(selected.r, selected.c, r, c); dragStart = null; }
+                else { selected = { r, c }; }
+            }
+        });
+
+        window.addEventListener('mousemove', e => {
+            if (!dragStart) return;
+            const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+            if (Math.abs(dx) > 20 || Math.abs(dy) > 20) {
+                let tr = dragStart.r, tc = dragStart.c;
+                if (Math.abs(dx) > Math.abs(dy)) tc += dx > 0 ? 1 : -1;
+                else tr += dy > 0 ? 1 : -1;
+                trySwapCells(dragStart.r, dragStart.c, tr, tc);
+                dragStart = null;
+            }
+        });
+        window.addEventListener('mouseup', () => { dragStart = null; });
+        renderGame();
+        // --- CORRECTIF COMPLET : ECHANGE DES BOULES (CLIC & GLISSER) + ZERO ERREUR CONSOLE ---
+        syncOnlineLeaderboard = async function() { renderLeaderboardCustom(); };
+
+        function swapCandiesDirect(r1, c1, r2, c2) {
+            if (r2 < 0 || r2 >= ROWS || c2 < 0 || c2 >= COLS) return;
+            const tmp = board[r2][c2];
+            board[r2][c2] = board[r1][c1];
+            board[r1][c1] = tmp;
+
+            if (armedGadget === 'swap') {
+                gadgets.swap--; armedGadget = null;
+                document.getElementById('orb-swap').classList.remove('armed');
+                document.getElementById('gadget-hint').innerText = "Aligner 4 = 🚀 Fusée • L/T = 💣 Bombe • 5 = 🪩 Boule Disco";
+                selected = null; resolveMatches(); saveCandy(); return;
+            }
+            if (board[r2][c2].sp === 'disco') {
+                triggerSpecial(r2, c2, board[r1][c1].c);
+                moves--; selected = null; resolveMatches(); saveCandy(); return;
+            }
+            if (board[r1][c1].sp === 'disco') {
+                triggerSpecial(r1, c1, board[r2][c2].c);
+                moves--; selected = null; resolveMatches(); saveCandy(); return;
+            }
+
+            if (findMatches().length > 0) {
+                moves--;
+                resolveMatches();
+            } else {
+                const back = board[r2][c2];
+                board[r2][c2] = board[r1][c1];
+                board[r1][c1] = back;
+            }
+            selected = null;
+            saveCandy();
+            if (moves <= 0) { alert("🍬 Partie terminée ! Score : " + score); initBoard(); }
+        }
+
+        const oldCvs = document.getElementById('candyCanvas');
+        const newCvs = oldCvs.cloneNode(true);
+        oldCvs.parentNode.replaceChild(newCvs, oldCvs);
+        const nCtx = newCvs.getContext('2d');
+
+        let dragInfo = null;
+        newCvs.addEventListener('mousedown', function(e) {
+            if (!board || !board.length) initBoard();
+            const rect = newCvs.getBoundingClientRect();
+            const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
+            const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS);
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+
+            if (armedGadget && armedGadget !== 'swap') {
+                if (armedGadget === 'hammer') popCell(r, c);
+                else { board[r][c].sp = armedGadget; triggerSpecial(r, c, board[r][c].c); }
+                gadgets[armedGadget]--;
+                document.getElementById('orb-' + armedGadget).classList.remove('armed');
+                armedGadget = null;
+                document.getElementById('gadget-hint').innerText = "Aligner 4 = 🚀 Fusée • L/T = 💣 Bombe • 5 = 🪩 Boule Disco";
+                resolveMatches(); saveCandy(); return;
+            }
+
+            dragInfo = { r, c, x: e.clientX, y: e.clientY };
+            if (!selected) {
+                selected = { r, c };
+            } else if (selected.r === r && selected.c === c) {
+                selected = null;
+            } else {
+                const adj = Math.abs(selected.r - r) + Math.abs(selected.c - c) === 1;
+                if (armedGadget === 'swap' || adj) {
+                    swapCandiesDirect(selected.r, selected.c, r, c);
+                    dragInfo = null;
+                } else {
+                    selected = { r, c };
+                }
+            }
+        });
+
+        window.addEventListener('mousemove', function(e) {
+            if (!dragInfo) return;
+            const dx = e.clientX - dragInfo.x, dy = e.clientY - dragInfo.y;
+            if (Math.abs(dx) > 18 || Math.abs(dy) > 18) {
+                let tr = dragInfo.r, tc = dragInfo.c;
+                if (Math.abs(dx) > Math.abs(dy)) tc += dx > 0 ? 1 : -1;
+                else tr += dy > 0 ? 1 : -1;
+                swapCandiesDirect(dragInfo.r, dragInfo.c, tr, tc);
+                dragInfo = null;
+            }
+        });
+        window.addEventListener('mouseup', function() { dragInfo = null; });
+
+        function loopNewCandy() {
+            nCtx.clearRect(0, 0, newCvs.width, newCvs.height);
+            for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+                nCtx.fillStyle = (r + c) % 2 === 0 ? 'rgba(30,41,59,0.8)' : 'rgba(15,23,42,0.8)';
+                nCtx.fillRect(c * SZ, r * SZ, SZ, SZ);
+                const cell = board[r] && board[r][c]; if (!cell) continue;
+                const cx = c * SZ + SZ / 2, cy = r * SZ + SZ / 2;
+                nCtx.fillStyle = CANDY_COLS[cell.c]; nCtx.beginPath(); nCtx.arc(cx, cy, 20, 0, Math.PI * 2); nCtx.fill();
+                nCtx.fillStyle = 'rgba(255,255,255,0.35)'; nCtx.beginPath(); nCtx.arc(cx - 6, cy - 6, 6, 0, Math.PI * 2); nCtx.fill();
+                if (cell.sp) { nCtx.font = '22px Segoe UI'; nCtx.textAlign = 'center'; nCtx.textBaseline = 'middle'; nCtx.fillText(cell.sp === 'rocket' ? '🚀' : (cell.sp === 'bomb' ? '💣' : '🪩'), cx, cy); }
+                if (selected && selected.r === r && selected.c === c) { nCtx.strokeStyle = '#ffffff'; nCtx.lineWidth = 4; nCtx.strokeRect(c*SZ+3, r*SZ+3, SZ-6, SZ-6); }
+            }
+            for (let i = explosions.length-1; i >= 0; i--) { const e = explosions[i]; e.x += e.vx; e.y += e.vy; e.life -= 0.04; if (e.life <= 0) { explosions.splice(i,1); continue; } nCtx.globalAlpha = e.life; nCtx.fillStyle = e.col; nCtx.fillRect(e.x-3, e.y-3, 6, 6); nCtx.globalAlpha = 1; }
+            requestAnimationFrame(loopNewCandy);
+        }
+        loopNewCandy();
+        // --- FENETRE 7 JOURS DE RECOMPENSES (NEON CANDY CRUSH) ---
+        document.body.insertAdjacentHTML('beforeend', `
+            <div class="modal-bg" id="days7-modal">
+                <div class="modal-box" style="width:740px; text-align:center; border-color:#f59e0b; background:linear-gradient(180deg, #1e1b4b, #0f172a);">
+                    <button class="close-x" onclick="closeModals()">X</button>
+                    <h2 style="margin:0 0 14px 0; color:#ffca28; font-size:24px; text-shadow:0 2px 10px rgba(255,202,40,0.4);">🎁 7 JOURS DE RÉCOMPENSES</h2>
+                    <div id="days7-grid-top" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:12px;"></div>
+                    <div id="days7-grid-day7"></div>
+                    <div id="days7-status-msg" style="margin-top:10px; font-size:12px; color:#94a3b8; font-weight:bold;"></div>
+                </div>
+            </div>
+        `);
+
+        const CANDY_7DAYS = [
+            { day: 1, icon: '🪙', label: '100 Coins', coins: 100 },
+            { day: 2, icon: '🪙', label: '150 Coins', coins: 150 },
+            { day: 3, icon: '🚀', label: '200 Coins + 1 Fusée', coins: 200, gad: 'rocket', qty: 1 },
+            { day: 4, icon: '💰', label: '300 Coins', coins: 300 },
+            { day: 5, icon: '💣', label: '400 Coins + 1 Bombe', coins: 400, gad: 'bomb', qty: 1 },
+            { day: 6, icon: '💎', label: '600 Coins', coins: 600 },
+            { day: 7, icon: '🪩', label: '1 000 Coins + 1 Boule Disco', coins: 1000, gad: 'disco', qty: 1 }
+        ];
+
+        function open7DaysModal() {
+            const step = parseInt(localStorage.getItem('candy_7d_step')) || 0;
+            const lastDate = localStorage.getItem('candy_7d_date') || '';
+            const today = new Date().toDateString();
+            const canClaimToday = (lastDate !== today);
+
+            const topBox = document.getElementById('days7-grid-top');
+            topBox.innerHTML = CANDY_7DAYS.slice(0, 6).map((d, i) => {
+                const claimed = i < step;
+                const isNext = (i === step) && canClaimToday;
+                const border = isNext ? '3px solid #22c55e' : (claimed ? '2px solid #475569' : '2px solid #38bdf8');
+                return `
+                    <div style="background:#0f172a; border:${border}; border-radius:14px; padding:12px; opacity:${claimed ? '0.6' : '1'};">
+                        <div style="background:#1e3a8a; color:#93c5fd; font-weight:900; font-size:12px; padding:3px; border-radius:8px; margin-bottom:8px;">JOUR ${d.day}</div>
+                        <div style="font-size:32px; margin:6px 0;">${d.icon}</div>
+                        <div style="font-weight:900; font-size:13px; color:#ffca28; margin-bottom:8px;">${d.label}</div>
+                        <button onclick="collect7DayReward()" ${!isNext ? 'disabled' : ''} style="width:100%; padding:7px; border:none; border-radius:8px; font-weight:900; font-size:12px; cursor:${isNext ? 'pointer' : 'default'}; background:${isNext ? '#22c55e' : '#334155'}; color:${isNext ? 'white' : '#94a3b8'};">
+                            ${claimed ? '✔ RÉCLAMÉ' : (isNext ? 'RÉCUPÉRER' : '🔒 DEMAIN')}
+                        </button>
+                    </div>`;
+            }).join('');
+
+            const d7 = CANDY_7DAYS[6];
+            const isD7Next = (step === 6) && canClaimToday;
+            document.getElementById('days7-grid-day7').innerHTML = `
+                <div style="background:linear-gradient(90deg, #451a03, #78350f, #451a03); border:3px solid #f59e0b; border-radius:16px; padding:14px 20px; display:flex; align-items:center; justify-content:space-between;">
+                    <div style="text-align:left;">
+                        <span style="background:#f59e0b; color:#1a0b00; font-weight:900; font-size:12px; padding:3px 10px; border-radius:8px;">JOUR 7 • MÉGA RÉCOMPENSE</span>
+                        <div style="font-size:18px; font-weight:900; color:#fde047; margin-top:6px;">${d7.label}</div>
+                    </div>
+                    <div style="font-size:42px;">${d7.icon}</div>
+                    <button onclick="collect7DayReward()" ${!isD7Next ? 'disabled' : ''} style="padding:10px 22px; border:none; border-radius:10px; font-weight:900; font-size:14px; cursor:${isD7Next ? 'pointer' : 'default'}; background:${isD7Next ? '#22c55e' : '#334155'}; color:${isD7Next ? 'white' : '#94a3b8'};">
+                        ${isD7Next ? 'RÉCUPÉRER' : '🔒 JOUR 7'}
+                    </button>
+                </div>`;
+
+            document.getElementById('days7-status-msg').innerText = canClaimToday ? "✅ Ta récompense du jour est prête !" : "⏳ Tu as déjà récupéré ta récompense aujourd'hui. Reviens demain !";
+            openModal('days7-modal');
+        }
+
+        function collect7DayReward() {
+            let step = parseInt(localStorage.getItem('candy_7d_step')) || 0;
+            const today = new Date().toDateString();
+            if (localStorage.getItem('candy_7d_date') === today) return;
+
+            const rew = CANDY_7DAYS[step];
+            coins += rew.coins;
+            if (rew.gad) gadgets[rew.gad] = (gadgets[rew.gad] || 0) + rew.qty;
+            step = (step + 1) % 7;
+            localStorage.setItem('candy_7d_step', step);
+            localStorage.setItem('candy_7d_date', today);
+            saveCandy();
+            open7DaysModal();
+        }
+
+        claim7Days = open7DaysModal;
+    </script>
+</body>
+</html>

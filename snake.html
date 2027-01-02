@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Neon Snake.io - Blocland.io</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #070514; color: white; height: 100vh; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+
+        .arcade-bg { position: fixed; inset: 0; z-index: -2; background: radial-gradient(circle at 50% 15%, #1e1b4b 0%, #070514 75%); overflow: hidden; }
+        .neon-grid {
+            position: absolute; bottom: -20%; left: -50%; width: 200%; height: 75%;
+            background-image: linear-gradient(to right, rgba(0, 229, 255, 0.28) 2px, transparent 2px), linear-gradient(to bottom, rgba(255, 0, 128, 0.28) 2px, transparent 2px);
+            background-size: 60px 60px; transform: perspective(450px) rotateX(65deg); animation: gridMove 3s linear infinite;
+        }
+        @keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+        #season-canvas { position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+        #snk-announce { display: none; position: fixed; top: 0; left: 0; right: 0; background: linear-gradient(90deg, #dc2626, #ff007f, #dc2626); color: white; text-align: center; padding: 10px; font-weight: 900; font-size: 15px; z-index: 999; }
+
+        #main-menu { display: flex; gap: 20px; width: 1080px; max-width: 96vw; z-index: 10; }
+        .panel { background: rgba(12, 18, 38, 0.93); border: 2px solid #00a8ff; border-radius: 18px; padding: 16px; flex: 1; box-shadow: 0 0 25px rgba(0, 168, 255, 0.25); }
+        .panel-title { text-align: center; color: #ffca28; font-weight: 900; font-size: 15px; margin-bottom: 10px; }
+
+        .seasons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+        .season-btn { background: #1e293b; border: 2px solid #334155; color: #cbd5e1; padding: 6px; border-radius: 10px; font-weight: 900; font-size: 11px; cursor: pointer; }
+        .season-btn.active { border-color: #00e5ff; background: #0f294a; color: white; }
+        .season-btn.locked { opacity: 0.45; cursor: not-allowed; border-color: #ef4444 !important; }
+
+        .btn-gold-play { width: 100%; background: linear-gradient(180deg, #b59410, #8a6d08); color: white; border: 3px solid #facc15; padding: 11px; border-radius: 10px; font-weight: 900; font-size: 20px; cursor: pointer; text-shadow: 0 2px 4px #000; }
+        .modes-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+        .btn-3v3 { background: linear-gradient(90deg, #dc2626 0%, #7c3aed 50%, #2563eb 100%); color: white; border: 2px solid #93c5fd; padding: 9px 4px; border-radius: 9px; font-weight: 900; font-size: 12px; cursor: pointer; }
+        .btn-friends { background: #ca8a04; color: white; border: 2px solid #fde047; padding: 9px 4px; border-radius: 9px; font-weight: 900; font-size: 12px; cursor: pointer; }
+        .btn-ranked-play { width: 100%; background: linear-gradient(90deg, #9333ea, #ec4899); color: white; border: 2px solid #f472b6; padding: 9px; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; margin-bottom: 8px; }
+
+        .mid-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 8px; }
+        .btn-sub { padding: 8px 2px; border: none; border-radius: 9px; font-weight: 900; font-size: 11px; cursor: pointer; color: white; }
+        .btn-pass { width: 100%; background: linear-gradient(90deg, #ff8f00, #ffca28); color: #1a0b00; border: none; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 13px; cursor: pointer; }
+        .btn-usd { width: 100%; background: linear-gradient(180deg, #22c55e, #15803d); color: white; border: none; padding: 7px; border-radius: 10px; font-weight: 900; font-size: 12px; cursor: pointer; margin-top: 5px; }
+        .lb-list { height: 230px; overflow-y: auto; background: #070d1f; border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+        .lb-row { display: flex; justify-content: space-between; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; font-weight: 800; }
+        .mini-chat-bar { background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .chat-bubble-ico { width: 32px; height: 28px; background: white; color: #0f172a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; position: relative; flex-shrink: 0; }
+        .chat-bubble-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; background: #ff007f; border-radius: 50%; }
+
+        #game-screen { display: none; position: fixed; inset: 0; background: #070911; cursor: crosshair; }
+        canvas#snkCanvas { width: 100%; height: 100%; display: block; }
+        .ingame-lb { position: fixed; top: 14px; right: 16px; width: 255px; background: rgba(10, 14, 26, 0.88); border: 2px solid #00e5ff; border-radius: 10px; padding: 8px; z-index: 40; }
+        .ingame-lb-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 900; padding: 3px 6px; margin-bottom: 2px; border-radius: 4px; background: rgba(255,255,255,0.05); }
+        .ingame-timer-box { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(10, 14, 26, 0.92); border: 2px solid #ffca28; padding: 8px 20px; border-radius: 12px; font-weight: 900; font-size: 14px; color: #ffca28; z-index: 40; text-align: center; }
+
+        #end-match-overlay { display: none; position: fixed; inset: 0; background: rgba(7, 10, 20, 0.92); z-index: 150; align-items: center; justify-content: center; }
+        .end-card { width: 780px; max-width: 95vw; background: #0f172a; border: 3px solid #00e5ff; border-radius: 18px; padding: 24px; text-align: center; }
+        .end-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+        .end-stat-pill { background: #1e293b; border: 2px solid #0284c7; padding: 10px; border-radius: 10px; font-weight: 900; font-size: 14px; }
+
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; z-index: 250; }
+        .modal-box { background: #0f172a; border: 2px solid #00a8ff; border-radius: 20px; padding: 20px; width: 880px; max-width: 96vw; position: relative; max-height: 92vh; overflow-y: auto; }
+        .close-x { position: absolute; top: 12px; right: 12px; background: #ef4444; color: white; border: none; width: 32px; height: 32px; border-radius: 8px; font-weight: 900; cursor: pointer; }
+        .claim-all-btn { background: linear-gradient(180deg, #22c55e, #16a34a); color: white; border: none; padding: 8px 18px; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 13px; }
+
+        .pass-track { display: flex; gap: 10px; overflow-x: auto; padding: 12px 4px; }
+        .tier-col { min-width: 138px; border: 2px solid #0284c7; border-radius: 14px; padding: 8px; background: #091124; text-align: center; flex-shrink: 0; }
+        .pass-slot { border-radius: 10px; padding: 8px 6px; margin-bottom: 8px; border: 1px solid #334155; background: #1e293b; }
+        .pass-slot.plus { border-color: #d97706; background: #291d12; }
+        .btn-claim-sm { width: 100%; padding: 5px; border: none; border-radius: 6px; font-weight: 900; font-size: 11px; margin-top: 6px; cursor: pointer; background: #334155; color: #94a3b8; }
+        .btn-claim-sm.ready { background: #22c55e; color: white; }
+
+        .quests-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+        .q-panel { background: #091124; border: 1px solid #1e3a8a; border-radius: 14px; padding: 10px; height: 350px; overflow-y: auto; }
+        .q-row { display: flex; justify-content: space-between; align-items: center; background: #131f3a; padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+
+        .store-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+        .store-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
+        .store-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .s-card { background: #091124; border: 2px solid #0284c7; border-radius: 14px; padding: 10px 6px; text-align: center; }
+        .s-card.green { border-color: #22c55e; }
+        .s-card.gold { border-color: #f59e0b; }
+
+        .full-chat-box { background: rgba(15, 23, 42, 0.96); border: 2px solid #38bdf8; border-radius: 18px; width: 640px; max-width: 95vw; padding: 14px; }
+        .chat-msg-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+        .chat-ini { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px; color: white; flex-shrink: 0; }
+        .chat-pill { background: rgba(30, 41, 59, 0.9); padding: 5px 10px; border-radius: 10px; flex: 1; }
+    </style>
+</head>
+<body>
+    <div class="arcade-bg"><div class="neon-grid"></div></div>
+    <canvas id="season-canvas"></canvas>
+    <div id="snk-announce"></div>
+
+    <div id="main-menu">
+        <div class="panel">
+            <div class="panel-title">NEON SNAKE.IO • 3V3, CLANS & LIGUES</div>
+            <div style="background:#070d1f; border:2px solid #1e3a8a; border-radius:10px; padding:8px; text-align:center; font-weight:900; font-size:16px; margin-bottom:8px;">
+                <span id="menu-clan-tag" style="color:#00e5ff;">[SOLO]</span> <span id="menu-pseudo">MHD</span> • <span id="menu-rank-badge" style="color:#ffca28;">🥉 Bronze I (0 🏆)</span>
+            </div>
+
+            <div class="seasons-grid">
+                <button class="season-btn active" onclick="setSeason('noel', this)">❄️ NOËL (FLOCONS)</button>
+                <button class="season-btn" onclick="setSeason('valentin', this)">💖 ST-VALENTIN</button>
+                <button class="season-btn" onclick="setSeason('halloween', this)">🎃 HALLOWEEN</button>
+                <button class="season-btn" onclick="setSeason('ete', this)">🍹 ÉTÉ (COCKTAILS)</button>
+            </div>
+
+            <button class="btn-gold-play" onclick="startMatch('casual')">🐍 PLAY (RAPIDE)</button>
+            <div class="modes-2">
+                <button class="btn-3v3" onclick="startMatch('3v3')">⚔️ ÉQUIPE 3V3 (ROUGE VS BLEU)</button>
+                <button class="btn-friends" onclick="openModal('friends-party-modal')">👥 PLAY WITH FRIENDS</button>
+            </div>
+            <button class="btn-ranked-play" onclick="startMatch('ranked')">🏆 MODE CLASSÉ (RANKED • SANS RESPAWN)</button>
+
+            <div class="mid-row">
+                <button class="btn-sub" style="background:#d97706;" onclick="openRankedModal()">🏅 RANG CLASSÉ</button>
+                <button class="btn-sub" style="background:#7c3aed;" onclick="openClanModal()">🛡️ CLANS</button>
+                <button class="btn-sub" style="background:#0284c7;" onclick="openQuestsModal()">📜 QUÊTES</button>
+                <button class="btn-sub" style="background:#16a34a;" onclick="openStoreModal()">🛒 SHOP</button>
+                <button class="btn-sub" style="background:#2563eb;" onclick="openModal('phone-modal')">📱 TEL</button>
+            </div>
+
+            <button class="btn-pass" onclick="openPassModal()">🎟️ SNAKE PASS & SNAKE PASS+ (LVL <span id="menu-lvl">1</span>/100)</button>
+            <div style="text-align:center; margin-top:8px; font-weight:900; color:#ffca28; font-size:13px;">
+                💰 Coins : <span id="menu-coins">300</span> | ⭐ XP : <span id="menu-xp">0</span> | 🐍 Record : <span id="menu-best-pct">0</span>%
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">🌐 GLOBAL TOP 100 ONLINE LEADERBOARD (RECORD %)</div>
+            <div class="lb-list" id="lb-list"></div>
+            <div style="background:#070d1f; border:1px solid #00e5ff; border-radius:8px; padding:5px; text-align:center; font-weight:900; font-size:12px; color:#00e5ff; margin-bottom:8px;">
+                TON RECORD SERPENT : <span id="my-rank-txt">#1 (0%)</span> • EN LIGNE
+            </div>
+            <div style="text-align:center; font-size:11px; font-weight:900; color:#cbd5e1; margin-bottom:4px;">Appuyez sur <span style="color:#ff4d4d;">[Entrée]</span> pour discuter</div>
+            <div class="mini-chat-bar" onclick="openChatModal()">
+                <div class="chat-bubble-ico">•••<div class="chat-bubble-dot"></div></div>
+                <div id="mini-chat-preview" style="font-size:13px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    <span style="color:#ff4d4d;">[ADMIN] MHD:</span> Atteins 20% de taille et tiens 2 min pour gagner !
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <canvas id="snkCanvas"></canvas>
+        <div class="ingame-timer-box" id="ingame-timer-box">🐍 Souris pour diriger • Clic / Espace pour Boost</div>
+        <div class="ingame-lb">
+            <div style="display:flex; justify-content:space-between; font-weight:900; font-size:12px; color:#00e5ff; border-bottom:1px solid #334155; padding-bottom:4px; margin-bottom:5px;">
+                <span id="ingame-lb-title">LEADERBOARD (%)</span><span id="ingame-players-cnt">10 players</span>
+            </div>
+            <div id="ingame-lb-rows"></div>
+        </div>
+
+        <div onclick="openModal('phone-modal')" style="position:fixed; bottom:18px; left:24px; display:flex; flex-direction:column; align-items:center; cursor:pointer; z-index:90;" title="Ouvrir le téléphone [P]">
+            <div style="width:74px; height:74px; border-radius:50%; background:rgba(255,255,255,0.16); border:3px solid #ffffff; display:flex; align-items:center; justify-content:center; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.6);">
+                <div style="width:44px; height:68px; background:#0ea5e9; border:3px solid #0f172a; border-radius:11px; transform:rotate(12deg) translateY(8px); display:flex; flex-direction:column; align-items:center;">
+                    <div style="width:20px; height:4px; background:#0f172a; border-radius:0 0 4px 4px; margin-bottom:4px;"></div>
+                    <div id="hud-local-clock" style="font-size:11px; font-weight:900; color:#ffffff;">18:45</div>
+                </div>
+            </div>
+            <div style="color:#ffffff; font-weight:900; font-size:17px; margin-top:-6px; text-shadow:-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;">[P]</div>
+        </div>
+    </div>
+
+    <div id="end-match-overlay">
+        <div class="end-card">
+            <h1 id="end-title" style="margin:0; color:#ffca28; font-size:32px;">FIN DE PARTIE</h1>
+            <div class="end-stats-grid">
+                <div class="end-stat-pill">⏱️ Playtime : <span id="end-time">0:00</span></div>
+                <div class="end-stat-pill" style="color:#ffca28;">🪙 Coins : +<span id="end-coins">0</span></div>
+                <div class="end-stat-pill" style="color:#00e5ff;">⭐ XP Pass : +<span id="end-xp">0</span></div>
+                <div class="end-stat-pill">🐍 Taille Serpent : <span id="end-len">0%</span></div>
+                <div class="end-stat-pill">⚔️ Éliminations : <span id="end-kills">0</span></div>
+                <div class="end-stat-pill" id="end-rank-pill" style="color:#f472b6;">🏆 Trophées : +0</div>
+            </div>
+            <div style="display:flex; gap:14px; justify-content:center; margin-top:16px;">
+                <button class="btn-gold-play" style="width:220px;" onclick="replayLastMode()">🔄 REPLAY</button>
+                <button onclick="leaveMatchToMenu()" style="width:220px; background:#334155; color:white; border:2px solid #94a3b8; border-radius:10px; font-weight:900; font-size:18px; cursor:pointer;">🏠 LEAVE GAME</button>
+            </div>
+        </div>
+    </div>
+    <div class="modal-bg" id="phone-modal">
+        <div style="background:#1e3a8a; border:4px solid #60a5fa; border-radius:32px; padding:22px 18px; width:340px;">
+            <div style="width:60px;height:8px;background:#0f172a;border-radius:10px;margin:0 auto 12px auto;"></div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:12px;">
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openStoreModal()"><div style="width:52px;height:52px;border-radius:14px;background:#16a34a;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🛒</div>Boutique</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openRankedModal()"><div style="width:52px;height:52px;border-radius:14px;background:#d97706;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🏅</div>Classé</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openClanModal()"><div style="width:52px;height:52px;border-radius:14px;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🛡️</div>Clans</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openQuestsModal()"><div style="width:52px;height:52px;border-radius:14px;background:#06b6d4;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">📋</div>Quêtes XP</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openPassModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f59e0b;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">🎟️</div>Snake Pass</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="open7DaysModal()"><div style="width:52px;height:52px;border-radius:14px;background:#f97316;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;margin:auto;">7D</div>Daily Reward</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openChatModal()"><div style="width:52px;height:52px;border-radius:14px;background:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💬</div>Chat Global</div>
+                <div class="app-admin-icon" style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('admin-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#dc2626;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">👑</div>Admin</div>
+                <div style="text-align:center;cursor:pointer;font-size:11px;font-weight:800;" onclick="openModal('idea-modal')"><div style="width:52px;height:52px;border-radius:14px;background:#eab308;display:flex;align-items:center;justify-content:center;font-size:24px;margin:auto;">💡</div>Idée / Bug</div>
+            </div>
+            <div id="phone-pause-actions" style="display:none; margin-bottom:8px; border-top:2px solid #3b82f6; padding-top:8px;">
+                <button class="btn-gold-play" style="font-size:13px; padding:8px; margin-bottom:6px;" onclick="resumeSnk()">▶ REPRENDRE LA PARTIE</button>
+                <button onclick="leaveMatchToMenu()" style="width:100%; background:#ef4444; color:white; border:none; padding:8px; border-radius:10px; font-weight:900; font-size:12px; cursor:pointer;">🏠 QUITTER LA PARTIE</button>
+            </div>
+            <button class="btn-pass" style="font-size:13px; padding:9px;" onclick="resumeSnk()">▶ FERMER LE TEL</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="friends-party-modal"><div class="modal-box" style="width:620px; text-align:center; background:#18181b; border-color:#ca8a04;"><div style="display:grid; grid-template-columns:1fr 2px 1fr; gap:18px; align-items:center; padding:14px;"><div><h3 style="margin-top:0;">Create a new party code</h3><button onclick="hostFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 22px; font-weight:900; font-size:15px; cursor:pointer;">Host a party</button><div id="hosted-code-lbl" style="margin-top:10px; font-weight:900; color:#facc15; font-size:16px;"></div></div><div style="background:#64748b; height:120px;"></div><div><h3 style="margin-top:0;">Join a friend</h3><div style="display:flex; gap:6px; justify-content:center; align-items:center;"><b>Party code</b><input type="text" id="join-party-inp" maxlength="6" style="width:95px; padding:8px; font-weight:900; text-transform:uppercase; text-align:center;"><button onclick="joinFriendParty()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:8px 14px; font-weight:900; cursor:pointer;">OK</button></div></div></div><button onclick="closeModals()" style="background:#cbd5e1; color:#0f172a; border:none; padding:8px 24px; font-weight:900; margin-top:8px; cursor:pointer;">Cancel</button></div></div>
+    <div class="modal-bg" id="ranked-modal"><div class="modal-box" style="width:840px; border-color:#f59e0b;"></div></div>
+    <div class="modal-bg" id="clan-modal"><div class="modal-box" style="width:840px;"></div></div>
+    <div class="modal-bg" id="days7-modal"><div class="modal-box" style="width:760px; text-align:center; background:#121216; border-color:#ca8a04;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin:0; font-size:26px;">🎁 Daily Reward 🎁</h2><p style="color:#cbd5e1; margin:4px 0 12px 0; font-size:13px;">Play every day to earn extra rewards</p><div id="days7-cards-row" style="display:grid; grid-template-columns:repeat(7, 1fr); gap:8px; margin-bottom:14px;"></div><button onclick="collect7DaySnk()" style="background:#ca8a04; color:white; border:2px solid #fde047; padding:10px 44px; border-radius:8px; font-weight:900; font-size:18px; cursor:pointer;">CLAIM!</button></div></div>
+    <div class="modal-bg" id="pass-modal"><div class="modal-box" style="width:920px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px; margin-bottom:10px;"><div><h2 style="margin:0; color:#ffca28;">🎟️ SNAKE PASS & SNAKE PASS+ (100 PALIERS)</h2><small style="color:#94a3b8; font-weight:bold;">Niveau : <b style="color:#00e5ff;" id="pass-ui-lvl">1</b> / 100 (<span id="pass-ui-xp">0</span> / 500 XP)</small></div><div style="display:flex; gap:10px;"><button class="claim-all-btn" onclick="claimAllPass()">✔ CLAIM ALL</button><button class="btn-pass" style="width:auto; padding:8px 14px; font-size:12px;" id="btn-unlock-passplus" onclick="buyPassCoins('passplus', 50000)">👑 SNAKE PASS+ (50K COINS)</button></div></div><div class="pass-track" id="pass-track-container"></div></div></div>
+    <div class="modal-bg" id="quests-modal"><div class="modal-box" style="width:880px;"><button class="close-x" onclick="closeModals()">X</button><div style="display:flex; align-items:center; justify-content:space-between; padding-right:45px;"><h2 style="margin:0; color:#38bdf8;">📜 20 QUÊTES QUOTIDIENNES & 30 SAISONNIÈRES</h2><button class="claim-all-btn" onclick="claimAllQuests()">✔ CLAIM ALL</button></div><div class="quests-cols"><div class="q-panel"><div style="text-align:center; font-weight:900; color:#38bdf8; margin-bottom:8px;">📅 20 QUÊTES QUOTIDIENNES (24H)</div><div id="daily-q-list"></div></div><div class="q-panel"><div style="text-align:center; font-weight:900; color:#ffca28; margin-bottom:8px;">🏆 30 QUÊTES SAISONNIÈRES (MOIS)</div><div id="season-q-list"></div></div></div></div></div>
+    <div class="modal-bg" id="shop-modal"><div class="modal-box" style="width:900px;"><button class="close-x" onclick="closeModals()">X</button><h2 style="margin:0 0 10px 0; color:#ffca28; text-align:center;">🛒 BOUTIQUE SKINS DE SERPENTS (MULTIPLICATEURS), PASS & COINS</h2><div class="store-6" id="skins-shop-grid"></div><div class="store-3"><div class="s-card"><b>📘 XP PASS (x2 XP)</b><button class="btn-pass" id="btn-p-xp" onclick="buyPassCoins('xp2', 5000)">5 000 COINS</button><button class="btn-usd" id="btn-u-xp" onclick="buyPassUSD('xp2', '$4.99')">OU $4.99</button></div><div class="s-card green"><b>⚡ 2x COINS PASS</b><button class="btn-pass" id="btn-p-sc" onclick="buyPassCoins('sc2', 10000)">10 000 COINS</button><button class="btn-usd" id="btn-u-sc" onclick="buyPassUSD('sc2', '$9.99')">OU $9.99</button></div><div class="s-card gold"><b style="color:#ffca28;">👑 SNAKE PASS+</b><button class="btn-pass" id="btn-p-vip" onclick="buyPassCoins('passplus', 50000)">50 000 COINS</button><button class="btn-usd" id="btn-u-vip" onclick="buyPassUSD('passplus', '$14.99')">OU $14.99</button></div></div><div class="store-5"><div class="s-card green"><b>50 Coins</b><br><button class="claim-all-btn" style="width:100%;margin-top:4px;" onclick="watchSnkAd(50)">WATCH AD</button></div><div class="s-card gold"><b>1K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000, '$1.00')">$1.00</button></div><div class="s-card gold"><b>10K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(10000, '$10.00')">$10.00</button></div><div class="s-card gold"><b>100K Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(100000, '$25.00')">$25.00</button></div><div class="s-card gold"><b>1M Coins</b><br><button class="btn-pass" style="margin-top:4px;padding:5px;" onclick="buyCoinPack(1000000, '$50.00')">$50.00</button></div></div></div></div>
+    <div class="modal-bg" id="chat-modal">
+        <div class="full-chat-box">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                <b>💬 Chat Global</b>
+                <button class="close-x" style="position:static;" onclick="closeModals()">X</button>
+            </div>
+            <div id="full-chat-messages" style="height:240px; overflow-y:auto; padding:6px;"></div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <input type="text" id="full-chat-inp" placeholder="Entrez du texte..." style="flex:1; background:#1e293b; border:1px solid #475569; color:white; padding:10px; border-radius:20px;" onkeydown="if(event.key==='Enter') sendFullChat()">
+                <button onclick="sendFullChat()" style="background:#00e5ff; color:#050814; border:none; width:42px; height:42px; border-radius:50%; font-weight:900; cursor:pointer;">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="idea-modal">
+        <div class="modal-box" style="width:500px;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="margin-top:0;">Signaler un Bug / Idée</h2>
+            <textarea id="idea-desc" rows="4" style="width:100%; background:#091124; color:white; border:1px solid #475569; border-radius:10px; padding:10px;"></textarea>
+            <button class="btn-gold-play" style="margin-top:10px; font-size:15px;" onclick="sendIdeaEmail()">📧 ENVOYER À mfezai13127@gmail.com</button>
+        </div>
+    </div>
+
+    <div class="modal-bg" id="admin-modal">
+        <div class="modal-box" style="width:600px; border-color:#00e676;">
+            <button class="close-x" onclick="closeModals()">X</button>
+            <h2 style="color:#00e676; margin-top:0; text-align:center;">👑 Panneau Admin Complet — MHD</h2>
+            <div style="display:flex; gap:8px; background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px; flex-wrap:wrap; font-size:11px; font-weight:900;">
+                <label style="cursor:pointer;"><input type="checkbox" id="chk-show-lb" onchange="toggleShowGlobalLb(this.checked)"> 🏆 Score Global %</label>
+                <label style="cursor:pointer;"><input type="checkbox" id="chk-show-ranked" onchange="toggleShowRankedLb(this.checked)"> 🏅 Score Classé</label>
+                <label style="cursor:pointer;"><input type="checkbox" id="chk-show-clan" onchange="toggleShowClanLb(this.checked)"> 🛡️ Classement Clans</label>
+                <label style="cursor:pointer; color:#ffca28;"><input type="checkbox" id="chk-god-mode" onchange="godMode = this.checked"> 🛡️ Invincible</label>
+                <button class="btn-pass" style="width:auto; padding:4px 10px; font-size:11px; background:#22c55e; color:white;" onclick="adminUnlockEverythingSnk()">🔓 TOUT DÉBLOQUER</button>
+                <button class="btn-pass" style="width:auto; padding:4px 10px; font-size:11px;" onclick="adminGrowSnake()">🐍 +25% Taille</button>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e5ff; font-size:12px;">📢 Annonce Globale (5s) :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <input type="text" id="snk-ann-inp" placeholder="Annonce..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 10px;" onclick="publishSnkAnnounce()">PUBLIER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px;">
+                <b style="color:#00e676; font-size:12px;">🎁 Donner Coins / XP / Trophées / Record % :</b>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                    <select id="gift-item" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                        <option value="coins">💰 Coins</option><option value="xp">⭐ XP Pass</option><option value="trophies">🏆 Trophées Classé</option><option value="bestpct">🐍 Record Serpent %</option>
+                    </select>
+                    <input type="number" id="gift-qty" value="500" min="1" style="width:85px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <button class="btn-pass" style="width:auto; padding:5px 12px;" onclick="adminGiveCustom()">ENVOYER</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px; margin-bottom:8px; border:1px solid #a855f7;">
+                <b style="color:#c084fc; font-size:12px;">🛡️ Gestion Admin des Clans :</b>
+                <div style="display:flex; gap:6px; margin-top:5px;">
+                    <input type="text" id="adm-clan-ban-user" placeholder="Pseudo à bannir..." style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;">
+                    <select id="adm-clan-select" style="flex:1; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"></select>
+                    <button class="btn-pass" style="width:auto; padding:5px 10px; background:#ef4444; color:white;" onclick="adminBanFromClan()">🔨 BAN</button>
+                </div>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                    <input type="number" id="adm-clan-pct-qty" value="20" style="width:65px; background:#0f172a; color:white; border:1px solid #475569; padding:5px; border-radius:8px;"> %
+                    <button class="btn-pass" style="width:auto; padding:5px 8px; background:#22c55e; color:white;" onclick="adminModClanPct(1)">+ % CLAN</button>
+                    <button class="btn-pass" style="width:auto; padding:5px 8px; background:#f59e0b; color:#0f172a;" onclick="adminModClanPct(-1)">- % CLAN</button>
+                    <button class="btn-pass" style="flex:1; padding:5px 8px; background:#991b1b; color:white;" onclick="adminDeleteClan()">🗑️ SUPPRIMER CLAN</button>
+                </div>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); padding:8px; border-radius:10px;">
+                <b style="color:#ffca28; font-size:12px;">🌍 Saisons (Dispo / Indispo) :</b>
+                <div id="admin-seasons-ctrl" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let coins = parseInt(localStorage.getItem('snk_coins')) || 300;
+        let xp = parseInt(localStorage.getItem('snk_xp')) || 0;
+        let bestSnakePct = parseFloat(localStorage.getItem('snk_best_pct')) || 0;
+        let trophies = parseInt(localStorage.getItem('snk_trophies')) || 0;
+        let passes = JSON.parse(localStorage.getItem('snk_passes')) || { xp2: false, sc2: false, passplus: false };
+        let stats = JSON.parse(localStorage.getItem('snk_stats')) || { orbsEaten: 0, kills: 0 };
+        let claimedFree = JSON.parse(localStorage.getItem('snk_c_free')) || new Array();
+        let claimedPlus = JSON.parse(localStorage.getItem('snk_c_plus')) || new Array();
+        let claimedQuests = JSON.parse(localStorage.getItem('snk_c_quests')) || new Array();
+        let showGlobalLb = localStorage.getItem('snk_show_glb') !== 'false';
+        let showRankedLb = localStorage.getItem('snk_show_rnk') !== 'false';
+        let showClanLb = localStorage.getItem('snk_show_cln') !== 'false';
+        let seasonStatus = JSON.parse(localStorage.getItem('snk_season_status')) || { noel: true, valentin: false, halloween: false, ete: false };
+        let isPortalVIP = localStorage.getItem('blocland_vip_x2') === 'true';
+
+        const SNAKE_SKINS = [
+            { id: 0, name: 'Viper Cyan', icon: '🐍', c1: '#00e5ff', c2: '#0284c7', cost: 0, mult: 1.0 },
+            { id: 1, name: 'Cobra Or', icon: '👑', c1: '#facc15', c2: '#ca8a04', cost: 400, mult: 1.2 },
+            { id: 2, name: 'Plasma Vert', icon: '⚡', c1: '#00ff66', c2: '#15803d', cost: 1200, mult: 1.4 },
+            { id: 3, name: 'Magma Feu', icon: '🔥', c1: '#f97316', c2: '#dc2626', cost: 3000, mult: 1.7 },
+            { id: 4, name: 'Nébuleuse', icon: '🔮', c1: '#c084fc', c2: '#7e22ce', cost: 7500, mult: 2.0 },
+            { id: 5, name: 'Prismatique', icon: '🌈', c1: '#ff007f', c2: '#00e5ff', cost: 15000, mult: 2.5 }
+        ];
+        let unlockedSkins = JSON.parse(localStorage.getItem('snk_skins')) || new Array(0);
+        let selectedSkin = parseInt(localStorage.getItem('snk_sel_skin')) || 0;
+
+        const RANK_TIERS = [
+            { name: 'Bronze I', min: 0, ico: '🥉', rew: 100 }, { name: 'Bronze II', min: 250, ico: '🥉', rew: 150 }, { name: 'Bronze III', min: 500, ico: '🥉', rew: 200 },
+            { name: 'Argent I', min: 750, ico: '🥈', rew: 300 }, { name: 'Argent II', min: 1000, ico: '🥈', rew: 350 }, { name: 'Argent III', min: 1250, ico: '🥈', rew: 400 },
+            { name: 'Or I', min: 1500, ico: '🥇', rew: 500 }, { name: 'Or II', min: 2000, ico: '🥇', rew: 600 }, { name: 'Or III', min: 2500, ico: '🥇', rew: 700 },
+            { name: 'Diamant I', min: 3000, ico: '💎', rew: 900 }, { name: 'Diamant II', min: 3500, ico: '💎', rew: 1000 }, { name: 'Diamant III', min: 4000, ico: '💎', rew: 1200 },
+            { name: 'Mythique I', min: 4500, ico: '🔮', rew: 1500 }, { name: 'Mythique II', min: 5000, ico: '🔮', rew: 1700 }, { name: 'Mythique III', min: 5500, ico: '🔮', rew: 1900 },
+            { name: 'Légendaire I', min: 6000, ico: '🔥', rew: 2200 }, { name: 'Légendaire II', min: 6750, ico: '🔥', rew: 2500 }, { name: 'Légendaire III', min: 7500, ico: '🔥', rew: 2800 },
+            { name: 'Maîtres I', min: 8250, ico: '👑', rew: 3200 }, { name: 'Maîtres II', min: 9250, ico: '👑', rew: 3600 }, { name: 'Maîtres III', min: 10250, ico: '👑', rew: 4000 },
+            { name: 'Pro', min: 11250, ico: '🏆', rew: 5000 }
+        ];
+        let claimedRankRewards = JSON.parse(localStorage.getItem('snk_rank_rews')) || new Array();
+
+        function getCurrentLeague(tr) {
+            let cur = RANK_TIERS[0];
+            for (const t of RANK_TIERS) if (tr >= t.min) cur = t;
+            return cur;
+        }
+
+        function calcRankedTrophiesDelta(tr, placeIdx) {
+            const table = [
+                [49, [13,10,10,8,6,5,5,5,5,5]], [99, [13,10,9,7,5,4,3,2,1,-1]], [199, [13,10,9,7,4,3,2,1,0,-1]],
+                [299, [13,10,8,5,3,2,1,-1,-1,-1]], [499, [13,10,8,5,3,2,1,-1,-2,-2]], [599, [13,10,8,5,2,1,-1,-1,-2,-2]],
+                [799, [13,10,8,5,2,1,-2,-2,-3,-4]], [999, [13,10,8,5,2,1,-2,-3,-4,-5]], [1099, [13,10,8,5,1,-2,-3,-4,-5,-6]],
+                [1199, [13,10,8,5,1,-2,-3,-4,-5,-7]], [1299, [13,10,8,5,1,-2,-4,-5,-6,-8]], [1499, [13,10,8,5,1,-2,-4,-6,-7,-10]],
+                [1799, [13,10,8,5,0,-3,-5,-6,-8,-11]], [1999, [13,10,8,5,0,-3,-5,-7,-9,-12]], [2499, [10,8,6,4,-2,-3,-5,-7,-9,-12]],
+                [2599, [8,6,5,3,-2,-3,-5,-7,-9,-12]], [2699, [8,6,5,2,-2,-3,-5,-7,-9,-12]], [2799, [8,6,5,1,-2,-3,-5,-7,-9,-12]],
+                [2999, [5,4,3,0,-2,-3,-5,-7,-9,-12]], [3099, [4,3,2,0,-2,-3,-5,-7,-9,-12]], [3999, [3,2,1,-1,-2,-3,-5,-7,-9,-12]],
+                [999999, [2,1,0,-2,-3,-5,-8,-11,-14,-18]]
+            ];
+            for (const [maxT, deltas] of table) if (tr <= maxT) return deltas[placeIdx] || 0;
+            return 0;
+        }
+
+        const canvas = document.getElementById('snkCanvas'), ctx = canvas.getContext('2d');
+        const ARENA_R = 1500, MAX_TARGET_SEGMENTS = 260;
+        let snakes = new Array(), orbs = new Array(), matchMode = 'casual', playing = false, isPaused = false, godMode = false;
+        let mouseAngle = 0, boostHeld = false, matchTimeSec = 0, hold20Sec = 120, leaderHolding20 = null, myKills = 0;
+
+        const BOT_NAMES = ['ViperX', 'Kreamstar', 'NovaSnake', 'Cobra99', 'Hexanaut', 'Blaze', 'Shadow', 'Titan', 'Spark'];
+        const BOT_COLS = [['#ef4444','#991b1b'],['#22c55e','#15803d'],['#a855f7','#6b21a8'],['#f97316','#c2410c'],['#ec4899','#be185d'],['#06b6d4','#0e7490'],['#eab308','#a16207'],['#84cc16','#4d7c0f'],['#f43f5e','#be123c']];
+
+        function spawnOrb(x, y, val = 1, col = null) {
+            const cols = ['#00e5ff','#ff007f','#ffca28','#00ff66','#a855f7'];
+            orbs.push({
+                x: x !== undefined ? x : (Math.random() - 0.5) * ARENA_R * 1.75,
+                y: y !== undefined ? y : (Math.random() - 0.5) * ARENA_R * 1.75,
+                val, r: val > 1 ? 8 : 5, col: col || cols[Math.floor(Math.random() * cols.length)]
+            });
+        }
+
+        function createSnake(id, name, c1, c2, isPlayer, team = null) {
+            const ang = Math.random() * Math.PI * 2, dist = Math.random() * (ARENA_R * 0.65);
+            const sx = Math.cos(ang) * dist, sy = Math.sin(ang) * dist;
+            const segs = new Array();
+            for (let i = 0; i < 24; i++) segs.push({ x: sx - Math.cos(ang) * i * 6, y: sy - Math.sin(ang) * i * 6 });
+            return { id, name, c1, c2, isPlayer, team, segs, angle: ang, targetAngle: ang, pct: 0, aiTimer: 0 };
+        }
+
+        function initMatch(mode) {
+            matchMode = mode; matchTimeSec = 0; hold20Sec = 120; leaderHolding20 = null; myKills = 0;
+            orbs = new Array();
+            for (let i = 0; i < 280; i++) spawnOrb();
+
+            snakes = new Array();
+            const myC = clansDB.find(c => c.id === activeClanId);
+            const tag = myC ? myC.tag : 'SOLO';
+            const sk = SNAKE_SKINS[selectedSkin];
+
+            if (mode === '3v3') {
+                // EQUIPE ROUGE (3) VS EQUIPE BLEUE (3)
+                snakes.push(createSnake(0, `[ROUGE] [${tag}] MHD`, '#ef4444', '#991b1b', true, 'RED'));
+                snakes.push(createSnake(1, '[ROUGE] Blaze', '#f87171', '#b91c1c', false, 'RED'));
+                snakes.push(createSnake(2, '[ROUGE] Titan', '#fb923c', '#c2410c', false, 'RED'));
+                snakes.push(createSnake(3, '[BLEU] NovaX', '#38bdf8', '#0369a1', false, 'BLUE'));
+                snakes.push(createSnake(4, '[BLEU] Viper', '#60a5fa', '#1d4ed8', false, 'BLUE'));
+                snakes.push(createSnake(5, '[BLEU] Cyber', '#22d3ee', '#0e7490', false, 'BLUE'));
+                document.getElementById('ingame-lb-title').innerText = '⚔️ ÉQUIPE 3V3 (%)';
+                document.getElementById('ingame-players-cnt').innerText = '3v3';
+            } else {
+                snakes.push(createSnake(0, `[${tag}] MHD`, sk.c1, sk.c2, true, null));
+                BOT_NAMES.forEach((bn, i) => snakes.push(createSnake(i + 1, bn, BOT_COLS[i][0], BOT_COLS[i][1], false, null)));
+                document.getElementById('ingame-lb-title').innerText = 'LEADERBOARD (%)';
+                document.getElementById('ingame-players-cnt').innerText = '10 players';
+            }
+            updateSnakePcts();
+        }
+
+        function killSnake(victim, killer) {
+            if (victim.isPlayer && godMode) return;
+            // Transforme le corps elimine en grosses orbes lumineuses
+            for (let i = 0; i < victim.segs.length; i += 3) {
+                spawnOrb(victim.segs[i].x + (Math.random()-0.5)*14, victim.segs[i].y + (Math.random()-0.5)*14, 3, victim.c1);
+            }
+            if (killer && killer.isPlayer) { myKills++; stats.kills++; }
+
+            if (victim.isPlayer) {
+                if (matchMode === 'ranked') { finishMatch(false); return; }
+                const fresh = createSnake(0, victim.name, victim.c1, victim.c2, true, victim.team);
+                Object.assign(victim, fresh);
+            } else {
+                const freshBot = createSnake(victim.id, victim.name, victim.c1, victim.c2, false, victim.team);
+                Object.assign(victim, freshBot);
+            }
+        }
+
+        function updateSnakePcts() {
+            snakes.forEach(s => {
+                s.pct = parseFloat(Math.min(100, ((s.segs.length - 18) / MAX_TARGET_SEGMENTS) * 100).toFixed(1));
+                if (s.pct < 0) s.pct = 0;
+                if (s.isPlayer && s.pct > bestSnakePct) {
+                    bestSnakePct = s.pct;
+                    localStorage.setItem('snk_best_pct', bestSnakePct);
+                }
+            });
+
+            if (matchMode === '3v3') {
+                const redPct = parseFloat(snakes.filter(s => s.team === 'RED').reduce((acc, s) => acc + s.pct, 0).toFixed(1));
+                const bluePct = parseFloat(snakes.filter(s => s.team === 'BLUE').reduce((acc, s) => acc + s.pct, 0).toFixed(1));
+                document.getElementById('ingame-lb-rows').innerHTML = `
+                    <div class="ingame-lb-row" style="color:#f87171;border:1px solid #ef4444;"><span>🔴 ÉQUIPE ROUGE</span><span>${redPct}%</span></div>
+                    <div class="ingame-lb-row" style="color:#38bdf8;border:1px solid #3b82f6;"><span>🔵 ÉQUIPE BLEUE</span><span>${bluePct}%</span></div>
+                `;
+            } else {
+                const sorted = [...snakes].sort((a, b) => b.pct - a.pct);
+                document.getElementById('ingame-lb-rows').innerHTML = sorted.slice(0, 6).map((s, idx) => `
+                    <div class="ingame-lb-row" style="${s.isPlayer ? 'color:#ffca28;border:1px solid #ffca28;' : ''}">
+                        <span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${s.c1};margin-right:5px;"></i>${idx+1}. ${s.name}</span>
+                        <span>${s.pct}%</span>
+                    </div>
+                `).join('');
+            }
+        }
+        function finishMatch(wonByTimer) {
+            playing = false;
+            const sorted = [...snakes].sort((a, b) => b.pct - a.pct);
+            const myPlace = sorted.findIndex(s => s.isPlayer);
+            const me = snakes[0];
+            const mult = SNAKE_SKINS[selectedSkin].mult * (passes.sc2 ? 2 : 1) * (isPortalVIP ? 2 : 1);
+            const earnedCoins = Math.round((me.pct * 15 + myKills * 30 + (wonByTimer && myPlace === 0 ? 300 : 40)) * mult);
+            const earnedXP = Math.round((me.pct * 20 + myKills * 45 + 60) * (passes.xp2 ? 2 : 1));
+
+            coins += earnedCoins; xp += earnedXP;
+            let trophyMsg = matchMode === '3v3' ? "Mode Équipe 3v3" : "Mode Rapide";
+            if (matchMode === 'ranked') {
+                const delta = calcRankedTrophiesDelta(trophies, myPlace);
+                trophies = Math.max(0, trophies + delta);
+                const lg = getCurrentLeague(trophies);
+                if (!claimedRankRewards.includes(lg.name)) {
+                    claimedRankRewards.push(lg.name); localStorage.setItem('snk_rank_rews', JSON.stringify(claimedRankRewards));
+                    coins += lg.rew; alert(`🎉 NOUVELLE LIGUE : ${lg.ico} ${lg.name} (+${lg.rew} Coins) !`);
+                }
+                trophyMsg = `Rang #${myPlace + 1}/10 : ${delta >= 0 ? '+' + delta : delta} 🏆 (${lg.name})`;
+            }
+
+            saveSnk();
+            const mins = Math.floor(matchTimeSec / 60), secs = String(matchTimeSec % 60).padStart(2, '0');
+            document.getElementById('end-title').innerText = (wonByTimer && myPlace === 0) ? "🏆 VICTOIRE SERPENT !" : "FIN DE PARTIE";
+            document.getElementById('end-time').innerText = `${mins}:${secs}`;
+            document.getElementById('end-coins').innerText = earnedCoins.toLocaleString();
+            document.getElementById('end-xp').innerText = earnedXP.toLocaleString();
+            document.getElementById('end-len').innerText = me.pct + '%';
+            document.getElementById('end-kills').innerText = myKills;
+            document.getElementById('end-rank-pill').innerText = trophyMsg;
+            document.getElementById('end-match-overlay').style.display = 'flex';
+        }
+
+        function gameLoop() {
+            const dpr = window.devicePixelRatio || 1;
+            const w = window.innerWidth, h = window.innerHeight;
+            if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+                canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+            }
+            ctx.save(); ctx.scale(dpr, dpr);
+            ctx.fillStyle = '#070911'; ctx.fillRect(0, 0, w, h);
+
+            if (!playing || snakes.length === 0) { ctx.restore(); requestAnimationFrame(gameLoop); return; }
+
+            if (!isPaused) {
+                for (const s of snakes) {
+                    if (s.isPlayer) s.targetAngle = mouseAngle;
+                    else {
+                        s.aiTimer--;
+                        const hPos = s.segs[0];
+                        if (Math.hypot(hPos.x, hPos.y) > ARENA_R - 180) {
+                            s.targetAngle = Math.atan2(-hPos.y, -hPos.x);
+                        } else if (s.aiTimer <= 0) {
+                            s.targetAngle += (Math.random() - 0.5) * 1.4;
+                            s.aiTimer = 25 + Math.floor(Math.random() * 45);
+                        }
+                    }
+                    let diff = s.targetAngle - s.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    s.angle += diff * 0.11;
+
+                    const boosting = s.isPlayer && boostHeld && s.segs.length > 22;
+                    const spd = boosting ? 5.6 : 3.4;
+                    if (boosting && Math.random() < 0.25) {
+                        const tail = s.segs.pop();
+                        spawnOrb(tail.x, tail.y, 1, s.c1);
+                    }
+
+                    const head = s.segs[0];
+                    const nx = head.x + Math.cos(s.angle) * spd;
+                    const ny = head.y + Math.sin(s.angle) * spd;
+
+                    if (Math.hypot(nx, ny) >= ARENA_R) {
+                        if (s.isPlayer && godMode) { s.angle += Math.PI; }
+                        else { killSnake(s, null); continue; }
+                    }
+
+                    s.segs.unshift({ x: nx, y: ny });
+                    s.segs.pop();
+
+                    for (let i = orbs.length - 1; i >= 0; i--) {
+                        if (Math.hypot(nx - orbs[i].x, ny - orbs[i].y) < 18) {
+                            const o = orbs[i];
+                            orbs.splice(i, 1);
+                            spawnOrb();
+                            for (let k = 0; k < o.val; k++) s.segs.push({ ...s.segs[s.segs.length - 1] });
+                            if (s.isPlayer) stats.orbsEaten++;
+                        }
+                    }
+
+                    for (const other of snakes) {
+                        if (other.id === s.id) continue;
+                        if (matchMode === '3v3' && other.team === s.team) continue;
+                        for (let j = 4; j < other.segs.length; j += 2) {
+                            if (Math.hypot(nx - other.segs[j].x, ny - other.segs[j].y) < 13) {
+                                killSnake(s, other); break;
+                            }
+                        }
+                    }
+                }
+                updateSnakePcts();
+            }
+            const meHead = snakes[0].segs[0];
+            ctx.save();
+            ctx.translate(w / 2 - meHead.x, h / 2 - meHead.y);
+
+            ctx.strokeStyle = 'rgba(0, 229, 255, 0.05)'; ctx.lineWidth = 1;
+            const startX = Math.floor((meHead.x - w/2) / 60) * 60, startY = Math.floor((meHead.y - h/2) / 60) * 60;
+            ctx.beginPath();
+            for (let gx = startX; gx < meHead.x + w/2 + 60; gx += 60) { ctx.moveTo(gx, meHead.y - h/2); ctx.lineTo(gx, meHead.y + h/2); }
+            for (let gy = startY; gy < meHead.y + h/2 + 60; gy += 60) { ctx.moveTo(meHead.x - w/2, gy); ctx.lineTo(meHead.x + w/2, gy); }
+            ctx.stroke();
+
+            ctx.strokeStyle = '#ff007f'; ctx.lineWidth = 8; ctx.shadowBlur = 25; ctx.shadowColor = '#ff007f';
+            ctx.beginPath(); ctx.arc(0, 0, ARENA_R, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+
+            for (const o of orbs) {
+                if (Math.abs(o.x - meHead.x) > w * 0.6 || Math.abs(o.y - meHead.y) > h * 0.6) continue;
+                ctx.fillStyle = o.col; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
+            }
+
+            for (const s of snakes) {
+                const rad = Math.min(18, 10 + s.pct * 0.08);
+                for (let i = s.segs.length - 1; i >= 0; i--) {
+                    const seg = s.segs[i];
+                    ctx.fillStyle = i % 4 < 2 ? s.c1 : s.c2;
+                    ctx.beginPath(); ctx.arc(seg.x, seg.y, rad, 0, Math.PI * 2); ctx.fill();
+                }
+                const hd = s.segs[0];
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(hd.x, hd.y, rad, 0, Math.PI * 2); ctx.stroke();
+
+                const ex1 = hd.x + Math.cos(s.angle - 0.55) * (rad * 0.65), ey1 = hd.y + Math.sin(s.angle - 0.55) * (rad * 0.65);
+                const ex2 = hd.x + Math.cos(s.angle + 0.55) * (rad * 0.65), ey2 = hd.y + Math.sin(s.angle + 0.55) * (rad * 0.65);
+                ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex1, ey1, 3.5, 0, Math.PI * 2); ctx.arc(ex2, ey2, 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.arc(ex1, ey1, 1.8, 0, Math.PI * 2); ctx.arc(ex2, ey2, 1.8, 0, Math.PI * 2); ctx.fill();
+
+                ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = s.isPlayer ? '#ffca28' : '#ffffff';
+                ctx.fillText(s.name, hd.x, hd.y - rad - 8);
+            }
+            ctx.restore();
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        setInterval(() => {
+            if (!playing || isPaused) return;
+            matchTimeSec++;
+            const box = document.getElementById('ingame-timer-box');
+            if (matchMode === '3v3') {
+                const redPct = parseFloat(snakes.filter(s => s.team === 'RED').reduce((a, b) => a + b.pct, 0).toFixed(1));
+                const bluePct = parseFloat(snakes.filter(s => s.team === 'BLUE').reduce((a, b) => a + b.pct, 0).toFixed(1));
+                const rem = Math.max(0, 120 - matchTimeSec);
+                box.innerText = `⚔️ 3V3 : ROUGE ${redPct}% vs BLEU ${bluePct}% • Temps : ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`;
+                if (rem <= 0 || redPct >= 100 || bluePct >= 100) finishMatch(redPct >= bluePct);
+            } else {
+                const top = [...snakes].sort((a, b) => b.pct - a.pct)[0];
+                if (top && top.pct >= 20) {
+                    if (leaderHolding20 !== top.id) { leaderHolding20 = top.id; hold20Sec = 120; }
+                    hold20Sec--;
+                    box.innerText = `👑 ${top.name} (${top.pct}%) tient le record ! Fin dans ${Math.floor(hold20Sec/60)}:${String(hold20Sec%60).padStart(2,'0')}`;
+                    if (hold20Sec <= 0) finishMatch(true);
+                } else {
+                    leaderHolding20 = null; hold20Sec = 120;
+                    box.innerText = `🐍 Atteins 20% de taille pour lancer le chrono 2:00 ! (Ta taille : ${snakes[0].pct}%)`;
+                }
+            }
+        }, 1000);
+        let clansDB = JSON.parse(localStorage.getItem('snk_clans_db')) || [
+            { id: '#3068', name: 'LES AMI', tag: 'AMI', icon: '⚔️', desc: 'SALUT SAVA', type: 'PUBLIC', basePct: 145.5, members: [{ name: 'EZE + HAY', role: 'Créateur', pct: 68.2 }, { name: 'Spectrum Twilight', role: 'Membre', pct: 44.3 }] },
+            { id: '#1024', name: 'les legendes', tag: 'LEG', icon: '🌿', desc: 'LES ROIS DU SERPENT', type: 'PUBLIC', basePct: 264.0, members: [{ name: 'ViperX', role: 'Créateur', pct: 92.0 }, { name: 'Hexanaut', role: 'Membre', pct: 88.0 }] },
+            { id: '#4512', name: 'La team des meilleurs', tag: 'BEST', icon: '🔥', desc: 'TOUJOURS TOP 1', type: 'PUBLIC', basePct: 189.4, members: [{ name: 'Cobra99', role: 'Créateur', pct: 95.4 }] }
+        ];
+        let clanChats = JSON.parse(localStorage.getItem('snk_clan_chats')) || { '#3068': [{ user: 'Mr_Bigz', col: '#38bdf8', text: 'Slt je suis nouveau dans le clan' }] };
+        let activeClanId = localStorage.getItem('snk_active_clan_id') || '';
+        let clanViewMode = 'list';
+
+        function getClanTotalPct(c) { return parseFloat((c.basePct + (c.id === activeClanId ? bestSnakePct : 0)).toFixed(1)); }
+        function saveClansState() {
+            localStorage.setItem('snk_clans_db', JSON.stringify(clansDB)); localStorage.setItem('snk_clan_chats', JSON.stringify(clanChats));
+            localStorage.setItem('snk_active_clan_id', activeClanId); saveSnk();
+        }
+
+        function openClanModal() { clanViewMode = activeClanId ? 'myclan' : 'list'; renderClanUI(); openModal('clan-modal'); }
+        function renderClanUI(searchFilter = '') {
+            const box = document.querySelector('#clan-modal .modal-box');
+            box.style.background = 'linear-gradient(135deg, #4338ca 0%, #3b82f6 50%, #4f46e5 100%)';
+            const myC = clansDB.find(c => c.id === activeClanId);
+
+            if (clanViewMode === 'create') {
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><button onclick="clanViewMode='list';renderClanUI()" style="background:#1e1b4b;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">◀ RETOUR</button><h2>CRÉER UN CLAN</h2><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div style="background:rgba(15,23,42,0.85);padding:16px;border-radius:12px;max-width:440px;margin:auto;"><input id="c-new-name" placeholder="Nom du clan..." style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:none;"><input id="c-new-tag" placeholder="TAG (4 lettres)" maxlength="4" style="width:100%;padding:10px;margin-bottom:8px;border-radius:8px;border:none;text-transform:uppercase;"><input id="c-new-desc" placeholder="Devise..." style="width:100%;padding:10px;margin-bottom:12px;border-radius:8px;border:none;"><button onclick="confirmCreateClan()" style="width:100%;background:#facc15;color:#0f172a;border:none;padding:12px;border-radius:8px;font-weight:900;">✔ CRÉER</button></div>`;
+                return;
+            }
+            if (clanViewMode === 'ranking') {
+                const sorted = [...clansDB].sort((a, b) => getClanTotalPct(b) - getClanTotalPct(a));
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><button onclick="clanViewMode='${activeClanId?'myclan':'list'}';renderClanUI()" style="background:#1e1b4b;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">◀ RETOUR</button><h2 style="margin:0;color:#fde047;">🏆 CLASSEMENT CLANS (RECORD % RÉUNIS)</h2><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div style="background:rgba(15,23,42,0.85);border-radius:12px;padding:12px;max-height:340px;overflow-y:auto;">${sorted.map((c, i) => `<div style="display:flex;justify-content:space-between;background:rgba(30,41,59,0.9);padding:10px;border-radius:8px;margin-bottom:6px;font-weight:900;"><span>#${i+1} ${c.icon} ${c.name} (${c.id})</span><span style="color:#fde047;">🐍 ${getClanTotalPct(c)}%</span></div>`).join('')}</div>`;
+                return;
+            }
+            if (clanViewMode === 'myclan' && myC) {
+                const members = [{ name: '[ADMIN] MHD', role: 'Membre', pct: bestSnakePct }, ...myC.members];
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:12px;"><button onclick="clanViewMode='ranking';renderClanUI()" style="background:#f59e0b;color:#0f172a;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">🏆 CLASSEMENT CLANS</button><div style="display:flex;gap:8px;"><button onclick="clanViewMode='chat';renderClanUI()" style="background:white;color:#0f172a;border:none;padding:8px 16px;border-radius:8px;font-weight:900;">💬 CHAT DU CLAN</button><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div></div><div style="display:grid;grid-template-columns:250px 1fr;gap:14px;"><div style="background:rgba(15,23,42,0.55);border-radius:12px;padding:14px;text-align:center;"><h3>${myC.icon} ${myC.name}</h3><p>${myC.desc}</p><div style="background:rgba(15,23,42,0.7);padding:8px;border-radius:8px;margin-bottom:8px;">ID : <b>${myC.id}</b> • Record Clan : <b>${getClanTotalPct(myC)}%</b></div><button onclick="activeClanId='';clanViewMode='list';saveClansState();renderClanUI()" style="width:100%;background:#ef4444;color:white;border:none;padding:10px;border-radius:8px;font-weight:900;">QUITTER</button></div><div style="background:rgba(15,23,42,0.55);border-radius:12px;padding:12px;"><b>Membres (${members.length}/50)</b><div style="margin-top:8px;max-height:260px;overflow-y:auto;">${members.map(m => `<div style="display:flex;justify-content:space-between;background:rgba(30,41,59,0.8);padding:8px 12px;border-radius:8px;margin-bottom:5px;"><span><b>${m.name}</b> <small>(${m.role})</small></span><span style="color:#fde047;font-weight:900;">🐍 ${m.pct}%</span></div>`).join('')}</div></div></div>`;
+                return;
+            }
+            if (clanViewMode === 'chat' && myC) {
+                const msgs = clanChats[myC.id] || new Array();
+                box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><button onclick="clanViewMode='myclan';renderClanUI()" style="background:#1e1b4b;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:900;">◀ Chat privé (${myC.name})</button><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div><div style="background:rgba(15,23,42,0.45);border-radius:12px;padding:12px;height:250px;overflow-y:auto;">${msgs.map(m => `<div style="background:rgba(30,41,59,0.9);padding:8px 12px;border-radius:8px;margin-bottom:6px;"><b style="color:${m.col};">${m.user}</b><br>${m.text}</div>`).join('')}</div><div style="display:flex;gap:8px;margin-top:8px;"><input id="private-clan-inp" placeholder="Message privé du clan..." style="flex:1;background:#18181b;color:white;border:none;padding:10px;border-radius:8px;" onkeydown="if(event.key==='Enter') sendPrivateClanMsg()"><button onclick="sendPrivateClanMsg()" style="background:#22c55e;color:white;border:none;padding:0 16px;border-radius:8px;font-weight:900;">➤</button></div>`;
+                return;
+            }
+            const filtered = clansDB.filter(c => c.name.toLowerCase().includes(searchFilter.toLowerCase()) || c.id.includes(searchFilter));
+            box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><button onclick="clanViewMode='ranking';renderClanUI()" style="background:#0f172a;color:#fde047;border:2px solid #fde047;padding:7px 12px;border-radius:8px;font-weight:900;">🏆 CLASSEMENT CLANS</button><h2 style="margin:0;">Clans recommandés</h2><div style="display:flex;gap:8px;"><button onclick="clanViewMode='create';renderClanUI()" style="background:#facc15;color:#0f172a;border:none;padding:7px 12px;border-radius:6px;font-weight:900;">CRÉER UN CLAN</button><button class="close-x" style="position:static;" onclick="closeModals()">X</button></div></div><div style="max-height:260px;overflow-y:auto;">${filtered.map(c => `<div onclick="activeClanId='${c.id}';clanViewMode='myclan';saveClansState();renderClanUI()" style="display:flex;justify-content:space-between;background:rgba(15,23,42,0.75);padding:10px 14px;border-radius:8px;margin-bottom:6px;cursor:pointer;font-weight:900;"><span>${c.icon} ${c.name} (${c.id})</span><span>🐍 ${getClanTotalPct(c)}% • 👥 ${c.members.length}/50</span></div>`).join('')}</div><input oninput="renderClanUI(this.value)" value="${searchFilter}" placeholder="Rechercher par ID (#3068) ou nom..." style="width:100%;margin-top:8px;background:#18181b;color:white;border:none;padding:10px;border-radius:8px;">`;
+        }
+        function confirmCreateClan() { const n = document.getElementById('c-new-name').value.trim(); if (!n) return; const tag = (document.getElementById('c-new-tag').value.trim() || 'SNK').toUpperCase(); const id = '#' + (1000 + Math.floor(Math.random()*8999)); clansDB.unshift({ id, name: n, tag, icon: '🐍', desc: document.getElementById('c-new-desc').value.trim() || 'VIPERS', type: 'PUBLIC', basePct: 0, members: new Array() }); clanChats[id] = new Array(); activeClanId = id; clanViewMode = 'myclan'; saveClansState(); renderClanUI(); }
+        function sendPrivateClanMsg() { const inp = document.getElementById('private-clan-inp'); if (!inp || !inp.value.trim()) return; clanChats[activeClanId].push({ user: '[ADMIN] MHD', col: '#facc15', text: inp.value.trim() }); saveClansState(); renderClanUI(); }
+
+        const LEAGUE_THEMES = { 'Bronze': 'linear-gradient(90deg,#78350f,#b45309)', 'Argent': 'linear-gradient(90deg,#334155,#64748b)', 'Or': 'linear-gradient(90deg,#854d0e,#eab308)', 'Diamant': 'linear-gradient(90deg,#1d4ed8,#38bdf8)', 'Mythique': 'linear-gradient(90deg,#581c87,#a855f7)', 'Légendaire': 'linear-gradient(90deg,#991b1b,#f97316)', 'Maîtres': 'linear-gradient(90deg,#831843,#ec4899)', 'Pro': 'linear-gradient(90deg,#065f46,#10b981)' };
+        function openRankedModal() {
+            const cur = getCurrentLeague(trophies), bg = LEAGUE_THEMES[cur.name.split(' ')[0]] || LEAGUE_THEMES['Bronze'];
+            let bots = [{ name: '[PRO] ViperX', tr: 11500 }, { name: '[MAÎTRE] Cobra99', tr: 8800 }, { name: '[LÉGENDE] Nova', tr: 6300 }];
+            if (showRankedLb) bots.push({ name: '[ADMIN] MHD', tr: trophies, me: true });
+            bots.sort((a, b) => b.tr - a.tr);
+            const tiersHtml = RANK_TIERS.map(t => `<div class="q-row"><b>${t.ico} ${t.name} (${t.min}+)</b><span style="color:#ffca28;">+${t.rew} C</span></div>`).join('');
+            const botsHtml = bots.map((b, i) => `<div class="q-row" style="${b.me ? 'color:#ff4d4d;' : ''}"><b>#${i+1} ${b.name}</b><span>${b.tr} 🏆</span></div>`).join('');
+            document.querySelector('#ranked-modal .modal-box').innerHTML = `<button class="close-x" onclick="closeModals()">X</button><div style="background:${bg};border:3px solid #facc15;border-radius:14px;padding:14px;text-align:center;margin-bottom:10px;"><div style="font-size:32px;">${cur.ico}</div><h1 style="margin:0;">${cur.name.toUpperCase()} (${trophies} 🏆)</h1></div><div style="display:grid;grid-template-columns:1.2fr 1fr;gap:12px;"><div class="q-panel" style="height:290px;">${tiersHtml}</div><div class="q-panel" style="height:290px;">${botsHtml}</div></div>`;
+            openModal('ranked-modal');
+        }
+
+        function getPassLevel() { return Math.min(100, Math.floor(xp / 500) + 1); }
+        function openPassModal() { renderPassTrack(); openModal('pass-modal'); }
+        function renderPassTrack() {
+            const lvl = getPassLevel(); document.getElementById('pass-ui-lvl').innerText = lvl; document.getElementById('pass-ui-xp').innerText = xp % 500;
+            if (passes.passplus) document.getElementById('btn-unlock-passplus').innerText = '👑 PASS+ ACTIVÉ ✔';
+            let html = '';
+            for (let t = 1; t <= 100; t++) {
+                const okPlus = lvl >= t && passes.passplus && !claimedPlus.includes(t), okFree = lvl >= t && !claimedFree.includes(t);
+                html += `<div class="tier-col"><div style="color:#38bdf8;font-weight:900;font-size:13px;margin-bottom:8px;">TIER ${t}</div><div class="pass-slot plus"><div style="font-size:10px;color:#fbbf24;font-weight:900;">SNAKE PASS+</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*150} Coins</div><button class="btn-claim-sm ${okPlus?'ready':''}" onclick="claimPassTier(${t},true)">${claimedPlus.includes(t)?'CLAIMED ✔':(okPlus?'CLAIM':'🔒')}</button></div><div class="pass-slot"><div style="font-size:10px;color:#94a3b8;font-weight:900;">FREE PASS</div><div style="font-size:12px;font-weight:900;margin:4px 0;">🪙 ${t*50} Coins</div><button class="btn-claim-sm ${okFree?'ready':''}" onclick="claimPassTier(${t},false)">${claimedFree.includes(t)?'CLAIMED ✔':(okFree?'CLAIM':'🔒')}</button></div></div>`;
+            }
+            document.getElementById('pass-track-container').innerHTML = html;
+        }
+        function claimPassTier(t, isPlus) { if (getPassLevel() < t || (isPlus && (!passes.passplus || claimedPlus.includes(t))) || (!isPlus && claimedFree.includes(t))) return; coins += isPlus ? t * 150 : t * 50; if (isPlus) claimedPlus.push(t); else claimedFree.push(t); saveSnk(); renderPassTrack(); }
+        function claimAllPass() { const lvl = getPassLevel(); for (let t = 1; t <= lvl; t++) { claimPassTier(t, false); if (passes.passplus) claimPassTier(t, true); } }
+
+        const ALL_QUESTS = new Array();
+        for (let i = 1; i <= 20; i++) ALL_QUESTS.push({ id: 'd'+i, cat: 'daily', txt: `Manger ${i * 25} orbes aujourd'hui`, req: i * 25, key: 'orbsEaten', xp: 200 + i * 50 });
+        for (let i = 1; i <= 30; i++) ALL_QUESTS.push({ id: 's'+i, cat: 'season', txt: `Saison #${i} : Éliminer ${i * 2} serpents`, req: i * 2, key: 'kills', xp: 500 + i * 100 });
+        function openQuestsModal() { renderQuests(); openModal('quests-modal'); }
+        function renderQuests() {
+            const dBox = document.getElementById('daily-q-list'), sBox = document.getElementById('season-q-list'); dBox.innerHTML = ''; sBox.innerHTML = '';
+            ALL_QUESTS.forEach(q => {
+                const cur = stats[q.key] || 0, done = claimedQuests.includes(q.id), ready = cur >= q.req && !done;
+                const row = `<div class="q-row"><div><b>${q.txt}</b><br><span style="color:#38bdf8;">${Math.min(cur,q.req)}/${q.req} (+${q.xp} XP)</span></div><button class="btn-claim-sm ${ready?'ready':''}" style="width:85px;" onclick="claimSingleQuest('${q.id}')">${done?'REÇU ✔':(ready?'RÉCLAMER':'EN COURS')}</button></div>`;
+                if (q.cat === 'daily') dBox.innerHTML += row; else sBox.innerHTML += row;
+            });
+        }
+        function claimSingleQuest(id) { const q = ALL_QUESTS.find(x => x.id === id); if (!q || claimedQuests.includes(id) || (stats[q.key] || 0) < q.req) return; claimedQuests.push(id); xp += q.xp * (passes.xp2 ? 2 : 1); saveSnk(); renderQuests(); }
+        function claimAllQuests() { ALL_QUESTS.forEach(q => claimSingleQuest(q.id)); }
+
+        function openStoreModal() {
+            document.getElementById('skins-shop-grid').innerHTML = SNAKE_SKINS.map(s => {
+                const owned = unlockedSkins.includes(s.id), eq = selectedSkin === s.id;
+                return `<div class="s-card" style="border-color:${s.c1};"><div style="font-size:24px;">${s.icon}</div><b style="color:${s.c1};font-size:11px;">${s.name}</b><div style="font-size:10px;color:#00e676;font-weight:900;margin:3px 0;">Gains x${s.mult}</div><button class="btn-pass" style="padding:5px;font-size:11px;" onclick="buyOrEquipSkin(${s.id})">${eq ? '✔ ÉQUIPÉ' : (owned ? 'ÉQUIPER' : s.cost + ' C')}</button></div>`;
+            }).join('');
+            if (passes.xp2) { document.getElementById('btn-p-xp').innerText = 'OWNED ✔'; document.getElementById('btn-u-xp').style.display = 'none'; }
+            if (passes.sc2) { document.getElementById('btn-p-sc').innerText = 'OWNED ✔'; document.getElementById('btn-u-sc').style.display = 'none'; }
+            if (passes.passplus) { document.getElementById('btn-p-vip').innerText = 'OWNED ✔'; document.getElementById('btn-u-vip').style.display = 'none'; }
+            openModal('shop-modal');
+        }
+        function buyOrEquipSkin(id) { const s = SNAKE_SKINS[id]; if (unlockedSkins.includes(id)) { selectedSkin = id; saveSnk(); openStoreModal(); return; } if (coins < s.cost) { alert(`Il te faut ${s.cost} Coins !`); return; } coins -= s.cost; unlockedSkins.push(id); selectedSkin = id; saveSnk(); openStoreModal(); }
+        function buyPassCoins(k, cost) { if (passes[k] || coins < cost) return; coins -= cost; passes[k] = true; saveSnk(); openStoreModal(); }
+        function buyPassUSD(k, p) { if (!passes[k] && confirm(`Acheter ce Pass pour ${p} ?`)) { passes[k] = true; saveSnk(); openStoreModal(); } }
+        function watchSnkAd(a) { alert("📺 Pub terminée ! +" + a + " Coins !"); coins += a; saveSnk(); }
+        function buyCoinPack(a, p) { if (confirm(`Acheter ${a.toLocaleString()} Coins pour ${p} ?`)) { coins += a; saveSnk(); } }
+        const SNK_7DAYS = [{ day: 1, ico: '🪙', lbl: '200 Coins', coins: 200 }, { day: 2, ico: '😄', lbl: 'Badge Viper', coins: 250 }, { day: 3, ico: '📦', lbl: 'Mystery Box', coins: 350 }, { day: 4, ico: '🪙', lbl: '100 Coins', coins: 100 }, { day: 5, ico: '📦', lbl: 'Mystery Box', coins: 450 }, { day: 6, ico: '🪙', lbl: '200 Coins', coins: 200 }, { day: 7, ico: '🌈', lbl: 'Skin Prisme', coins: 800, prisme: true }];
+        function open7DaysModal() {
+            const step = parseInt(localStorage.getItem('snk_7d_step')) || 0, canClaim = localStorage.getItem('snk_7d_date') !== new Date().toDateString();
+            document.getElementById('days7-cards-row').innerHTML = SNK_7DAYS.map((d, i) => `<div style="background:#1e1e24;border:${(i===step&&canClaim)?'2px solid #facc15':'1px solid #3f3f46'};border-radius:10px;padding:10px 4px;"><div style="font-size:11px;font-weight:900;">DAY ${d.day}</div><div style="font-size:26px;margin:6px 0;">${d.ico}</div><div style="font-size:11px;color:#facc15;font-weight:900;">${i<step?'✔ CLAIMED':d.lbl}</div></div>`).join('');
+            openModal('days7-modal');
+        }
+        function collect7DaySnk() { let step = parseInt(localStorage.getItem('snk_7d_step')) || 0, today = new Date().toDateString(); if (localStorage.getItem('snk_7d_date') === today) return; coins += SNK_7DAYS[step].coins; if (SNK_7DAYS[step].prisme && !unlockedSkins.includes(5)) unlockedSkins.push(5); localStorage.setItem('snk_7d_step', (step + 1) % 7); localStorage.setItem('snk_7d_date', today); saveSnk(); open7DaysModal(); }
+
+        function hostFriendParty() { const code = Math.random().toString(36).substring(2, 7).toUpperCase(); document.getElementById('hosted-code-lbl').innerText = `Code Salon : ${code}`; setTimeout(() => { closeModals(); startMatch('casual'); }, 1000); }
+        function joinFriendParty() { if (document.getElementById('join-party-inp').value.trim().length < 3) return; closeModals(); startMatch('casual'); }
+
+        function renderGlobalLeaderboard() {
+            const lb = document.getElementById('lb-list');
+            let all = [{ name: '[LEG] ViperX', pct: 94.5 }, { name: '[BEST] Cobra99', pct: 81.2 }, { name: '[AMI] NovaSnake', pct: 68.0 }];
+            const myC = clansDB.find(c => c.id === activeClanId);
+            if (showGlobalLb) all.push({ name: `[ADMIN] [${myC ? myC.tag : 'SOLO'}] MHD`, pct: bestSnakePct, me: true });
+            all.sort((a, b) => b.pct - a.pct);
+            lb.innerHTML = all.map((p, i) => `<div class="lb-row" style="${p.me ? 'color:#ff4d4d;' : ''}"><span>#${i+1} ${p.me ? '✅ ' : ''}${p.name}</span><span>🐍 ${p.pct}%</span></div>`).join('');
+            const myIdx = all.findIndex(p => p.me);
+            document.getElementById('my-rank-txt').innerText = myIdx !== -1 ? `#${myIdx + 1} (${bestSnakePct}%)` : 'Masqué';
+        }
+
+        function saveSnk() {
+            localStorage.setItem('snk_coins', coins); localStorage.setItem('snk_xp', xp); localStorage.setItem('snk_best_pct', bestSnakePct);
+            localStorage.setItem('snk_trophies', trophies); localStorage.setItem('snk_passes', JSON.stringify(passes));
+            localStorage.setItem('snk_stats', JSON.stringify(stats)); localStorage.setItem('snk_c_free', JSON.stringify(claimedFree));
+            localStorage.setItem('snk_c_plus', JSON.stringify(claimedPlus)); localStorage.setItem('snk_c_quests', JSON.stringify(claimedQuests));
+            localStorage.setItem('snk_skins', JSON.stringify(unlockedSkins)); localStorage.setItem('snk_sel_skin', selectedSkin);
+
+            const myC = clansDB.find(c => c.id === activeClanId), lg = getCurrentLeague(trophies);
+            document.getElementById('menu-clan-tag').innerText = `[${myC ? myC.tag : 'SOLO'}]`;
+            document.getElementById('menu-rank-badge').innerText = `${lg.ico} ${lg.name} (${trophies} 🏆)`;
+            document.getElementById('menu-coins').innerText = coins.toLocaleString();
+            document.getElementById('menu-xp').innerText = xp.toLocaleString();
+            document.getElementById('menu-lvl').innerText = getPassLevel();
+            document.getElementById('menu-best-pct').innerText = bestSnakePct;
+            renderGlobalLeaderboard();
+        }
+
+        const connectedUser = (localStorage.getItem('blocland_pseudo') || 'Mahdi').trim().toUpperCase();
+        if (connectedUser !== 'MAHDI' && connectedUser !== 'MHD') document.querySelectorAll('.app-admin-icon').forEach(el => el.style.display = 'none');
+        const SEASON_LABELS = { noel: '❄️ Noël', valentin: '💖 St-Valentin', halloween: '🎃 Halloween', ete: '🍹 Été' };
+        function updateSeasonButtonsUI() {
+            const keys = ['noel', 'valentin', 'halloween', 'ete'];
+            document.querySelectorAll('.season-btn').forEach((btn, i) => { const k = keys[i]; btn.classList.toggle('locked', !seasonStatus[k]); btn.innerHTML = (seasonStatus[k] ? '' : '🔒 ') + SEASON_LABELS[k].toUpperCase(); });
+            document.getElementById('admin-seasons-ctrl').innerHTML = keys.map(k => `<button onclick="toggleSeasonAvail('${k}')" style="background:${seasonStatus[k]?'#16a34a':'#7f1d1d'};color:white;border:none;padding:6px;border-radius:8px;font-weight:900;font-size:11px;cursor:pointer;">${SEASON_LABELS[k]} : ${seasonStatus[k]?'✅ DISPO':'🔒 INDISPO'}</button>`).join('');
+        }
+        function toggleSeasonAvail(k) { seasonStatus[k] = !seasonStatus[k]; localStorage.setItem('snk_season_status', JSON.stringify(seasonStatus)); updateSeasonButtonsUI(); }
+        function setSeason(s, btn) { if (!seasonStatus[s]) { alert("🔒 Saison verrouillée !"); return; } currentSeason = s; document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+
+        function toggleShowGlobalLb(chk) { showGlobalLb = chk; localStorage.setItem('snk_show_glb', chk); renderGlobalLeaderboard(); }
+        function toggleShowRankedLb(chk) { showRankedLb = chk; localStorage.setItem('snk_show_rnk', chk); }
+        function toggleShowClanLb(chk) { showClanLb = chk; localStorage.setItem('snk_show_cln', chk); }
+        function adminUnlockEverythingSnk() { unlockedSkins = Array.from({ length: 6 }, (_, i) => i); passes = { xp2: true, sc2: true, passplus: true }; xp = 50000; saveSnk(); alert("🔓 Tous les Skins, Pass+ et Paliers 100 sont débloqués !"); }
+        function adminGrowSnake() { if (!playing || !snakes[0]) return; for (let i = 0; i < 65; i++) snakes[0].segs.push({ ...snakes[0].segs[snakes[0].segs.length - 1] }); updateSnakePcts(); closeModals(); }
+        function adminGiveCustom() { const it = document.getElementById('gift-item').value, qty = parseFloat(document.getElementById('gift-qty').value) || 100; if (it === 'coins') coins += qty; else if (it === 'xp') xp += qty; else if (it === 'trophies') trophies += qty; else bestSnakePct = Math.min(100, bestSnakePct + qty); saveSnk(); alert(`🎁 +${qty} ${it.toUpperCase()} ajoutés !`); }
+        function publishSnkAnnounce() { const inp = document.getElementById('snk-ann-inp'), m = inp.value.trim(); if (!m) return; const b = document.getElementById('snk-announce'); b.innerText = "📢 [ADMIN MHD] : " + m; b.style.display = 'block'; inp.value = ''; closeModals(); setTimeout(() => b.style.display = 'none', 5000); }
+        function refreshAdminClansSelect() { const sel = document.getElementById('adm-clan-select'); if (sel) sel.innerHTML = `<option value="ALL">🌍 Tous les clans</option>` + clansDB.map(c => `<option value="${c.id}">${c.icon} ${c.name} (${getClanTotalPct(c)}%)</option>`).join(''); }
+        function adminBanFromClan() { const t = document.getElementById('adm-clan-ban-user').value.trim(), id = document.getElementById('adm-clan-select').value; if (!t) return; clansDB.forEach(c => { if (id === 'ALL' || c.id === id) c.members = c.members.filter(m => m.name.toLowerCase() !== t.toLowerCase()); }); saveClansState(); refreshAdminClansSelect(); alert(`🔨 ${t} banni !`); }
+        function adminModClanPct(s) { const id = document.getElementById('adm-clan-select').value, q = parseFloat(document.getElementById('adm-clan-pct-qty').value) || 10; const c = clansDB.find(x => x.id === id); if (!c) return; c.basePct = Math.max(0, parseFloat((c.basePct + s * q).toFixed(1))); saveClansState(); refreshAdminClansSelect(); }
+        function adminDeleteClan() { const id = document.getElementById('adm-clan-select').value; if (id === 'ALL') return; clansDB = clansDB.filter(c => c.id !== id); if (activeClanId === id) activeClanId = ''; saveClansState(); refreshAdminClansSelect(); }
+
+        let chatMessages = [{ user: '[ADMIN] MHD', color: '#dc2626', text: 'Atteins 20% de taille et tiens 2 min pour gagner !', admin: true }];
+        function openChatModal() { document.getElementById('full-chat-messages').innerHTML = chatMessages.map(m => `<div class="chat-msg-row"><div class="chat-ini" style="background:${m.color};">${m.user[0]}</div><div class="chat-pill"><b style="color:#ff4d4d;">${m.user}:</b> ${m.text}</div></div>`).join(''); openModal('chat-modal'); }
+        function sendFullChat() { const inp = document.getElementById('full-chat-inp'); if (!inp.value.trim()) return; chatMessages.push({ user: '[ADMIN] MHD', color: '#dc2626', text: inp.value.trim(), admin: true }); inp.value = ''; openChatModal(); }
+        function sendIdeaEmail() { const d = document.getElementById('idea-desc').value.trim(); if (!d) return; window.location.href = `mailto:mfezai13127@https://gmail.com{encodeURIComponent('[Neon Snake.io] Idée / Bug')}&body=${encodeURIComponent(d)}`; closeModals(); }
+
+        let openedFromPhoneInGame = false;
+        function startMatch(mode) { document.getElementById('main-menu').style.display = 'none'; document.getElementById('end-match-overlay').style.display = 'none'; document.getElementById('game-screen').style.display = 'block'; playing = true; isPaused = false; initMatch(mode); }
+        function replayLastMode() { startMatch(matchMode); }
+        function resumeSnk() { openedFromPhoneInGame = false; document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); isPaused = false; }
+        function leaveMatchToMenu() { openedFromPhoneInGame = false; document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); document.getElementById('end-match-overlay').style.display = 'none'; document.getElementById('game-screen').style.display = 'none'; document.getElementById('main-menu').style.display = 'flex'; playing = false; isPaused = false; }
+        function openModal(id) {
+            if (id === 'admin-modal') refreshAdminClansSelect();
+            if (playing && id === 'phone-modal') { isPaused = true; document.getElementById('phone-pause-actions').style.display = 'block'; }
+            else if (playing) { openedFromPhoneInGame = true; }
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModals() {
+            document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none');
+            if (playing && isPaused && openedFromPhoneInGame) { openedFromPhoneInGame = false; document.getElementById('phone-pause-actions').style.display = 'block'; document.getElementById('phone-modal').style.display = 'flex'; }
+        }
+
+        const sCanvas = document.getElementById('season-canvas'), sCtx = sCanvas.getContext('2d'); sCanvas.width = window.innerWidth; sCanvas.height = window.innerHeight;
+        let currentSeason = 'noel', seasonParticles = Array.from({ length: 26 }, () => ({ x: Math.random()*sCanvas.width, y: Math.random()*sCanvas.height, vy: 1+Math.random()*2 }));
+        const seasonIcons = { noel: '❄️', valentin: '💖', halloween: '🎃', ete: '🍹' };
+        function animSeason() { sCtx.clearRect(0,0,sCanvas.width,sCanvas.height); sCtx.font='20px Segoe UI'; seasonParticles.forEach(p => { p.y+=p.vy; if(p.y>sCanvas.height){p.y=-20;p.x=Math.random()*sCanvas.width;} sCtx.fillText(seasonIcons[currentSeason],p.x,p.y); }); requestAnimationFrame(animSeason); }
+        animSeason();
+
+        setInterval(() => { const el = document.getElementById('hud-local-clock'); if (el) el.innerText = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 1000);
+        canvas.addEventListener('mousemove', e => { mouseAngle = Math.atan2(e.clientY - window.innerHeight / 2, e.clientX - window.innerWidth / 2); });
+        canvas.addEventListener('mousedown', () => boostHeld = true); window.addEventListener('mouseup', () => boostHeld = false);
+        window.addEventListener('keydown', e => {
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+            if (e.code === 'Space') boostHeld = true;
+            if (e.code === 'KeyP' || e.key.toLowerCase() === 'p') { const ph = document.getElementById('phone-modal'); ph.style.display === 'flex' ? resumeSnk() : openModal('phone-modal'); }
+            if (e.code === 'KeyM' || e.key.toLowerCase() === 'm') window.parent.postMessage('PAUSE_BLOCLAND', '*');
+        }, true);
+        window.addEventListener('keyup', e => { if (e.code === 'Space') boostHeld = false; });
+
+        document.getElementById('chk-show-lb').checked = showGlobalLb;
+        document.getElementById('chk-show-ranked').checked = showRankedLb;
+        document.getElementById('chk-show-clan').checked = showClanLb;
+        updateSeasonButtonsUI(); saveSnk(); gameLoop();
+        // --- 1. BONUS 10 SECONDES & DEVORAGE QUEUE -> TETE ---
+        let powerups = new Array();
+        let activeBuffs = { shield: 0, magnet: 0, thick2x: 0, speed: 0 };
+
+        const BUFF_TYPES = [
+            { id: 'shield', ico: '🛡️', name: 'Bouclier', col: '#facc15' },
+            { id: 'magnet', ico: '🧲', name: 'Aimant', col: '#38bdf8' },
+            { id: 'thick2x', ico: '⚡', name: 'x2 Épaisseur', col: '#a855f7' },
+            { id: 'speed', ico: '🚀', name: 'Turbo Max', col: '#22c55e' }
+        ];
+
+        function spawnPowerup() {
+            const b = BUFF_TYPES[Math.floor(Math.random() * BUFF_TYPES.length)];
+            const ang = Math.random() * Math.PI * 2, dist = Math.random() * (ARENA_R * 0.8);
+            powerups.push({ x: Math.cos(ang) * dist, y: Math.sin(ang) * dist, ...b });
+        }
+
+        const origInitMatchSnk = initMatch;
+        initMatch = function(mode) {
+            origInitMatchSnk(mode);
+            powerups = new Array();
+            activeBuffs = { shield: 0, magnet: 0, thick2x: 0, speed: 0 };
+            for (let i = 0; i < 14; i++) spawnPowerup();
+        };
+
+        document.getElementById('game-screen').insertAdjacentHTML('beforeend', `
+            <div id="buffs-hud" style="position:fixed; top:14px; left:16px; display:flex; flex-direction:column; gap:6px; z-index:45;"></div>
+        `);
+
+        setInterval(() => {
+            if (!playing || isPaused) return;
+            for (const k of Object.keys(activeBuffs)) {
+                if (activeBuffs[k] > 0) activeBuffs[k] = Math.max(0, parseFloat((activeBuffs[k] - 0.1).toFixed(1)));
+            }
+            const hud = document.getElementById('buffs-hud');
+            if (hud) {
+                hud.innerHTML = BUFF_TYPES.filter(b => activeBuffs[b.id] > 0).map(b => `
+                    <div style="background:rgba(10,14,26,0.9); border:2px solid ${b.col}; color:white; padding:6px 12px; border-radius:10px; font-weight:900; font-size:13px; box-shadow:0 0 12px ${b.col};">
+                        ${b.ico} ${b.name} : <span style="color:${b.col};">${activeBuffs[b.id].toFixed(1)}s</span>
+                    </div>
+                `).join('');
+            }
+        }, 100);
+        gameLoop = function() {
+            const dpr = window.devicePixelRatio || 1;
+            const w = window.innerWidth, h = window.innerHeight;
+            if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+                canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+            }
+            ctx.save(); ctx.scale(dpr, dpr);
+            ctx.fillStyle = '#070911'; ctx.fillRect(0, 0, w, h);
+
+            if (!playing || snakes.length === 0) { ctx.restore(); requestAnimationFrame(gameLoop); return; }
+
+            if (!isPaused) {
+                for (const s of snakes) {
+                    if (s.isPlayer) s.targetAngle = mouseAngle;
+                    else {
+                        s.aiTimer--;
+                        const hPos = s.segs[0];
+                        if (Math.hypot(hPos.x, hPos.y) > ARENA_R - 180) s.targetAngle = Math.atan2(-hPos.y, -hPos.x);
+                        else if (s.aiTimer <= 0) { s.targetAngle += (Math.random() - 0.5) * 1.4; s.aiTimer = 25 + Math.floor(Math.random() * 45); }
+                    }
+                    let diff = s.targetAngle - s.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    s.angle += diff * 0.11;
+
+                    const hasSpeedBuff = s.isPlayer && activeBuffs.speed > 0;
+                    const boosting = s.isPlayer && (boostHeld || hasSpeedBuff) && (s.segs.length > 22 || hasSpeedBuff);
+                    const spd = boosting ? 5.8 : 3.4;
+                    if (boosting && !hasSpeedBuff && Math.random() < 0.25) {
+                        const tail = s.segs.pop();
+                        spawnOrb(tail.x, tail.y, 1, s.c1);
+                    }
+
+                    const head = s.segs[0];
+                    const nx = head.x + Math.cos(s.angle) * spd;
+                    const ny = head.y + Math.sin(s.angle) * spd;
+
+                    if (Math.hypot(nx, ny) >= ARENA_R) {
+                        if (s.isPlayer && (godMode || activeBuffs.shield > 0)) { s.angle += Math.PI; }
+                        else { killSnake(s, null); continue; }
+                    }
+
+                    s.segs.unshift({ x: nx, y: ny });
+                    s.segs.pop();
+
+                    // Bonus 10s ramasses par le joueur
+                    if (s.isPlayer) {
+                        for (let p = powerups.length - 1; p >= 0; p--) {
+                            if (Math.hypot(nx - powerups[p].x, ny - powerups[p].y) < 26) {
+                                activeBuffs[powerups[p].id] = 10.0;
+                                powerups.splice(p, 1);
+                                spawnPowerup();
+                            }
+                        }
+                    }
+
+                    // Aimant 10s + ramassage des orbes (x2 avec bonus epaisseur)
+                    const magnetRad = (s.isPlayer && activeBuffs.magnet > 0) ? 160 : 20;
+                    const eatMult = (s.isPlayer && activeBuffs.thick2x > 0) ? 2 : 1;
+                    for (let i = orbs.length - 1; i >= 0; i--) {
+                        const d = Math.hypot(nx - orbs[i].x, ny - orbs[i].y);
+                        if (d < magnetRad) {
+                            if (d > 22) {
+                                orbs[i].x += (nx - orbs[i].x) * 0.18;
+                                orbs[i].y += (ny - orbs[i].y) * 0.18;
+                            } else {
+                                const o = orbs[i];
+                                orbs.splice(i, 1); spawnOrb();
+                                for (let k = 0; k < o.val * eatMult; k++) s.segs.push({ ...s.segs[s.segs.length - 1] });
+                                if (s.isPlayer) stats.orbsEaten++;
+                            }
+                        }
+                    }
+
+                    // COLLISIONS : MANGER DE LA QUEUE A LA TETE SI PLUS GROS (JAMAIS PAR LA TETE)
+                    for (const other of snakes) {
+                        if (other.id === s.id) continue;
+                        if (matchMode === '3v3' && other.team === s.team) continue;
+
+                        const iAmBigger = s.segs.length > other.segs.length + 4;
+                        const tailStartIdx = Math.max(6, other.segs.length - 10);
+
+                        // 1. Si je suis plus gros et je touche le bout de sa queue -> je le croque anneau par anneau !
+                        if (iAmBigger) {
+                            let ateTail = false;
+                            for (let t = other.segs.length - 1; t >= tailStartIdx; t--) {
+                                if (Math.hypot(nx - other.segs[t].x, ny - other.segs[t].y) < 18) {
+                                    other.segs.splice(t);
+                                    s.segs.push({ ...s.segs[s.segs.length - 1] });
+                                    s.segs.push({ ...s.segs[s.segs.length - 1] });
+                                    ateTail = true;
+                                    if (other.segs.length <= 8) killSnake(other, s);
+                                    break;
+                                }
+                            }
+                            if (ateTail) continue;
+                        }
+
+                        // 2. Si je touche sa TETE (indices 0..4) ou le corps d'un plus gros -> je meurs (sauf Bouclier 10s)
+                        for (let j = 0; j < tailStartIdx; j += 2) {
+                            if (Math.hypot(nx - other.segs[j].x, ny - other.segs[j].y) < 14) {
+                                if (s.isPlayer && (godMode || activeBuffs.shield > 0)) break;
+                                killSnake(s, other); break;
+                            }
+                        }
+                    }
+                }
+                updateSnakePcts();
+            }
+
+            const meHead = snakes[0].segs[0];
+            ctx.save(); ctx.translate(w / 2 - meHead.x, h / 2 - meHead.y);
+
+            ctx.strokeStyle = 'rgba(0, 229, 255, 0.05)'; ctx.lineWidth = 1;
+            const startX = Math.floor((meHead.x - w/2) / 60) * 60, startY = Math.floor((meHead.y - h/2) / 60) * 60;
+            ctx.beginPath();
+            for (let gx = startX; gx < meHead.x + w/2 + 60; gx += 60) { ctx.moveTo(gx, meHead.y - h/2); ctx.lineTo(gx, meHead.y + h/2); }
+            for (let gy = startY; gy < meHead.y + h/2 + 60; gy += 60) { ctx.moveTo(meHead.x - w/2, gy); ctx.lineTo(meHead.x + w/2, gy); }
+            ctx.stroke();
+
+            ctx.strokeStyle = '#ff007f'; ctx.lineWidth = 8; ctx.shadowBlur = 25; ctx.shadowColor = '#ff007f';
+            ctx.beginPath(); ctx.arc(0, 0, ARENA_R, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+
+            for (const o of orbs) {
+                if (Math.abs(o.x - meHead.x) > w * 0.6 || Math.abs(o.y - meHead.y) > h * 0.6) continue;
+                ctx.fillStyle = o.col; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Dessin des Bonus 10s sur la carte
+            for (const pw of powerups) {
+                ctx.save(); ctx.shadowBlur = 18; ctx.shadowColor = pw.col; ctx.fillStyle = pw.col;
+                ctx.beginPath(); ctx.arc(pw.x, pw.y, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.font = '18px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText(pw.ico, pw.x, pw.y + 6);
+                ctx.restore();
+            }
+
+            for (const s of snakes) {
+                const thickMult = (s.isPlayer && activeBuffs.thick2x > 0) ? 1.65 : 1.0;
+                const rad = Math.min(24, (10 + s.pct * 0.08) * thickMult);
+                for (let i = s.segs.length - 1; i >= 0; i--) {
+                    const seg = s.segs[i];
+                    ctx.fillStyle = i % 4 < 2 ? s.c1 : s.c2;
+                    ctx.beginPath(); ctx.arc(seg.x, seg.y, rad, 0, Math.PI * 2); ctx.fill();
+                }
+                const hd = s.segs[0];
+                if (s.isPlayer && activeBuffs.shield > 0) {
+                    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(hd.x, hd.y, rad + 8, 0, Math.PI * 2); ctx.stroke();
+                }
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hd.x, hd.y, rad, 0, Math.PI * 2); ctx.stroke();
+
+                const ex1 = hd.x + Math.cos(s.angle - 0.55) * (rad * 0.65), ey1 = hd.y + Math.sin(s.angle - 0.55) * (rad * 0.65);
+                const ex2 = hd.x + Math.cos(s.angle + 0.55) * (rad * 0.65), ey2 = hd.y + Math.sin(s.angle + 0.55) * (rad * 0.65);
+                ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ex1, ey1, 3.5, 0, Math.PI * 2); ctx.arc(ex2, ey2, 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.arc(ex1, ey1, 1.8, 0, Math.PI * 2); ctx.arc(ex2, ey2, 1.8, 0, Math.PI * 2); ctx.fill();
+
+                ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
+                ctx.fillStyle = s.isPlayer ? '#ffca28' : '#ffffff';
+                ctx.fillText(s.name, hd.x, hd.y - rad - 8);
+            }
+            ctx.restore(); ctx.restore();
+            requestAnimationFrame(gameLoop);
+        };
+        // --- 30 BONUS MAXIMUM ESPACES + RAFRAICHISSEMENT TOUTES LES 2 MINUTES ---
+        const MAX_MAP_POWERUPS = 30;
+        const MIN_POWERUP_SPACING = 320;
+        let powerupRefreshSec = 120;
+
+        spawnPowerup = function() {
+            if (powerups.length >= MAX_MAP_POWERUPS) return;
+            const b = BUFF_TYPES[Math.floor(Math.random() * BUFF_TYPES.length)];
+            for (let attempt = 0; attempt < 40; attempt++) {
+                const ang = Math.random() * Math.PI * 2;
+                const dist = Math.sqrt(Math.random()) * (ARENA_R * 0.88);
+                const px = Math.cos(ang) * dist;
+                const py = Math.sin(ang) * dist;
+                const tooClose = powerups.some(existing => Math.hypot(px - existing.x, py - existing.y) < MIN_POWERUP_SPACING);
+                if (!tooClose) {
+                    powerups.push({ x: px, y: py, ...b });
+                    return;
+                }
+            }
+        };
+
+        function refreshMapPowerups() {
+            powerups = new Array();
+            for (let i = 0; i < MAX_MAP_POWERUPS; i++) spawnPowerup();
+            powerupRefreshSec = 120;
+        }
+
+        initMatch = function(mode) {
+            origInitMatchSnk(mode);
+            activeBuffs = { shield: 0, magnet: 0, thick2x: 0, speed: 0 };
+            refreshMapPowerups();
+        };
+
+        setInterval(() => {
+            if (!playing || isPaused) return;
+            powerupRefreshSec--;
+            if (powerupRefreshSec <= 0) {
+                refreshMapPowerups();
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
